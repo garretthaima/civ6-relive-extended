@@ -1,0 +1,25 @@
+Relive 1911 (private add-on, version 0.1: changes nothing yet)
+
+1. In Steam, let Civilization VI update fully. You need Rise and Fall and
+   Gathering Storm.
+2. On the Steam Workshop, subscribe to:
+   - Relive World Wars - GS - Official
+   - Yet (not) Another Maps Pack
+   Do not use the older "Relive World Wars" (without GS).
+3. Close Civ 6. Copy the Relive1911 folder from this zip into:
+   Documents\My Games\Sid Meier's Civilization VI\Mods
+   You should end up with ...\Mods\Relive1911\Relive1911.modinfo
+4. Start Civ 6. In Additional Content > Mods, press + to make a new group,
+   press Disable All, then enable only:
+   - Expansion: Rise and Fall
+   - Expansion: Gathering Storm
+   - Relive World Wars - GS - Official
+   - Yet (not) Another Maps Pack
+   - Relive 1911
+5. Exit and restart Civ 6 (the maps pack needs this).
+6. Single Player > Create Game > map "YnAMP - Greatest Earth Map" > Start Game.
+   Wait until the Begin Game button shows.
+7. Send back these files, before starting Civ 6 again:
+   %LOCALAPPDATA%\Firaxis Games\Sid Meier's Civilization VI\Logs\Lua.log
+   and Modding.log and Database.log
+   In Lua.log there should be three lines starting with "Relive1911".
