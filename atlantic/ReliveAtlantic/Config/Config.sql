@@ -11,3 +11,8 @@ INSERT OR REPLACE INTO Parameters (Key1, Key2, ParameterId, Name, Description, D
 			ELSE DefaultValue END,
 		ConfigurationGroup, ConfigurationId, GroupId, Visible, ReadOnly, SortIndex
 	FROM Parameters WHERE Key1 = 'Map' AND Key2 = 'PlayEuropeAgain.lua';
+
+-- Our own two checkboxes in Advanced Setup, both on by default.
+INSERT OR REPLACE INTO Parameters (Key1, Key2, ParameterId, Name, Description, Domain, DefaultValue, ConfigurationGroup, ConfigurationId, GroupId, SortIndex) VALUES
+	('Map', 'ReliveAtlantic.lua', 'ReliveAtlanticReveal', 'LOC_RELIVE_ATLANTIC_REVEAL_NAME', 'LOC_RELIVE_ATLANTIC_REVEAL_DESC', 'bool', 1, 'Map', 'ReliveAtlanticReveal', 'MapOptions', 40),
+	('Map', 'ReliveAtlantic.lua', 'ReliveAtlanticResources', 'LOC_RELIVE_ATLANTIC_RESOURCES_NAME', 'LOC_RELIVE_ATLANTIC_RESOURCES_DESC', 'bool', 1, 'Map', 'ReliveAtlanticResources', 'MapOptions', 41);

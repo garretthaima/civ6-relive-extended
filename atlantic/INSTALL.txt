@@ -1,4 +1,4 @@
-Relive Atlantic Map 0.2
+Relive Atlantic Map 0.3
 
 1. In Steam, own Rise and Fall and Gathering Storm, and subscribe to:
    - Relive World Wars - GS - Official
@@ -15,5 +15,7 @@ Relive Atlantic Map 0.2
 Choose the other countries yourself in Advanced Setup. Random ones can include
 Japan, China, Australia or Brazil, which are not on this map: they would start
 in some odd spot, such as eastern Europe.
-If you have version 0.1, delete its ReliveAtlantic folder first: it crashes while loading.
+If you have an older version, delete its ReliveAtlantic folder first.
+Two checkboxes in Advanced Setup, both on by default:
+"Terrain revealed at start" and "Historical strategic resources".
 For multiplayer, everyone needs exactly the same version of this folder.

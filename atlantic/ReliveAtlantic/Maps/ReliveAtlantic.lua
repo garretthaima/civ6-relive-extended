@@ -3,10 +3,13 @@
 -- installed YnAMP mod and moved east here, so none of its data is copied into this mod.
 include "PlayEuropeAgain"
 include "AtlanticAmerica"
+include "ReliveResources"
 
 local GetEurope = GetMap
--- Europe's data is 108x98. Its far east and far north are left out: at 153x98 Civ 6 crashed while loading.
-local EUROPE_WIDTH, HEIGHT = 95, 90
+-- Europe's data is 108x98. At the full 153x98 Civ 6 crashed while loading, so the edges are trimmed:
+-- 5 columns in the east (the map still reaches Baku and Kirkuk), 4 rows of Sahara and 2 of Arctic Ocean.
+-- Everything below counts on the full map until Trim.
+local EUROPE_WIDTH, FULL_HEIGHT, BOTTOM, HEIGHT = 103, 98, 4, 92
 local SHIFT = ATLANTIC_AMERICA_WIDTH
 local WIDTH = SHIFT + EUROPE_WIDTH
 
@@ -15,13 +18,32 @@ local EUROPE_CONTINENTS = { [0] = "CONTINENT_AFRICA", [5] = "CONTINENT_ASIA" }
 local AMERICA_CONTINENTS = { n = "CONTINENT_NORTH_AMERICA", a = "CONTINENT_AFRICA", e = "CONTINENT_EUROPE" }
 local FIRST_WATER = 15
 local JUNGLE = 2
+local PLAINS, DESERT, DESERT_HILLS = 3, 6, 7
 
 -- Relive's rubber only grows in rainforest, and neither half of the map has any. { x1, y1, x2, y2 }
 local RAINFOREST = {
-	{ 6, 0, 22, 6 }, { 11, 7, 16, 13 },   -- Cuba and southern Florida
+	{ 6, 0, 22, 8 }, { 11, 9, 16, 13 },   -- Cuba and southern Florida
 	{ 128, 32, 139, 38 },                 -- the Black Sea coast of Georgia and Turkey
 	{ 66, 25, 82, 28 },                   -- coastal Algeria
 }
+-- Tropical West Africa lies south of this map. This corner of the Sahara stands in for it.
+local WEST_AFRICA = { 45, 4, 52, 10 }
+
+-- Cuba lies on the rows that are trimmed off, so it moves 3 rows north.
+local function MoveCuba(map)
+	for x = 0, 30 do
+		for y = 8, 3, -1 do map[x][y] = map[x][y - 3] end
+	end
+end
+
+local function Trim(map)
+	for x = 0, WIDTH - 1 do
+		local column = {}
+		for y = 0, HEIGHT - 1 do column[y] = map[x][y + BOTTOM] end
+		map[x] = column
+	end
+	return map
+end
 
 function GetMapInitData(worldSize)
 	return { Width = WIDTH, Height = HEIGHT, WrapX = false, WrapY = false }
@@ -37,15 +59,24 @@ function GetMap()
 			map[x][y] = { tonumber(terrain), tonumber(feature), AMERICA_CONTINENTS[continent] or -1,
 				{ River(ne), River(w), River(nw) }, { -1, 0 }, { 0, 0, 0 } }
 			y = y + 1
-			if y == HEIGHT then break end
 		end
 	end
 	local europe = GetEurope()
 	for x = 0, EUROPE_WIDTH - 1 do
 		map[x + SHIFT] = europe[x]
-		for y = 0, HEIGHT - 1 do
+		for y = 0, FULL_HEIGHT - 1 do
 			local tile = europe[x][y]
 			tile[3] = tile[1] < FIRST_WATER and (EUROPE_CONTINENTS[tile[3]] or "CONTINENT_EUROPE") or -1
+		end
+	end
+	MoveCuba(map)
+	for x = WEST_AFRICA[1], WEST_AFRICA[3] do
+		for y = WEST_AFRICA[2], WEST_AFRICA[4] do
+			local tile = map[x][y]
+			if tile[1] == DESERT or tile[1] == DESERT_HILLS then
+				tile[1] = tile[1] - DESERT + PLAINS
+				tile[2] = JUNGLE
+			end
 		end
 	end
 	for _, box in ipairs(RAINFOREST) do
@@ -60,13 +91,13 @@ function GetMap()
 			end
 		end
 	end
-	return map
+	return Trim(map)
 end
 
 function GetNaturalWonders()
 	return {
-		[GameInfo.Features["FEATURE_CLIFFS_DOVER"].Index] = { X = SHIFT + 30, Y = 59 },
-		[GameInfo.Features["FEATURE_DEAD_SEA"].Index] = { X = SHIFT + 83, Y = 10 },
+		[GameInfo.Features["FEATURE_CLIFFS_DOVER"].Index] = { X = SHIFT + 30, Y = 59 - BOTTOM },
+		[GameInfo.Features["FEATURE_DEAD_SEA"].Index] = { X = SHIFT + 83, Y = 10 - BOTTOM },
 	}
 end
 
@@ -75,10 +106,14 @@ function GenerateMap()
 	GenerateImportedMap(GetMap(), GetCiv6DataToConvert(), GetNaturalWonders(), WIDTH, HEIGHT)
 	-- The Nile delta flows north.
 	for x = SHIFT + 71, SHIFT + 76 do
-		for y = 6, 12 do
+		for y = 6 - BOTTOM, 12 - BOTTOM do
 			local plot = Map.GetPlot(x, y)
 			if plot then MakeRiverFlowToNorth(plot) end
 		end
+	end
+	local historical = MapConfiguration.GetValue("ReliveAtlanticResources")
+	if historical ~= false and historical ~= 0 and MapConfiguration.GetValue("ResourcesPlacement") == "PLACEMENT_DEFAULT" then
+		PlaceReliveResources(BOTTOM)
 	end
 	-- Counts for Lua.log, to show that Relive's own resources were placed.
 	local west, east = {}, {}

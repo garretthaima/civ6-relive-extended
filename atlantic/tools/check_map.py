@@ -12,30 +12,60 @@ L.luaL_newstate.restype = vp; L.lua_tolstring.restype = ctypes.c_char_p
 for f, a in (('luaL_openlibs',[vp]),('luaL_loadstring',[vp,ctypes.c_char_p]),('lua_pcall',[vp,ci,ci,ci]),('lua_tolstring',[vp,ci,vp])): getattr(L, f).argtypes = a
 s = L.luaL_newstate(); L.luaL_openlibs(s)
 q = lambda p: '[[' + os.path.abspath(p).replace('\\', '/') + ']]'
+tmp = tempfile.mkdtemp(); g = sqlite3.connect(shutil.copy(game, tmp)); g.executescript(rd('Data/Positions.sql')); c = sqlite3.connect(shutil.copy(config, tmp)); c.executescript(rd('Config/Config.sql'))
+TI = {'GRASS':0,'PLAINS':3,'DESERT':6,'TUNDRA':9,'SNOW':12,'COAST':15,'OCEAN':16}; FI = {'JUNGLE':2,'FOREST':3,'MARSH':5,'ICE':1}
+rules = {k: [] for k, in g.execute("select ResourceType from Resources")}
+for k, t in g.execute("select ResourceType,TerrainType from Resource_ValidTerrains"):
+    b = t[8:].replace('_HILLS','').replace('_MOUNTAIN','')
+    if b in TI: rules[k].append(f'[{TI[b]+("HILLS" in t)}]=true')
+for k, t in g.execute("select ResourceType,FeatureType from Resource_ValidFeatures"):
+    if t[8:] in FI: rules[k].append(f'f{FI[t[8:]]}=true')
+resources = '{'+','.join(f'{k}={{{",".join(v)}}}' for k, v in rules.items())+'}'
+starts = '{'+','.join(f'{{{x},{y}}}' for x, y in g.execute("select distinct s.X,s.Y from StartPosition s join Civilizations c on c.CivilizationType=s.Civilization where s.MapName='ReliveAtlantic' and coalesce(s.AlternateStart,0)=0 and c.StartingCivilizationLevelType='CIVILIZATION_LEVEL_FULL_CIV'"))+'}'
 code = f'''
-local files={{PlayEuropeAgain={q(ynamp+"/Maps/PlayEuropeAgain/PlayEuropeAgain.lua")}, AtlanticAmerica={q(mod+"/Maps/AtlanticAmerica.lua")}}}
+local files={{PlayEuropeAgain={q(ynamp+"/Maps/PlayEuropeAgain/PlayEuropeAgain.lua")}, AtlanticAmerica={q(mod+"/Maps/AtlanticAmerica.lua")}, ReliveResources={q(mod+"/Maps/ReliveResources.lua")}}}
 function include(n) if files[n] then dofile(files[n]) end end
 print=function() end
-MapConfiguration={{GetValue=function() return "ReliveAtlantic" end}}
-GameInfo={{Features=setmetatable({{}},{{__index=function(_,k) return {{Index=k}} end}}), Resources=function() return function() end end}}
-local north=0; MakeRiverFlowToNorth=function() north=north+1 end; Map={{GetPlot=function(x,y) return {{}} end, GetPlotCount=function() return 0 end}}
+MapConfiguration={{GetValue=function(k) return k=="ResourcesPlacement" and "PLACEMENT_DEFAULT" or k:find("^ReliveAtlantic") and true or "ReliveAtlantic" end}}
+local RES={resources}
+local START={starts}
+local W,H,plots=0,0,{{}}
+GameInfo={{Features=setmetatable({{}},{{__index=function(_,k) return {{Index=k}} end}}),
+ Resources=setmetatable({{}},{{__index=function(_,k) return assert(RES[k],k) and {{Index=k}} end, __call=function() return function() end end}})}}
+local north=0; MakeRiverFlowToNorth=function() north=north+1 end
+local P={{}}; P.__index=P
+function P:GetX() return self.x end function P:GetY() return self.y end function P:GetIndex() return self.y*W+self.x end
+function P:IsWater() return self.t>=15 end function P:IsMountain() return self.t<15 and self.t%3==2 end function P:IsNaturalWonder() return false end
+function P:GetResourceType() return self.r or -1 end function P:GetResourceCount() return self.r and 1 or 0 end
+Map={{GetPlotCount=function() return W*H end, GetPlotByIndex=function(i) return plots[i] end,
+ GetPlot=function(x,y) if x>=0 and x<W and y>=0 and y<H then return plots[y*W+x] end end,
+ GetPlotDistance=function(a,b) local function c(i) local x,y=i%W,math.floor(i/W); return x-(y-y%2)/2,y end
+  local q1,r1=c(a); local q2,r2=c(b); return math.max(math.abs(q1-q2),math.abs(r1-r2),math.abs(q1+r1-q2-r2)) end}}
+ResourceBuilder={{SetResourceType=function(p,k) p.r = k~=-1 and k or nil end,
+ CanHaveResource=function(p,k) local v=RES[k]; if p.f==-1 then return v[p.t]==true end return v["f"..p.f]==true end}}
+PlayerManager={{GetAliveMajorIDs=function() local l={{}} for i=1,#START do l[i]=i end return l end}}; PlayerManager.GetAliveIDs=PlayerManager.GetAliveMajorIDs
+Players=setmetatable({{}},{{__index=function(_,i) return {{GetStartingPlot=function() return Map.GetPlot(START[i][1],START[i][2]) end}} end}})
+print=function(m) if tostring(m):find("WARNING") then warn=(warn or "")..m.."; " end end
 local out={{}}
-GenerateImportedMap=function(m,c,nw,w,h) local i=GetMapInitData(); assert(i.Width==w and i.Height==h)
+GenerateImportedMap=function(m,c,nw,w,h) local i=GetMapInitData(); assert(i.Width==w and i.Height==h); W,H=w,h
+ for x=0,w-1 do for y=0,h-1 do plots[y*w+x]=setmetatable({{x=x,y=y,t=m[x][y][1],f=m[x][y][2]}},P) end end
  for x=0,w-1 do for y=0,h-1 do local t=m[x][y]; local r=t[4]
   out[#out+1]=table.concat({{x,y,t[1],t[2],tostring(t[3]),r[1][1],r[1][2],r[2][1],r[2][2],r[3][1],r[3][2],#t[6]}},",") end end end
 dofile({q(mod+"/Maps/ReliveAtlantic.lua")}); GenerateMap(); assert(north==42)
-return table.concat(out,"\\n")'''
+local res={{}} for i=0,W*H-1 do local p=plots[i]; if p.r then res[#res+1]=p.x..","..p.y..","..p.r..","..(ResourceBuilder.CanHaveResource(p,p.r) and 1 or 0) end end
+return table.concat(out,"\\n").."#"..table.concat(res,"\\n").."#"..(warn or "")'''
 if L.luaL_loadstring(s, code.encode()) or L.lua_pcall(s, 0, 1, 0): sys.exit('map script: '+L.lua_tolstring(s, -1, None).decode())
 T, F, C, R = {}, {}, {}, {}
-for row in L.lua_tolstring(s, -1, None).decode().split('\n'):
+tiles, placed, warn = L.lua_tolstring(s, -1, None).decode().split('#')
+for row in tiles.split('\n'):
     v = row.split(','); p = int(v[0]), int(v[1]); T[p], F[p], C[p] = int(v[2]), int(v[3]), v[4]; R[p] = [int(i) for i in v[5:11]]
 W, H = max(x for x, _ in T)+1, max(y for _, y in T)+1; land = {p for p in T if T[p] < 15}
-check(len(T) == W*H and (W, H) == (140, 90), f'map script runs: {W}x{H}, {len(land)} land tiles')
+check(len(T) == W*H and (W, H) == (148, 92), f'map script runs: {W}x{H}, {len(land)} land tiles')
 def nb(x, y): o = y % 2; return [(x+1,y),(x+o,y-1),(x-1+o,y-1),(x-1,y),(x-1+o,y+1),(x+o,y+1)]
 check(all(C[p].startswith('CONTINENT_') for p in land), 'every land tile has a continent: '+str(dict(collections.Counter(C[p][10:] for p in land))))
 new = [p for p in T if p[0] < 45]
 j = [sum(F[p] == 2 for p in T if a <= p[0] < b) for a, b in ((0, 45), (45, 125), (125, W))]
-check(min(j) >= 10, f'rainforest for rubber: America {j[0]}, Algeria {j[1]}, Black Sea {j[2]} tiles')
+check(min(j) >= 10, f'rainforest for rubber: America {j[0]}, Africa {j[1]}, Black Sea {j[2]} tiles')
 check(not [p for p in new if T[p] == 16 and any(q in land for q in nb(*p))], 'no deep ocean directly against the new coasts')
 ends = 0; starts_ = collections.Counter(); 
 def seg(p, i):
@@ -48,12 +78,15 @@ for x, y in T:
     for a, b in ((0,2),(1,1),(1,-1),(0,-2),(-1,-1),(-1,1)): touch[2*x+y%2+a, 3*y+b].append((x, y))
 lost = [v for v in ins if v not in outs and all(q in land for q in touch[v])]
 check(not lost and max(outs.values()) == 1, f'new rivers: {len(segs)} edges, every one flows on to water')
-tmp = tempfile.mkdtemp(); g = sqlite3.connect(shutil.copy(game, tmp)); g.executescript(rd('Data/Positions.sql')); c = sqlite3.connect(shutil.copy(config, tmp)); c.executescript(rd('Config/Config.sql'))
-check(c.execute("select count(*) from Parameters where Key2='ReliveAtlantic.lua'").fetchone() == c.execute("select count(*) from Parameters where Key2='PlayEuropeAgain.lua'").fetchone() and
+check(c.execute("select count(*) from Parameters where Key2='ReliveAtlantic.lua'").fetchone()[0] == c.execute("select count(*) from Parameters where Key2='PlayEuropeAgain.lua'").fetchone()[0] + 2 and
       c.execute("select DefaultValue from Parameters where Key2='ReliveAtlantic.lua' and ConfigurationId='MapName'").fetchone()[0] == 'ReliveAtlantic', 'setup options created')
 civs = {r[0] for r in g.execute('select CivilizationType from Civilizations')}
 pos = [(a, b, x, y) for a, b, x, y in g.execute("select Civilization,Leader,X,Y from StartPosition where MapName='ReliveAtlantic' and coalesce(AlternateStart,0)=0") if a in civs]
 wet = [r for r in pos if (r[2], r[3]) not in land or T[r[2], r[3]] % 3 == 2]; check(not wet, f'{len(pos)} start positions on usable land {wet or ""}')
+placed = [r.split(',') for r in placed.split('\n')]; placed = [(int(x), int(y), k, v) for x, y, k, v in placed]
+check(not warn, 'every resource site found a tile '+warn); odd = collections.Counter(k[9:] for _, _, k, v in placed if v == '0')
+print('      resources America / rest', {k[9:]: (sum(q == k and x < 45 for x, _, q, _ in placed), sum(q == k and x >= 45 for x, _, q, _ in placed)) for k in sorted({p[2] for p in placed})})
+print('      on terrain where Relive would not put them by itself', dict(odd))
 def dist(a, b): f = lambda p: (p[0]-(p[1]-(p[1]&1))//2, p[1]); (q1, r1), (q2, r2) = f(a), f(b); return max(abs(q1-q2), abs(r1-r2), abs(q1+r1-q2-r2))
 full = {r[0] for r in g.execute("select CivilizationType from Civilizations where StartingCivilizationLevelType='CIVILIZATION_LEVEL_FULL_CIV'")}
 one = {}; [one.setdefault(a, (x, y)) for a, b, x, y in pos if a in full]
@@ -77,6 +110,10 @@ for p in T:
 for a, (x, y) in one.items():
     for u in range(-1, S+1):
         for v in range(-1, S+1): px(x*S+(S//2 if y%2 else 0)+u, (H-1-y)*S+v, (215,30,30))
+RC = {'COAL':(20,20,20),'IRON':(225,110,40),'OIL':(150,50,200),'ALUMINUM':(200,205,215),'CHROMIUM':(0,220,220),'TUNGSTEN':(255,235,60),'URANIUM':(120,255,60),'NITER':(255,170,190),'RUBBER':(255,255,255),'HORSES':(120,70,20)}
+for x, y, k, _ in placed:
+    for u in range(-1, S+1):
+        for v in range(-1, S+1): px(x*S+(S//2 if y%2 else 0)+u, (H-1-y)*S+v, RC[k[9:]] if 0 <= u < S and 0 <= v < S else (0,0,0))
 ch = lambda k, b: struct.pack('>I', len(b))+k+b+struct.pack('>I', zlib.crc32(k+b))
 open(png, 'wb').write(b'\x89PNG\r\n\x1a\n'+ch(b'IHDR', struct.pack('>IIBBBBB', W*S+S//2, H*S, 8, 2, 0, 0, 0))+ch(b'IDAT', zlib.compress(b''.join(b'\0'+bytes(r) for r in im)))+ch(b'IEND', b''))
 print('ALL CHECKS PASSED' if not bad else f'{len(bad)} FAILED')

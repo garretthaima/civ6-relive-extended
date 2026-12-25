@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Mod id="5b7f3c1e-2d64-4a8e-8c55-a71a171c0001" version="2">
+<Mod id="5b7f3c1e-2d64-4a8e-8c55-a71a171c0001" version="3">
   <Properties>
     <Name>Relive Atlantic Map</Name>
     <Teaser>America and Europe on one map, for Relive World Wars.</Teaser>
@@ -33,7 +33,12 @@
       <Properties><LoadOrder>10000000</LoadOrder></Properties>
       <File>Maps/ReliveAtlantic.lua</File>
       <File>Maps/AtlanticAmerica.lua</File>
+      <File>Maps/ReliveResources.lua</File>
     </ImportFiles>
+    <AddGameplayScripts id="RATL_REVEAL">
+      <Properties><LoadOrder>10000000</LoadOrder></Properties>
+      <File>Scripts/ReliveAtlanticReveal.lua</File>
+    </AddGameplayScripts>
     <UpdateText id="RATL_TEXT_GAME">
       <Properties><LoadOrder>10000000</LoadOrder></Properties>
       <File>Config/Text.xml</File>
@@ -45,5 +50,7 @@
     <File>Data/Positions.sql</File>
     <File>Maps/AtlanticAmerica.lua</File>
     <File>Maps/ReliveAtlantic.lua</File>
+    <File>Maps/ReliveResources.lua</File>
+    <File>Scripts/ReliveAtlanticReveal.lua</File>
   </Files>
 </Mod>
