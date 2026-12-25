@@ -18,7 +18,7 @@ INSERT INTO ReliveAtlanticStarts VALUES
 	('CIVILIZATION_CUBA', 11, 3),
 	('CIVILIZATION_RWW_LABRADOR', 35, 63),
 	('CIVILIZATION_RWW_CREE', 18, 61),
-	('CIVILIZATION_GREENLAND', 28, 91),
+	('CIVILIZATION_GREENLAND', 28, 87),
 	-- Europe, major countries YnAMP does not know
 	('CIVILIZATION_RWW_AUSTRIA_HUNGARY', 95, 46),    -- Vienna
 	('CIVILIZATION_RWW_AUSTRIA', 95, 46),
@@ -88,3 +88,9 @@ INSERT INTO CityMap (MapName, CityLocaleName, X, Y, Area) VALUES
 	('ReliveAtlantic', 'St. John''s', 41, 52, 2),
 	('ReliveAtlantic', 'Goose Bay', 35, 63, 2),
 	('ReliveAtlantic', 'Havana', 12, 4, 2);
+
+-- The map is 140x90: drop whatever lies past its edges.
+DELETE FROM StartPosition WHERE MapName = 'ReliveAtlantic' AND (X >= 140 OR Y >= 90);
+DELETE FROM CityMap WHERE MapName = 'ReliveAtlantic' AND (X >= 140 OR Y >= 90);
+DELETE FROM NaturalWonderPosition WHERE MapName = 'ReliveAtlantic' AND (X >= 140 OR Y >= 90);
+DELETE FROM ExtraPlacement WHERE MapName = 'ReliveAtlantic' AND (X >= 140 OR Y >= 90);

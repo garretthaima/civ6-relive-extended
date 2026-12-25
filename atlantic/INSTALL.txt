@@ -1,4 +1,4 @@
-Relive Atlantic Map 0.1 (first test version)
+Relive Atlantic Map 0.2
 
 1. In Steam, own Rise and Fall and Gathering Storm, and subscribe to:
    - Relive World Wars - GS - Official
@@ -12,5 +12,8 @@ Relive Atlantic Map 0.1 (first test version)
 5. Single Player > Create Game > Map Type:
    "Relive Atlantic (America and Europe)".
    Leave Resources Placement on its default so Relive's resources appear.
-Do not pick Japan, China, Australia or Brazil: they are not on this map.
+Choose the other countries yourself in Advanced Setup. Random ones can include
+Japan, China, Australia or Brazil, which are not on this map: they would start
+in some odd spot, such as eastern Europe.
+If you have version 0.1, delete its ReliveAtlantic folder first: it crashes while loading.
 For multiplayer, everyone needs exactly the same version of this folder.

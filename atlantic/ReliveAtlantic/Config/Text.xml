@@ -2,6 +2,6 @@
 <GameData>
   <LocalizedText>
     <Replace Tag="LOC_RELIVE_ATLANTIC_NAME" Language="en_US"><Text>Relive Atlantic (America and Europe)</Text></Replace>
-    <Replace Tag="LOC_RELIVE_ATLANTIC_DESC" Language="en_US"><Text>Eastern North America, the Atlantic and Europe, 153x98. For Relive World Wars. Europe is from Yet (not) Another Maps Pack. A very large map: expect long loading.</Text></Replace>
+    <Replace Tag="LOC_RELIVE_ATLANTIC_DESC" Language="en_US"><Text>Eastern North America, the Atlantic and Europe, 140x90. For Relive World Wars. Europe is from Yet (not) Another Maps Pack. A very large map: expect long loading.</Text></Replace>
   </LocalizedText>
 </GameData>

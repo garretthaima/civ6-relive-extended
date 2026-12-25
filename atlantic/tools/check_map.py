@@ -17,8 +17,8 @@ local files={{PlayEuropeAgain={q(ynamp+"/Maps/PlayEuropeAgain/PlayEuropeAgain.lu
 function include(n) if files[n] then dofile(files[n]) end end
 print=function() end
 MapConfiguration={{GetValue=function() return "ReliveAtlantic" end}}
-GameInfo={{Features=setmetatable({{}},{{__index=function(_,k) return {{Index=k}} end}})}}
-local north=0; MakeRiverFlowToNorth=function() north=north+1 end; Map={{GetPlot=function(x,y) return {{}} end}}
+GameInfo={{Features=setmetatable({{}},{{__index=function(_,k) return {{Index=k}} end}}), Resources=function() return function() end end}}
+local north=0; MakeRiverFlowToNorth=function() north=north+1 end; Map={{GetPlot=function(x,y) return {{}} end, GetPlotCount=function() return 0 end}}
 local out={{}}
 GenerateImportedMap=function(m,c,nw,w,h) local i=GetMapInitData(); assert(i.Width==w and i.Height==h)
  for x=0,w-1 do for y=0,h-1 do local t=m[x][y]; local r=t[4]
@@ -30,10 +30,12 @@ T, F, C, R = {}, {}, {}, {}
 for row in L.lua_tolstring(s, -1, None).decode().split('\n'):
     v = row.split(','); p = int(v[0]), int(v[1]); T[p], F[p], C[p] = int(v[2]), int(v[3]), v[4]; R[p] = [int(i) for i in v[5:11]]
 W, H = max(x for x, _ in T)+1, max(y for _, y in T)+1; land = {p for p in T if T[p] < 15}
-check(len(T) == W*H and (W, H) == (153, 98), f'map script runs: {W}x{H}, {len(land)} land tiles')
+check(len(T) == W*H and (W, H) == (140, 90), f'map script runs: {W}x{H}, {len(land)} land tiles')
 def nb(x, y): o = y % 2; return [(x+1,y),(x+o,y-1),(x-1+o,y-1),(x-1,y),(x-1+o,y+1),(x+o,y+1)]
 check(all(C[p].startswith('CONTINENT_') for p in land), 'every land tile has a continent: '+str(dict(collections.Counter(C[p][10:] for p in land))))
 new = [p for p in T if p[0] < 45]
+j = [sum(F[p] == 2 for p in T if a <= p[0] < b) for a, b in ((0, 45), (45, 125), (125, W))]
+check(min(j) >= 10, f'rainforest for rubber: America {j[0]}, Algeria {j[1]}, Black Sea {j[2]} tiles')
 check(not [p for p in new if T[p] == 16 and any(q in land for q in nb(*p))], 'no deep ocean directly against the new coasts')
 ends = 0; starts_ = collections.Counter(); 
 def seg(p, i):
@@ -64,7 +66,7 @@ S = 8; im = [bytearray(3*(W*S+S//2)) for _ in range(H*S)]
 def px(x, y, rgb):
     if 0 <= y < H*S and 0 <= x < W*S+S//2: im[y][3*x:3*x+3] = bytes(rgb)
 for (x, y), t in T.items():
-    k = col[t]; k = tuple(int(v*.78) for v in k) if F[x, y] == 3 else (200,225,240) if F[x, y] == 1 else (80,120,90) if F[x, y] == 5 else k
+    k = col[t]; k = (30,95,45) if F[x, y] == 2 else tuple(int(v*.78) for v in k) if F[x, y] == 3 else (200,225,240) if F[x, y] == 1 else (80,120,90) if F[x, y] == 5 else k
     for a in range(S):
         for b in range(S): px(x*S+(S//2 if y%2 else 0)+a, (H-1-y)*S+b, k)
 for p in T:
