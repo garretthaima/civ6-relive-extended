@@ -35,7 +35,7 @@ GameInfo={{Features=setmetatable({{}},{{__index=function(_,k) return {{Index=k}}
 local north=0; MakeRiverFlowToNorth=function() north=north+1 end
 local P={{}}; P.__index=P
 function P:GetX() return self.x end function P:GetY() return self.y end function P:GetIndex() return self.y*W+self.x end
-function P:IsWater() return self.t>=15 end function P:IsMountain() return self.t<15 and self.t%3==2 end function P:IsNaturalWonder() return false end
+function P:IsWater() return self.t>=15 end function P:IsMountain() return self.t<15 and self.t%3==2 end function P:IsNaturalWonder() return false end function P:GetImprovementType() return -1 end
 function P:GetResourceType() return self.r or -1 end function P:GetResourceCount() return self.r and 1 or 0 end
 Map={{GetPlotCount=function() return W*H end, GetPlotByIndex=function(i) return plots[i] end,
  GetPlot=function(x,y) if x>=0 and x<W and y>=0 and y<H then return plots[y*W+x] end end,

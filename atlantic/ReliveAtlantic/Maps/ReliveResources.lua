@@ -75,6 +75,7 @@ local function Nearest(x, y, range, resource, starts)
 		for dx = -range, range do
 			local plot = Map.GetPlot(x + dx, y + dy)
 			if plot and not starts[plot:GetIndex()] and plot:GetResourceCount() == 0
+				and plot:GetImprovementType() == -1   -- tribal villages: Relive's colony script fails on a resource under one
 				and not plot:IsWater() and not plot:IsMountain() and not plot:IsNaturalWonder() then
 				local distance = Map.GetPlotDistance(center:GetIndex(), plot:GetIndex())
 				-- A tile where the resource does not normally occur counts as two tiles further away.
