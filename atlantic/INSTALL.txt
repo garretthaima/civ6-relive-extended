@@ -1,0 +1,16 @@
+Relive Atlantic Map 0.1 (first test version)
+
+1. In Steam, own Rise and Fall and Gathering Storm, and subscribe to:
+   - Relive World Wars - GS - Official
+   - Yet (not) Another Maps Pack
+2. Close Civ 6. Copy the ReliveAtlantic folder into:
+   Documents\My Games\Sid Meier's Civilization VI\Mods
+3. Start Civ 6. In Additional Content > Mods, enable only:
+   Rise and Fall, Gathering Storm, Relive World Wars - GS - Official,
+   Yet (not) Another Maps Pack, Relive Atlantic Map
+4. Exit and restart Civ 6 (the maps pack needs this).
+5. Single Player > Create Game > Map Type:
+   "Relive Atlantic (America and Europe)".
+   Leave Resources Placement on its default so Relive's resources appear.
+Do not pick Japan, China, Australia or Brazil: they are not on this map.
+For multiplayer, everyone needs exactly the same version of this folder.
