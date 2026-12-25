@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Mod id="0d1c5a52-6b0e-4f0b-9a57-1911c0de0002" version="1">
+  <Properties>
+    <Name>Relive 1911 - Tests</Name>
+    <Teaser>Throwaway tests for Relive 1911. Do not use in a real game.</Teaser>
+    <Description>Tests the 1911 monthly calendar, scripted alliances, and country changes, and writes the results to Lua.log. It moves cities between countries, so only use it in a test game.</Description>
+    <Authors>Private</Authors>
+    <CompatibleVersions>2.0</CompatibleVersions>
+    <AffectsSavedGames>1</AffectsSavedGames>
+  </Properties>
+  <Dependencies>
+    <Mod id="74be0c18-7624-4b5c-b202-286279d9654c" title="Relive 1911" />
+  </Dependencies>
+  <!-- One higher than Relive 1911 itself. -->
+  <FrontEndActions>
+    <UpdateDatabase id="R1911T_CONFIG">
+      <Properties><LoadOrder>10000001</LoadOrder></Properties>
+      <File>Config/Calendar.sql</File>
+    </UpdateDatabase>
+  </FrontEndActions>
+  <InGameActions>
+    <UpdateDatabase id="R1911T_DATA">
+      <Properties><LoadOrder>10000001</LoadOrder></Properties>
+      <File>Data/Calendar.sql</File>
+    </UpdateDatabase>
+    <AddGameplayScripts id="R1911T_SCRIPTS">
+      <Properties><LoadOrder>10000001</LoadOrder></Properties>
+      <File>Scripts/Tests.lua</File>
+    </AddGameplayScripts>
+    <AddUserInterfaces id="R1911T_UI">
+      <Properties><LoadOrder>10000001</LoadOrder><Context>InGame</Context></Properties>
+      <File>UI/TestsUI.xml</File>
+    </AddUserInterfaces>
+  </InGameActions>
+  <Files>
+    <File>Config/Calendar.sql</File>
+    <File>Data/Calendar.sql</File>
+    <File>Scripts/Tests.lua</File>
+    <File>UI/TestsUI.lua</File>
+    <File>UI/TestsUI.xml</File>
+  </Files>
+</Mod>
