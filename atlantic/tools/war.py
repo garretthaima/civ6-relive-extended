@@ -1,26 +1,19 @@
 """Adds armies, navies and a war to simulate.py's land grabs, to compare countries and test bonuses ("leanings").
 Unit strengths, costs, upkeep, iron and fuel are Relive's own; the war itself is a rough model. Compare runs, do not read them as forecasts.
-usage: python -I war.py bank <map.json> <seconds> <seed> <bank.json> [leanings.json]   play land grabs once and keep them
-       python -I war.py run <DebugGameplay copy> <bank.json> <ww1|ww2|any> <wars per land grab> [leanings.json|-] [results.json]
+usage: python -I war.py <DebugGameplay copy> <bank.json from landgrabs.py> <ww1|ww2|any> <wars per land grab> [leanings.json|-] [results.json]
+Uses most processor cores (CORES=n in the environment changes that); the results do not depend on how many.
 leanings.json: {"ENGLAND": {"ship_prod": .25, "iron": 1, "oil": 1}}. Keys: ship_prod, sub_prod, army_prod, tank_prod, prod (fractions, +.25 = 25% faster),
-iron coal oil aluminum rubber (extra per turn), gold (per turn), home_cs army_cs ship_cs (combat strength), navy (added share of the budget for ships), free_ships (one per port).
-settler and growth (fractions) work in the land grab, so give them to bank, not to run.
-results.json: per country a list with one row per war it fought in: sea power, home sea %, people %, ahead (0-1), ships at the start of war, cities taken, lost.
+iron coal oil aluminum rubber (extra per turn), gold (per turn; all per country, not per city), home_cs army_cs ship_cs (combat strength), navy (added share of the budget for ships), free_ships (one per port).
+settler and growth (fractions) work in the land grab, so give them to landgrabs.py, not here.
+results.json: per country a list with one row per war it fought in: sea power, home sea %, people %, ahead (0-1), ships at the start of war, cities taken, lost, knocked out (0 or 100), people at the end, cities before the war, land grab number.
 A changed leaning reshuffles later luck: compare averages over 400+ wars from several banks. Under 5 points of 'own side ahead' is noise."""
 import json, sys, random, math, sqlite3, collections, statistics as st, os
 def world(path, *more):
     argv = sys.argv; sys.argv = ['simulate.py', path, '0', *more]; g = {'__name__': 'world'}
     exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'simulate.py'), encoding='utf-8').read(), 'simulate.py', 'exec'), g); sys.argv = argv
     return g
-if sys.argv[1] == 'bank':
-    import time
-    w = world(sys.argv[2]); w['LEAN'].update(json.load(open(sys.argv[6])) if len(sys.argv) > 6 else {}); t0 = time.time(); games = []
-    while time.time()-t0 < float(sys.argv[3]):
-        log = w['play'](random.Random(int(sys.argv[4])*100000+len(games)))
-        games.append({t: {n: [v[2]+4*v[0], v[1], v[5], [(q, w['res'][q]) for q in v[6]]] for n, v in m.items()} for t, m in log.items()})
-    json.dump({'map': os.path.abspath(sys.argv[2]), 'games': games}, open(sys.argv[5], 'w')); print(len(games), 'land grabs'); sys.exit()
-db = sqlite3.connect(f'file:{sys.argv[2]}?mode=ro', uri=True); bank = json.load(open(sys.argv[3])); MODE = sys.argv[4]; WARS = int(sys.argv[5])
-LEAN = json.load(open(sys.argv[6])) if len(sys.argv) > 6 and sys.argv[6] != '-' else {}
+db = sqlite3.connect(f'file:{sys.argv[1]}?mode=ro', uri=True); bank = json.load(open(sys.argv[2])); MODE = sys.argv[3]; WARS = int(sys.argv[4])
+LEAN = json.load(open(sys.argv[5])) if len(sys.argv) > 5 and sys.argv[5] != '-' else {}
 KEYS = set('ship_prod sub_prod army_prod tank_prod prod iron coal oil aluminum rubber gold home_cs army_cs ship_cs navy free_ships'.split()); bad = [(n, k) for n in LEAN for k in LEAN[n] if k not in KEYS or n not in bank['games'][0]['50']]
 if bad: sys.exit(f'unknown leaning: {bad}')
 W = world(bank['map']); T, sea, disc, NB = W['T'], W['sea'], W['disc'], W['NB']
@@ -184,7 +177,7 @@ def war(game, rng):
             c = min(S[b]['cities'], key=lambda p: (not coast(p) if (n, m) in landing else 0, min(dist(p, q) for q in S[a]['cities'])))
             free = max([(sway[z] if side[a] == 0 else 1-sway[z]) for z in coast(c)] or [0])      # ships shell a coastal city if they hold the sea
             guns = max(0, free-.5)*power([u for u in S[a]['ships'] if u[0].range > 1][:6])
-            pa, pb = power(A)+(guns if a == n else 0), power(B)+(guns if a == m else 0); hi, lo = max(pa, pb), min(pa, pb); r = hi/(lo+wall*math.exp(.04*L[b]['home_cs'])/2)
+            pa, pb = power(A)+(guns if a == n else 0), power(B)+(guns if a == m else 0); hi, lo = max(pa, pb), min(pa, pb); r = hi/(lo+wall/2)
             if (a == n) == (pa > pb) and r > 1.3 and rng.random() < .07*(min(r, 4)-1):
                 S[a]['cities'][c] = S[b]['cities'].pop(c); S[a]['taken'] += 1; S[b]['lost'] += 1; moved += 1
         for n in fighting: S[n]['land'] = [u for u in S[n]['land'] if u[1] > 0]
@@ -193,16 +186,17 @@ def war(game, rng):
     for n in names:
         s = S[n]; z = collections.Counter(z for p in first[n] for z in coast(p)); hz = max(z, key=z.get) if z else None
         c = st.mean(x[hz] for x in share) if hz and share else .5
-        out[n] = dict(ships0=S0[n][0], sea0=S0[n][1], built=s['built'], ships=len(s['ships']), sea=power(s['ships']), army=power(s['land']), dry=100*s['dry']/max(1, s['seen']),
-                      control=100*(c if side.get(n) == 0 else 1-c) if n in side else None, taken=s['taken'], lost=s['lost'], pop=100*sum(s['cities'].values())/max(1, s['pop']), dead=100*(not s['cities']))
+        out[n] = dict(ships0=S0[n][0], sea0=S0[n][1], built=s['built'], ships=len(s['ships']), sea=power(s['ships'])*bool(s['cities']), army=power(s['land'])*bool(s['cities']), dry=100*s['dry']/max(1, s['seen']),
+                      control=100*(c if side.get(n) == 0 else 1-c) if n in side else None, taken=s['taken'], lost=s['lost'], end=sum(s['cities'].values()), start=len(first[n]), pop=100*sum(s['cities'].values())/max(1, s['pop']), dead=100*(not s['cities']))
     tot = [sum(sum(S[n]['cities'].values()) for n in side if side[n] == i)/max(1, sum(S[n]['pop'] for n in side if side[n] == i)) for i in (0, 1)]
     return out, side, .5 if tot[0] == tot[1] else float(tot[0] > tot[1])
+def one(job): i, k = job; return war(bank['games'][i], random.Random(f"{os.path.basename(sys.argv[2])}/{i}/{k}"))
 if __name__ == '__main__':
-    R = []
-    for i, g in enumerate(bank['games']):
-        for k in range(WARS): R.append(war(g, random.Random(f"{os.path.basename(sys.argv[3])}/{i}/{k}")))
-    if len(sys.argv) > 7:
-        json.dump({n: [[r[0][n][k] for k in ('sea', 'control', 'pop')]+[r[2] if r[1][n] == 0 else 1-r[2]]+[r[0][n][k] for k in ('ships0', 'taken', 'lost')] for r in R if n in r[1]] for n in R[0][0]}, open(sys.argv[7], 'w'))
+    from multiprocessing import Pool
+    jobs = [(i, k) for i in range(len(bank['games'])) for k in range(WARS)]
+    with Pool(int(os.environ.get('CORES', max(1, min(12, (os.cpu_count() or 4)-4))))) as p: R = p.map(one, jobs, chunksize=4)
+    if len(sys.argv) > 6:
+        json.dump({n: [[r[0][n][k] for k in ('sea', 'control', 'pop')]+[r[2] if r[1][n] == 0 else 1-r[2]]+[r[0][n][k] for k in ('ships0', 'taken', 'lost', 'dead', 'end', 'start')]+[j[0]] for r, j in zip(R, jobs) if n in r[1]] for n in R[0][0]}, open(sys.argv[6], 'w'))
     print(MODE, len(R), 'wars, leanings', json.dumps(LEAN)); names = list(R[0][0])
     if MODE != 'any': print(f"first side comes out ahead in {100*sum(r[2] for r in R)/len(R):.0f}%")
     print('                   at start of war |  over the war                                   at the end\n                   ships  sea power | built  no fuel%  home sea%  taken  lost | ships sea power army  people%  knocked out%  own side ahead%')
