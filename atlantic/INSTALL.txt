@@ -27,7 +27,7 @@ then create the game again and tick "Only Civilizations/CityStates with TSL"
 (YnAMP's checkbox, not offered in multiplayer).
 If you have an older version, delete its ReliveAtlantic folder first.
 Three checkboxes in Advanced Setup, all on by default:
-"Terrain revealed at start", "Historical strategic resources" and "Country bonuses".
+"Terrain revealed at start" (for human players only), "Historical strategic resources" and "Country bonuses".
 Country bonuses, on top of what Relive gives:
 - Britain: ships built 40% faster
 - Germany: army units built 20% faster, submarines 50%; land units +3 strength in own territory

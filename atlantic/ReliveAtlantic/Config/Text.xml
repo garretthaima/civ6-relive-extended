@@ -4,7 +4,7 @@
     <Replace Tag="LOC_RELIVE_ATLANTIC_NAME" Language="en_US"><Text>Relive Atlantic (America and Europe)</Text></Replace>
     <Replace Tag="LOC_RELIVE_ATLANTIC_DESC" Language="en_US"><Text>Eastern North America, the Atlantic and Europe, 148x92. For Relive World Wars. Europe is from Yet (not) Another Maps Pack. A very large map: expect long loading.</Text></Replace>
     <Replace Tag="LOC_RELIVE_ATLANTIC_REVEAL_NAME" Language="en_US"><Text>Terrain revealed at start</Text></Replace>
-    <Replace Tag="LOC_RELIVE_ATLANTIC_REVEAL_DESC" Language="en_US"><Text>Every country starts with the whole map known. Units out of sight stay hidden.</Text></Replace>
+    <Replace Tag="LOC_RELIVE_ATLANTIC_REVEAL_DESC" Language="en_US"><Text>You and other human players start with the whole map known. Units out of sight stay hidden. The computer players still have to explore.</Text></Replace>
     <Replace Tag="LOC_RELIVE_ATLANTIC_RESOURCES_NAME" Language="en_US"><Text>Historical strategic resources</Text></Replace>
     <Replace Tag="LOC_RELIVE_ATLANTIC_RESOURCES_DESC" Language="en_US"><Text>Puts strategic resources at their real sites, about 1910 to 1945, and gives every country coal, iron, horses and niter near home. Off: placed at random.</Text></Replace>
     <Replace Tag="LOC_RELIVE_ATLANTIC_LEANINGS_NAME" Language="en_US"><Text>Country bonuses</Text></Replace>

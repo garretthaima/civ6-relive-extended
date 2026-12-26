@@ -1,7 +1,8 @@
--- Shows the terrain to every major country from the start. Units out of sight stay hidden.
+-- Shows the terrain to the human players from the start. Units out of sight stay hidden.
+-- Not to the computer players: they then send every settler to the far end of the map, because some Relive leaders like distant sites.
 local function Reveal()
 	for _, id in ipairs(PlayerManager.GetAliveMajorIDs()) do
-		PlayersVisibility[id]:RevealAllPlots()
+		if Players[id]:IsHuman() then PlayersVisibility[id]:RevealAllPlots() end
 	end
 	print("Relive Atlantic: terrain revealed")
 end
