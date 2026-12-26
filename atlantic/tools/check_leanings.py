@@ -19,6 +19,8 @@ for m, n, v in q("select ModifierId, Name, Value from ModifierArguments where Mo
     if n in col and not q(f'select 1 from {col[n]} where {n}=?', v): bad.append((m, n, v))
 for l, i in q("select ListType, Item from AiFavoredItems where ListType like 'RATL_%'"):
     if not q('select 1 from PseudoYields where PseudoYieldType=?', i): bad.append((l, i))
+far = q("select ListType, Value from AiFavoredItems where Item='Foreign Continent' and ListType in ('Churchill_Settle','DLG_Settle','George_V_Settle','DeGaulle_Settle','Wilhelmina_Settle')")
+if len(far) != 5 or any(v for _, v in far): bad.append(('far settling', far))
 print('per country:', q("select CivilizationType, count(*) from TraitModifiers join CivilizationTraits using(TraitType) where ModifierId like 'RATL_%' group by 1"))
 g = q("select u.UnitType, u.PromotionClass, a.Value from ModifierArguments a join Units u on 'RATL_GER_'||u.UnitType=a.ModifierId where a.Name='Amount'")
 print('Germany:', len(g), 'unit types;', [x[0] for x in g if x[2] in (50, '50')], '| classes:', sorted({(x[1] or '?').replace('PROMOTION_CLASS_', '') for x in g}))

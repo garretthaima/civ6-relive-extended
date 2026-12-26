@@ -81,3 +81,8 @@ INSERT INTO AiFavoredItems (ListType, Item, Favored, Value) VALUES
 	('RATL_Eng_PseudoYields', 'PSEUDOYIELD_UNIT_NAVAL_COMBAT', 1, 50),
 	('RATL_Ita_PseudoYields', 'PSEUDOYIELD_UNIT_NAVAL_COMBAT', 1, 25),
 	('RATL_Ger_PseudoYields', 'PSEUDOYIELD_UNIT_NAVAL_COMBAT', 1, 25);
+
+-- Computer players: Relive gives these leaders +100 or +120 for a site on another continent. On this map that sent Britain's first settler
+-- to the far south-east corner for 36 turns, so here nearby land counts first. The other countries' settings stay as they are.
+UPDATE AiFavoredItems SET Value = 0 WHERE Item = 'Foreign Continent' AND ListType IN
+	('Churchill_Settle', 'DLG_Settle', 'George_V_Settle', 'DeGaulle_Settle', 'Wilhelmina_Settle');

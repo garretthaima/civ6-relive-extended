@@ -12,9 +12,10 @@ INSERT OR REPLACE INTO Parameters (Key1, Key2, ParameterId, Name, Description, D
 		ConfigurationGroup, ConfigurationId, GroupId, Visible, ReadOnly, SortIndex
 	FROM Parameters WHERE Key1 = 'Map' AND Key2 = 'PlayEuropeAgain.lua';
 
--- Our own three checkboxes in Advanced Setup, both on by default.
+-- Our own four checkboxes in Advanced Setup, all on by default.
 INSERT OR REPLACE INTO Parameters (Key1, Key2, ParameterId, Name, Description, Domain, DefaultValue, ConfigurationGroup, ConfigurationId, GroupId, SortIndex) VALUES
 	('Map', 'ReliveAtlantic.lua', 'ReliveAtlanticReveal', 'LOC_RELIVE_ATLANTIC_REVEAL_NAME', 'LOC_RELIVE_ATLANTIC_REVEAL_DESC', 'bool', 1, 'Map', 'ReliveAtlanticReveal', 'MapOptions', 40),
 	('Map', 'ReliveAtlantic.lua', 'ReliveAtlanticResources', 'LOC_RELIVE_ATLANTIC_RESOURCES_NAME', 'LOC_RELIVE_ATLANTIC_RESOURCES_DESC', 'bool', 1, 'Map', 'ReliveAtlanticResources', 'MapOptions', 41),
 	-- In the group 'Game', like the game's own modes: the .modinfo reads it to decide whether to load Leanings.sql.
-	('Map', 'ReliveAtlantic.lua', 'ReliveAtlanticLeanings', 'LOC_RELIVE_ATLANTIC_LEANINGS_NAME', 'LOC_RELIVE_ATLANTIC_LEANINGS_DESC', 'bool', 1, 'Game', 'RELIVE_ATLANTIC_LEANINGS', 'MapOptions', 42);
+	('Map', 'ReliveAtlantic.lua', 'ReliveAtlanticLeanings', 'LOC_RELIVE_ATLANTIC_LEANINGS_NAME', 'LOC_RELIVE_ATLANTIC_LEANINGS_DESC', 'bool', 1, 'Game', 'RELIVE_ATLANTIC_LEANINGS', 'MapOptions', 42),
+	('Map', 'ReliveAtlantic.lua', 'ReliveAtlanticEntry', 'LOC_RELIVE_ATLANTIC_ENTRY_NAME', 'LOC_RELIVE_ATLANTIC_ENTRY_DESC', 'bool', 1, 'Map', 'ReliveAtlanticEntry', 'MapOptions', 43);

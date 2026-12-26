@@ -1,0 +1,30 @@
+"""python -I tools/check_entry.py <64-bit lua51.dll>: plays ReliveAtlanticEntry.lua against a pretend game."""
+import ctypes, sys, os
+L = ctypes.CDLL(sys.argv[1]); vp = ctypes.c_void_p; ci = ctypes.c_int; L.luaL_newstate.restype = vp; L.lua_tolstring.restype = ctypes.c_char_p
+for f, a in (('luaL_openlibs', [vp]), ('luaL_loadstring', [vp, ctypes.c_char_p]), ('lua_pcall', [vp, ci, ci, ci]), ('lua_tolstring', [vp, ci, vp])): getattr(L, f).argtypes = a
+src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'ReliveAtlantic', 'Scripts', 'ReliveAtlanticEntry.lua'), encoding='utf-8').read()
+stub = '''
+CIVS={[0]="GERMANY","ROME","ENGLAND","FRANCE","RWW_USSR","AMERICA","OTTOMAN"}; TEAM={[0]=1,1,2,2,5,6,1}; HUMAN={[0]=true,true}; W={}; P={}; N=0; TURN=nil
+local function war(a,b) for x=0,6 do for y=0,6 do if TEAM[x]==TEAM[a] and TEAM[y]==TEAM[b] then W[x*10+y]=true; W[y*10+x]=true end end end end; WAR=war
+WarTypes={FORMAL_WAR=1}; Game={GetProperty=function(_,k) return P[k] end,SetProperty=function(_,k,v) P[k]=v end}
+Players={}; PlayerConfigurations={}
+for i=0,6 do Players[i]={IsHuman=function() return HUMAN[i] or false end,GetTeam=function() return TEAM[i] end,GetDiplomacy=function() return {IsAtWarWith=function(_,o) return W[i*10+o] or false end,
+ DeclareWarOn=function(_,o,t,f) assert(t==1 and f==true and TEAM[o]~=TEAM[i]); N=N+1; war(i,o) end} end}; PlayerConfigurations[i]={GetCivilizationTypeName=function() return "CIVILIZATION_"..CIVS[i] end} end
+PlayerManager={GetAliveMajorIDs=function() return {0,1,2,3,4,5,6} end}; MapConfiguration={GetValue=function(k) if k=="MapName" then return "ReliveAtlantic" end return OPT end}
+GameEvents={OnGameTurnStarted={Add=function(f) TURN=f end}}; print=function(...) local t=table.concat({...}," "); assert(not t:find("ERROR"),t) end
+function at(a,b) return W[a*10+b] or false end
+'''
+tests = {
+ 'peace: nobody joins': 'for t=1,99 do TURN(t) end assert(N==0)',
+ 'war from turn 10: USSR at 25, US at 35, on the whole team, once each': 'for t=1,99 do if t==10 then WAR(0,3) end TURN(t); assert(at(4,0)==(t>=25),t); assert(at(5,1)==(t>=35),t) end assert(N==2 and at(4,6))',
+ 'a peace in between restarts the count': 'WAR(1,2) for t=1,10 do TURN(t) end W={} TURN(11) WAR(1,2) for t=12,26 do TURN(t) end assert(N==0) TURN(27) assert(N==1)',
+ 'they may make peace later and stay out': 'WAR(0,2) for t=1,40 do TURN(t) end W={} WAR(0,2) for t=41,99 do TURN(t) end assert(N==2)',
+ 'a human US decides for itself': 'HUMAN[5]=true WAR(0,2) for t=1,99 do TURN(t) end assert(N==1 and not at(5,0))',
+ 'USSR on the German team never attacks it': 'TEAM[4]=1 WAR(0,2) for t=1,99 do TURN(t) end assert(N==1 and not at(4,0))',
+ 'without teams both Axis countries at war are targets': 'TEAM[1]=9 TEAM[6]=8 WAR(0,2) WAR(1,2) for t=1,20 do TURN(t) end assert(at(4,0) and at(4,1) and not at(4,6))'}
+bad = 0
+for name, code in [*tests.items(), ('checkbox off: script stays out', 'assert(TURN==nil)'), ('checkbox off (0): script stays out', 'assert(TURN==nil)')]:
+    s = L.luaL_newstate(); L.luaL_openlibs(s); opt = 'OPT=false' if name.startswith('checkbox off:') else 'OPT=0' if '(0)' in name else 'OPT=true'
+    r = L.luaL_loadstring(s, '\n'.join((stub, opt, 'do '+src+'\nend', code)).encode()) or L.lua_pcall(s, 0, 0, 0)
+    print('FAIL ' if r else 'ok   ', name, L.lua_tolstring(s, -1, None) if r else ''); bad += bool(r)
+print('PROBLEMS' if bad else 'ALL CHECKS PASSED'); sys.exit(bool(bad))
