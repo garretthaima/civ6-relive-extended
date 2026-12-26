@@ -6,7 +6,7 @@ def mem(p):
 c = mem(sys.argv[1]); q = lambda s, *a: c.execute(s, a).fetchall()
 if q("select 1 from Modifiers where ModifierId like 'RATL_%'"): sys.exit('this database already has our bonuses: use one from a game without them')
 fk = set(q('pragma foreign_key_check')); c.execute('pragma foreign_keys=on')
-c.executescript(open(here+'/Data/Leanings.sql', encoding='utf-8').read())
+c.executescript(open(here+'/Data/Leanings.sql', encoding='utf-8').read()); c.executescript(open(here+'/Data/Rivals.sql', encoding='utf-8').read())
 bad += [('foreign key', x) for x in set(q('pragma foreign_key_check'))-fk]
 for m, t in q("select ModifierId, ModifierType from Modifiers where ModifierId like 'RATL_%'"):
     a = {x for x, in q('select Name from ModifierArguments where ModifierId=?', m)}
@@ -32,9 +32,9 @@ mod = X.parse(here+'/ReliveAtlantic.modinfo'); txt = lambda e: e.firstChild.data
 files = {txt(f) for f in mod.getElementsByTagName('Files')[-1].getElementsByTagName('File')}; used = {txt(f) for f in mod.getElementsByTagName('File')}
 disk = {os.path.relpath(os.path.join(d, f), here).replace('\\', '/') for d, _, fs in os.walk(here) for f in fs if not f.endswith('.modinfo')}
 if not files == used == disk: bad.append(('files', files ^ used, files ^ disk))
-cid = txt(mod.getElementsByTagName('ConfigurationId')[0])
-if ('Game', cid) not in [x[2:] for x in P]: bad.append('checkbox and criteria do not match')
+cids = [txt(e) for e in mod.getElementsByTagName('ConfigurationId')]
+if len(cids) != 2 or any(('Game', i) not in [x[2:] for x in P] for i in cids): bad.append('checkbox and criteria do not match')
 tags = {r.getAttribute('Tag') for r in X.parse(here+'/Config/Text.xml').getElementsByTagName('Replace')}
-need = set(re.findall(r"LOC_(?:RELIVE_ATLANTIC|RATL)_\w+", open(here+'/Config/Config.sql').read()+open(here+'/Data/Leanings.sql').read()))
+need = set(re.findall(r"LOC_(?:RELIVE_ATLANTIC|RATL)_\w+", open(here+'/Config/Config.sql').read()+open(here+'/Data/Leanings.sql').read()+open(here+'/Data/Rivals.sql').read()))
 if need-tags: bad.append(('missing text', need-tags))
 print('PROBLEMS' if bad else 'ALL CHECKS PASSED', *bad, sep='\n')

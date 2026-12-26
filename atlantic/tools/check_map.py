@@ -106,7 +106,7 @@ for x, y in T:
     for a, b in ((0,2),(1,1),(1,-1),(0,-2),(-1,-1),(-1,1)): touch[2*x+y%2+a, 3*y+b].append((x, y))
 lost = [v for v in ins if v not in outs and all(q in land for q in touch[v])]
 check(not lost and max(outs.values()) == 1, f'new rivers: {len(segs)} edges, every one flows on to water')
-check(c.execute("select count(*) from Parameters where Key2='ReliveAtlantic.lua'").fetchone()[0] == c.execute("select count(*) from Parameters where Key2='PlayEuropeAgain.lua'").fetchone()[0] + 4 and
+check(c.execute("select count(*) from Parameters where Key2='ReliveAtlantic.lua'").fetchone()[0] == c.execute("select count(*) from Parameters where Key2='PlayEuropeAgain.lua'").fetchone()[0] + 5 and
       c.execute("select DefaultValue from Parameters where Key2='ReliveAtlantic.lua' and ConfigurationId='MapName'").fetchone()[0] == 'ReliveAtlantic', 'setup options created')
 civs = {r[0] for r in g.execute('select CivilizationType from Civilizations')}
 pos = [(a, b, x, y) for a, b, x, y in g.execute("select Civilization,Leader,X,Y from StartPosition where MapName='ReliveAtlantic' and coalesce(AlternateStart,0)=0") if a in civs]

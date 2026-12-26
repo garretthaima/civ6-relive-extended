@@ -1,4 +1,4 @@
-Relive Atlantic Map 0.6
+Relive Atlantic Map 0.7
 
 1. In Steam, own Rise and Fall and Gathering Storm, and subscribe to:
    - Relive World Wars - GS - Official
@@ -26,9 +26,9 @@ In single player you can instead click "Load Database" at the top of Create Game
 then create the game again and tick "Only Civilizations/CityStates with TSL"
 (YnAMP's checkbox, not offered in multiplayer).
 If you have an older version, delete its ReliveAtlantic folder first.
-Four checkboxes in Advanced Setup, all on by default:
+Five checkboxes in Advanced Setup, all on by default:
 "Terrain revealed at start" (for human players only), "Historical strategic resources",
-"Country bonuses" and "Russia and the US join later".
+"Country bonuses", "Russia and the US join later" and "Historical starting cities".
 Country bonuses, on top of what Relive gives:
 - Britain: ships built 40% faster
 - Germany: army units built 20% faster, submarines 50%; land units +3 strength in own territory
@@ -36,10 +36,17 @@ Country bonuses, on top of what Relive gives:
 - Italy: ships built 25% faster; land units +2 strength in own territory
 - Netherlands: settlers built 35% faster; cities grow 20% faster
 Computer-played Britain, France and the Netherlands also settle near home first.
-Historical teams (set in the multiplayer lobby):
-- Team 1: Germany, Italy, Hungary, Finland, Ottomans
-- Team 2: Britain, France, Poland, Norway
-- No team: USSR, United States, Spanish Republic
+"Historical starting cities":
+- Germany 7, Italy 5, Austria-Hungary 5, Ottomans 5, Britain 7 (with Alexandria),
+  France 7 (with Algiers), Russia 6, America 9, Spain 4, Norway 4
+- plus one settler each. City-states that would start on top of a city are left out
+  by themselves; any others you ticked stay in.
+- computer-played Russia and France build 35% more; Russia's land units +5 strength at home
+- any other country starts as usual, with three settlers, so for a fair game use these ten
+Suggested game: start era World War I (1911-1918), teams set in the multiplayer lobby
+- Team 1: Germany, Italy, Austria-Hungary, Ottomans
+- Team 2: Britain, France, Russia
+- No team: America, Spain, Norway
 "Russia and the US join later": 15 turns after war starts between Germany or Italy and
-Britain, France, Poland or Norway, the USSR declares war on Germany and Italy; after 25, the US.
+Britain, France, Russia, Poland or Norway, the USSR declares war on Germany and Italy; after 25, the US.
 For multiplayer, everyone needs exactly the same version of this folder.
