@@ -1,5 +1,5 @@
 -- Testing only. Hands the whole game to the computer once it has loaded; gives it back after TURNS turns.
-local TURNS = 150
+local TURNS = 35
 UserConfiguration.SetValue("TutorialLevel", -1)      -- the advisor's popups stop autoplay; only for this session, not saved
 
 -- Asks the game what the bonuses really do: production speed by kind of unit (cost / turns), growth, and a pretend attack on a unit at home.
@@ -86,9 +86,24 @@ local function OnTurn()
 end
 Events.TurnBegin.Add(OnTurn)
 
+-- Every city with people, housing and food, and each country's settlers.
+local function Cities(when)
+	for _, id in ipairs(PlayerManager.GetAliveIDs()) do
+		local p, out, settlers = Players[id], {}, 0
+		if id < 62 then
+			for _, c in p:GetCities():Members() do
+				local g = c:GetGrowth()
+				table.insert(out, Locale.Lookup(c:GetName()) .. " " .. c:GetX() .. ":" .. c:GetY() .. (c:IsCapital() and "*" or "") .. " people " .. c:GetPopulation() .. " housing " .. tostring(g:GetHousing()) .. " food " .. string.format("%.1f", g:GetFoodSurplus()))
+			end
+			for _, u in p:GetUnits():Members() do if GameInfo.Units[u:GetType()].FoundCity then settlers = settlers + 1 end end
+			print("RATL_LIST|" .. when .. "|" .. PlayerConfigurations[id]:GetCivilizationTypeName():gsub("CIVILIZATION_", "") .. "|settlers " .. settlers .. "|units " .. p:GetUnits():GetCount() .. "|" .. table.concat(out, "; "))
+		end
+	end
+end
+
 local function Start()
 	if Game.GetLocalPlayer() < 0 or MapConfiguration.GetValue("MapName") ~= "ReliveAtlantic" then return end
-	local ok, err = pcall(function() Probe(); Room(); Snapshot() end); if not ok then print("RATL_ERROR|probe|" .. tostring(err)) end
+	local ok, err = pcall(function() Cities("start"); Probe(); Room(); Snapshot() end); if not ok then print("RATL_ERROR|probe|" .. tostring(err)) end
 	print("RATL_AUTOPLAY|start, turn " .. Game.GetCurrentGameTurn() .. ", for " .. TURNS)
 	AutoplayManager.SetTurns(TURNS)
 	AutoplayManager.SetReturnAsPlayer(Game.GetLocalPlayer())
@@ -96,4 +111,4 @@ local function Start()
 	AutoplayManager.SetActive(true)
 end
 Events.LoadScreenClose.Add(Start)
-LuaEvents.AutoPlayEnd.Add(function() local ok, err = pcall(function() Probe(); Room(); Snapshot() end); if not ok then print("RATL_ERROR|probe|" .. tostring(err)) end end)
+LuaEvents.AutoPlayEnd.Add(function() local ok, err = pcall(function() Cities("end"); Probe(); Room(); Snapshot() end); if not ok then print("RATL_ERROR|probe|" .. tostring(err)) end end)

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Mod id="5b7f3c1e-2d64-4a8e-8c55-a71a171c0099" version="1">
+<Mod id="5b7f3c1e-2d64-4a8e-8c55-a71a171c0099" version="2">
   <Properties>
     <Name>Relive Atlantic AUTOPLAY TEST</Name>
     <Teaser>Testing only: the computer plays every country.</Teaser>
@@ -16,8 +16,12 @@
       <Properties><Context>InGame</Context></Properties>
       <File>UI/ReliveAtlanticAutoplay.xml</File>
     </AddUserInterfaces>
+    <AddGameplayScripts id="RATL_TESTWAR">
+      <File>Scripts/ReliveAtlanticTestWar.lua</File>
+    </AddGameplayScripts>
   </InGameActions>
   <Files>
+    <File>Scripts/ReliveAtlanticTestWar.lua</File>
     <File>UI/ReliveAtlanticAutoplay.lua</File>
     <File>UI/ReliveAtlanticAutoplay.xml</File>
   </Files>
