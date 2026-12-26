@@ -1,5 +1,5 @@
 -- Testing only. Hands the whole game to the computer once it has loaded; gives it back after TURNS turns.
-local TURNS = 30
+local TURNS = 150
 UserConfiguration.SetValue("TutorialLevel", -1)      -- the advisor's popups stop autoplay; only for this session, not saved
 
 -- Asks the game what the bonuses really do: production speed by kind of unit (cost / turns), growth, and a pretend attack on a unit at home.
@@ -61,9 +61,34 @@ local function Room()
 	end
 end
 
+-- Every 10 turns: each country's cities, army, ships by type, harbours and wars.
+local function Snapshot()
+	local majors, turn = PlayerManager.GetAliveMajorIDs(), Game.GetCurrentGameTurn()
+	for _, id in ipairs(majors) do
+		local p, land, air, ships, sea, ports, wars, names = Players[id], 0, 0, {}, 0, 0, {}, {}
+		for _, u in p:GetUnits():Members() do
+			local r = GameInfo.Units[u:GetType()]
+			if r.Domain == "DOMAIN_SEA" and (r.Combat > 0 or r.RangedCombat > 0) then sea = sea + 1; ships[r.UnitType] = (ships[r.UnitType] or 0) + 1
+			elseif r.Domain == "DOMAIN_AIR" then air = air + 1
+			elseif r.Domain == "DOMAIN_LAND" and (r.Combat > 0 or r.RangedCombat > 0) then land = land + 1 end
+		end
+		for k, n in pairs(ships) do table.insert(names, k:gsub("UNIT_", "") .. " " .. n) end
+		for _, c in p:GetCities():Members() do
+			for _, d in c:GetDistricts():Members() do local r = GameInfo.Districts[d:GetType()]; if r and d:IsComplete() and (r.DistrictType == "DISTRICT_HARBOR" or r.DistrictType == "DISTRICT_ROYAL_NAVY_DOCKYARD") then ports = ports + 1 end end
+		end
+		for _, o in ipairs(PlayerManager.GetAliveIDs()) do if o ~= id and o < 62 and p:GetDiplomacy():IsAtWarWith(o) then table.insert(wars, (PlayerConfigurations[o]:GetCivilizationTypeName():gsub("CIVILIZATION_", ""))) end end
+		print("RATL_SNAP|" .. turn .. "|" .. PlayerConfigurations[id]:GetCivilizationTypeName():gsub("CIVILIZATION_", "") .. "|cities " .. p:GetCities():GetCount() .. "|land " .. land .. "|air " .. air .. "|sea " .. sea .. "|harbours " .. ports .. "|" .. table.concat(names, ", ") .. "|at war with " .. table.concat(wars, ", "))
+	end
+end
+local function OnTurn()
+	if MapConfiguration.GetValue("MapName") ~= "ReliveAtlantic" or Game.GetCurrentGameTurn() % 10 ~= 0 then return end
+	local ok, err = pcall(Snapshot); if not ok then print("RATL_ERROR|snapshot|" .. tostring(err)) end
+end
+Events.TurnBegin.Add(OnTurn)
+
 local function Start()
 	if Game.GetLocalPlayer() < 0 or MapConfiguration.GetValue("MapName") ~= "ReliveAtlantic" then return end
-	local ok, err = pcall(function() Probe(); Room() end); if not ok then print("RATL_ERROR|probe|" .. tostring(err)) end
+	local ok, err = pcall(function() Probe(); Room(); Snapshot() end); if not ok then print("RATL_ERROR|probe|" .. tostring(err)) end
 	print("RATL_AUTOPLAY|start, turn " .. Game.GetCurrentGameTurn() .. ", for " .. TURNS)
 	AutoplayManager.SetTurns(TURNS)
 	AutoplayManager.SetReturnAsPlayer(Game.GetLocalPlayer())
@@ -71,4 +96,4 @@ local function Start()
 	AutoplayManager.SetActive(true)
 end
 Events.LoadScreenClose.Add(Start)
-LuaEvents.AutoPlayEnd.Add(function() local ok, err = pcall(function() Probe(); Room() end); if not ok then print("RATL_ERROR|probe|" .. tostring(err)) end end)
+LuaEvents.AutoPlayEnd.Add(function() local ok, err = pcall(function() Probe(); Room(); Snapshot() end); if not ok then print("RATL_ERROR|probe|" .. tostring(err)) end end)
