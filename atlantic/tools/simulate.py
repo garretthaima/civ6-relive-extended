@@ -57,6 +57,7 @@ sites = [p for p in T if p not in sea and p not in peak and p not in ice and wor
 def options(s, ships): r = reach(s, ships); return [(p, r[p]) for p in r if p in siteset and p != s]
 # Palace, buildings and districts, the same for everybody. 0 leaves only terrain.
 BUILD = float(sys.argv[4]) if len(sys.argv) > 4 else 1
+LEAN = {}                                   # country: {'settler': .25, 'growth': .1}, set by war.py
 TURNS, MARKS = 150, (50, 100, 150)
 def play(rng):
     own, blocked = {}, set(); C = {}
@@ -80,7 +81,7 @@ def play(rng):
                 p, pop, food, born, rad = c; f, pr = output(p, pop, rad); prod += pr+BUILD*(min(4, .5+(t-born)/25)+(3 if c is mine[0] else 0)); f += BUILD*min(3, (t-born)/30)
                 cap = (12 if p in fresh else 8)+(t//25)
                 need = 15+8*(pop-1)+(pop-1)**1.5
-                if pop < cap: c[2] += max(0, f-2*pop)*pl['skill']+.3
+                if pop < cap: c[2] += max(0, f-2*pop)*pl['skill']*(1+LEAN.get(n, {}).get('growth', 0))+.3
                 if c[2] >= need: c[1] += 1; c[2] = 0
                 age = t-born; r = 1+(age >= 14)+(age >= 45)
                 if r > rad:
@@ -93,7 +94,7 @@ def play(rng):
                     if tr[0] not in blocked and own.get(tr[0], n) == n: found(n, tr[0], t)
                     else: pl['stock'] += (80+30*pl['made'])*.7      # beaten to it, tries again later
             pl['stock'] += prod*pl['drive']*pl['skill']; pl['col'] += prod*.08*pl['skill']
-            cost = 80+30*pl['made']
+            cost = (80+30*pl['made'])/(1+LEAN.get(n, {}).get('settler', 0))
             if pl['stock'] >= cost and len(mine)+len(pl['trek']) < pl['cap']:
                 target = {q for tr in pl['trek'] for q in disc(tr[0], 4)}; best = None
                 for c in rng.sample(mine, min(3, len(mine))):
@@ -114,7 +115,8 @@ def play(rng):
                         if best is None or v > best[0]: best = (v, q)
                 if best and best[0] > 0: own[best[1]] = n; pl['colonies'].append(best[1]); pl['col'] = 0
         if t in MARKS:
-            log[t] = {n: (len(C[n]), sum(c[1] for c in C[n]), sum(output(c[0], c[1], c[4])[1] for c in C[n]), collections.Counter(res[q] for q in res if own.get(q) == n), len(P[n]['colonies'])) for n in majors}
+            log[t] = {n: (len(C[n]), sum(c[1] for c in C[n]), sum(output(c[0], c[1], c[4])[1] for c in C[n]), collections.Counter(res[q] for q in res if own.get(q) == n), len(P[n]['colonies']),
+                [(c[0], c[1]) for c in C[n]], [q for q in res if own.get(q) == n]) for n in majors}
     return log
 if __name__ == '__main__':
     out = []; t0 = time.time(); i = 0
