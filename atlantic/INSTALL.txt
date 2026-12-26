@@ -1,4 +1,4 @@
-Relive Atlantic Map 0.4.1
+Relive Atlantic Map 0.5
 
 1. In Steam, own Rise and Fall and Gathering Storm, and subscribe to:
    - Relive World Wars - GS - Official
@@ -26,6 +26,12 @@ In single player you can instead click "Load Database" at the top of Create Game
 then create the game again and tick "Only Civilizations/CityStates with TSL"
 (YnAMP's checkbox, not offered in multiplayer).
 If you have an older version, delete its ReliveAtlantic folder first.
-Two checkboxes in Advanced Setup, both on by default:
-"Terrain revealed at start" and "Historical strategic resources".
+Three checkboxes in Advanced Setup, all on by default:
+"Terrain revealed at start", "Historical strategic resources" and "Country bonuses".
+Country bonuses, on top of what Relive gives:
+- Britain: ships built 40% faster
+- Germany: army units built 20% faster, submarines 50%; land units +3 strength in own territory
+- France: land units +5 strength in own territory
+- Italy: ships built 25% faster; land units +2 strength in own territory
+- Netherlands: settlers built 35% faster; cities grow 20% faster
 For multiplayer, everyone needs exactly the same version of this folder.

@@ -7,5 +7,8 @@
     <Replace Tag="LOC_RELIVE_ATLANTIC_REVEAL_DESC" Language="en_US"><Text>Every country starts with the whole map known. Units out of sight stay hidden.</Text></Replace>
     <Replace Tag="LOC_RELIVE_ATLANTIC_RESOURCES_NAME" Language="en_US"><Text>Historical strategic resources</Text></Replace>
     <Replace Tag="LOC_RELIVE_ATLANTIC_RESOURCES_DESC" Language="en_US"><Text>Puts strategic resources at their real sites, about 1910 to 1945, and gives every country coal, iron, horses and niter near home. Off: placed at random.</Text></Replace>
+    <Replace Tag="LOC_RELIVE_ATLANTIC_LEANINGS_NAME" Language="en_US"><Text>Country bonuses</Text></Replace>
+    <Replace Tag="LOC_RELIVE_ATLANTIC_LEANINGS_DESC" Language="en_US"><Text>Britain: ships built 40% faster.[NEWLINE]Germany: army units built 20% faster, submarines 50%; land units +3 strength in own territory.[NEWLINE]France: land units +5 strength in own territory.[NEWLINE]Italy: ships built 25% faster; land units +2 strength in own territory.[NEWLINE]Netherlands: settlers built 35% faster; cities grow 20% faster.</Text></Replace>
+    <Replace Tag="LOC_RATL_HOME_PREVIEW" Language="en_US"><Text>+{1_Value} [ICON_Strength] Combat Strength in own territory.</Text></Replace>
   </LocalizedText>
 </GameData>

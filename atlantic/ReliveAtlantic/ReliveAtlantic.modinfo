@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Mod id="5b7f3c1e-2d64-4a8e-8c55-a71a171c0001" version="5">
+<Mod id="5b7f3c1e-2d64-4a8e-8c55-a71a171c0001" version="6">
   <Properties>
     <Name>Relive Atlantic Map</Name>
     <Teaser>America and Europe on one map, for Relive World Wars.</Teaser>
@@ -13,6 +13,15 @@
     <Mod id="F08A7054-7C34-4BE4-BA4C-FEA1B8891D00" title="Relive World Wars - GS - Official" />
     <Mod id="36e88483-48fe-4545-b85f-bafc50dde315" title="Yet (not) Another Maps Pack" />
   </Dependencies>
+  <ActionCriteria>
+    <Criteria id="RATL_Leanings">
+      <ConfigurationValueMatches>
+        <Group>Game</Group>
+        <ConfigurationId>RELIVE_ATLANTIC_LEANINGS</ConfigurationId>
+        <Value>1</Value>
+      </ConfigurationValueMatches>
+    </Criteria>
+  </ActionCriteria>
   <!-- YnAMP goes up to LoadOrder 9000000, so everything here uses 10000000. -->
   <FrontEndActions>
     <UpdateDatabase id="RATL_CONFIG">
@@ -29,6 +38,10 @@
       <Properties><LoadOrder>10000000</LoadOrder></Properties>
       <File>Data/Positions.sql</File>
     </UpdateDatabase>
+    <UpdateDatabase id="RATL_LEANINGS" criteria="RATL_Leanings">
+      <Properties><LoadOrder>10000000</LoadOrder></Properties>
+      <File>Data/Leanings.sql</File>
+    </UpdateDatabase>
     <ImportFiles id="RATL_IMPORT">
       <Properties><LoadOrder>10000000</LoadOrder></Properties>
       <File>Maps/ReliveAtlantic.lua</File>
@@ -38,6 +51,7 @@
     <AddGameplayScripts id="RATL_REVEAL">
       <Properties><LoadOrder>10000000</LoadOrder></Properties>
       <File>Scripts/ReliveAtlanticReveal.lua</File>
+      <File>Scripts/ReliveAtlanticLog.lua</File>
     </AddGameplayScripts>
     <UpdateText id="RATL_TEXT_GAME">
       <Properties><LoadOrder>10000000</LoadOrder></Properties>
@@ -47,10 +61,12 @@
   <Files>
     <File>Config/Config.sql</File>
     <File>Config/Text.xml</File>
+    <File>Data/Leanings.sql</File>
     <File>Data/Positions.sql</File>
     <File>Maps/AtlanticAmerica.lua</File>
     <File>Maps/ReliveAtlantic.lua</File>
     <File>Maps/ReliveResources.lua</File>
+    <File>Scripts/ReliveAtlanticLog.lua</File>
     <File>Scripts/ReliveAtlanticReveal.lua</File>
   </Files>
 </Mod>
