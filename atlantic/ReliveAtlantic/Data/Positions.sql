@@ -31,14 +31,13 @@ INSERT INTO ReliveAtlanticStarts VALUES
 	('CIVILIZATION_RWW_NATIONALIST_SPAIN', 65, 43),  -- Burgos
 	('CIVILIZATION_RWW_SPAIN_REPUBLIC', 68, 36),     -- Valencia
 	-- City-states. Relive wants cities 5 tiles apart, so some stand a little off their real place.
-	('CIVILIZATION_ICELAND', 54, 88), ('CIVILIZATION_IRELAND', 66, 66), ('CIVILIZATION_LISBON', 55, 37),
+	('CIVILIZATION_ICELAND', 54, 88), ('CIVILIZATION_IRELAND', 66, 66),
 	('CIVILIZATION_MOROCCO', 56, 25), ('CIVILIZATION_RWW_RIF', 62, 26), ('CIVILIZATION_ANDORRA', 72, 40),
-	('CIVILIZATION_BRUSSELS', 78, 57), ('CIVILIZATION_LUX', 82, 49), ('CIVILIZATION_GENEVA', 79, 46), ('CIVILIZATION_MONACO', 81, 41), ('CIVILIZATION_LIECH', 86, 46),
+	('CIVILIZATION_LUX', 84, 53), ('CIVILIZATION_MONACO', 81, 41), ('CIVILIZATION_LIECH', 86, 46),
 	('CIVILIZATION_DENMARK', 93, 65), ('CIVILIZATION_RWW_SWEDEN', 100, 72), ('CIVILIZATION_DANZIG', 99, 60),
 	('CIVILIZATION_CZECH', 94, 51), ('CIVILIZATION_CROATIA', 94, 40), ('CIVILIZATION_VATICAN', 92, 31),
 	('CIVILIZATION_SAN_MARINO', 89, 39), ('CIVILIZATION_YUGOS', 98, 39), ('CIVILIZATION_SERBIA', 102, 37),
 	('CIVILIZATION_MONTENEGRO', 99, 34), ('CIVILIZATION_RWW_ALBANIA', 99, 29), ('CIVILIZATION_ROMANIA', 110, 39),
-	('CIVILIZATION_PRESLAV', 107, 36),
 	('CIVILIZATION_CRETE', 107, 18), ('CIVILIZATION_ESTONIA', 106, 70), ('CIVILIZATION_LATVIA', 105, 65),
 	('CIVILIZATION_UKRAINE', 117, 51), ('CIVILIZATION_KUBAN', 129, 43), ('CIVILIZATION_RWW_GEORGIA', 138, 38),
 	('CIVILIZATION_AZER', 146, 37), ('CIVILIZATION_RWW_EGYPT', 118, 7), ('CIVILIZATION_LEBANON', 127, 18),
@@ -47,11 +46,8 @@ INSERT INTO ReliveAtlanticStarts VALUES
 DELETE FROM StartPosition WHERE MapName = 'ReliveAtlantic' AND Civilization IN (SELECT Civilization FROM ReliveAtlanticStarts);
 INSERT INTO StartPosition (MapName, Civilization, X, Y) SELECT 'ReliveAtlantic', Civilization, X, Y FROM ReliveAtlanticStarts;
 DROP TABLE ReliveAtlanticStarts;
--- YnAMP drops a start that is under 5 tiles from an earlier one, tries that country's next row, and otherwise puts it
--- on any good land. When Vichy plays, Geneva and Luxembourg use these second spots (Geneva and Strasbourg).
-UPDATE StartPosition SET DisabledByCivilization = 'CIVILIZATION_RWW_VICHY_FRANCE' WHERE MapName = 'ReliveAtlantic' AND Civilization IN ('CIVILIZATION_LUX', 'CIVILIZATION_GENEVA');
-INSERT INTO StartPosition (MapName, Civilization, X, Y) VALUES
-	('ReliveAtlantic', 'CIVILIZATION_GENEVA', 81, 46), ('ReliveAtlantic', 'CIVILIZATION_LUX', 83, 51);
+-- YnAMP drops a start that is under 5 tiles from an earlier one, and puts that country
+-- on any good land. tools/check_map.py checks for that.
 
 -- Names for cities settled in North America.
 INSERT INTO CityMap (MapName, CityLocaleName, X, Y, Area) VALUES

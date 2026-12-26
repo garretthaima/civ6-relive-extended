@@ -23,6 +23,9 @@ for k, t in g.execute("select ResourceType,FeatureType from Resource_ValidFeatur
     if t[8:] in FI: rules[k].append(f'f{FI[t[8:]]}=true')
 resources = '{'+','.join(f'{k}={{{",".join(v)}}}' for k, v in rules.items())+'}'
 g.execute("delete from StartPosition where Leader is not null and Leader not in (select LeaderType from Leaders)")
+# Relive replaces the city-state list, so base-game ones (Brussels, Geneva, ...) never appear.
+pool = [r[0] for r in c.execute("select CivilizationType from CityStates where Domain='Expansion2CityStates'")]
+g.execute(f"delete from StartPosition where Civilization in (select CivilizationType from Civilizations where StartingCivilizationLevelType<>'CIVILIZATION_LEVEL_FULL_CIV') and Civilization not in ({','.join('?'*len(pool))})", pool)
 if lineup: g.execute(f"delete from StartPosition where Civilization in (select CivilizationType from Civilizations where StartingCivilizationLevelType='CIVILIZATION_LEVEL_FULL_CIV') and Civilization not in ({','.join('?'*len(lineup))})", ['CIVILIZATION_'+c for c in lineup])
 Q = "select distinct s.X,s.Y from StartPosition s join Civilizations c on c.CivilizationType=s.Civilization where s.MapName='ReliveAtlantic' and coalesce(s.AlternateStart,0)=0 and c.StartingCivilizationLevelType %s 'CIVILIZATION_LEVEL_FULL_CIV'"
 major_at = g.execute(Q % '=').fetchall(); majors = len(major_at)
@@ -67,7 +70,7 @@ for row in tiles.split('\n'):
     v = row.split(','); p = int(v[0]), int(v[1]); T[p], F[p], C[p] = int(v[2]), int(v[3]), v[4]; R[p] = [int(i) for i in v[5:11]]
 def dist(a, b): f = lambda p: (p[0]-(p[1]-(p[1]&1))//2, p[1]); (q1, r1), (q2, r2) = f(a), f(b); return max(abs(q1-q2), abs(r1-r2), abs(q1+r1-q2-r2))
 def place(playing):
-    """YnAMP's own rule: rows in order, a country's next row if one is disabled or within 4 tiles of a start already given."""
+    """YnAMP's own rule: rows in order; a row that is disabled or within 4 tiles of a start already given is no use."""
     got, all_ = {}, set()
     for c, x, y, off in g.execute("select Civilization,X,Y,DisabledByCivilization from StartPosition where MapName='ReliveAtlantic' and coalesce(AlternateStart,0)=0 order by rowid"):
         if c not in playing: continue
