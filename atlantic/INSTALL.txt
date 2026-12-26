@@ -1,4 +1,4 @@
-Relive Atlantic Map 0.7
+Relive Atlantic Map 0.8
 
 1. In Steam, own Rise and Fall and Gathering Storm, and subscribe to:
    - Relive World Wars - GS - Official
@@ -37,8 +37,11 @@ Country bonuses, on top of what Relive gives:
 - Netherlands: settlers built 35% faster; cities grow 20% faster
 Computer-played Britain, France and the Netherlands also settle near home first.
 "Historical starting cities":
-- Germany 7, Italy 5, Austria-Hungary 5, Ottomans 5, Britain 7 (with Alexandria),
-  France 7 (with Algiers), Russia 6, America 9, Spain 4, Norway 4
+- Germany: Berlin, Hamburg, Munich          - Italy: Rome, Milan, Naples
+- Austria-Hungary: Vienna, Budapest, Trieste - Ottomans: Constantinople, Smyrna, Damascus
+- Britain: London, Liverpool, Alexandria     - France: Paris, Marseille, Algiers
+- Russia: St. Petersburg, Moscow, Odessa     - America: Washington, New York, Chicago
+- Spain: Madrid, Valencia                    - Norway: Kristiania, Bergen
 - plus one settler each. City-states that would start on top of a city are left out
   by themselves; any others you ticked stay in.
 - computer-played Russia and France build 35% more; Russia's land units +5 strength at home

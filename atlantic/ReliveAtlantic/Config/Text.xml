@@ -12,7 +12,7 @@
     <Replace Tag="LOC_RELIVE_ATLANTIC_ENTRY_NAME" Language="en_US"><Text>Russia and the US join later</Text></Replace>
     <Replace Tag="LOC_RELIVE_ATLANTIC_ENTRY_DESC" Language="en_US"><Text>When Germany or Italy has been at war with Britain, France, Russia, Poland or Norway for 15 turns, the Soviet Union declares war on them. After 25 turns the United States does too. Only if the computer plays them; leave both without a team.</Text></Replace>
     <Replace Tag="LOC_RELIVE_ATLANTIC_CITIES_NAME" Language="en_US"><Text>Historical starting cities</Text></Replace>
-    <Replace Tag="LOC_RELIVE_ATLANTIC_CITIES_DESC" Language="en_US"><Text>Germany, Italy, Austria-Hungary, the Ottomans, Britain, France, Russia, America, Spain and Norway start with 4 to 9 real cities and one settler. City-states in the way are left out. Computer-played Russia and France build 35% more, and Russia's land units get +5 strength in own territory. Other countries start as usual.</Text></Replace>
+    <Replace Tag="LOC_RELIVE_ATLANTIC_CITIES_DESC" Language="en_US"><Text>Germany, Italy, Austria-Hungary, the Ottomans, Britain, France, Russia, America, Spain and Norway start with their capital, one or two more real cities and one settler. City-states in the way are left out. Computer-played Russia and France build 35% more, and Russia's land units get +5 strength in own territory. Other countries start as usual.</Text></Replace>
     <Replace Tag="LOC_RATL_HOME_PREVIEW" Language="en_US"><Text>+{1_Value} [ICON_Strength] Combat Strength in own territory.</Text></Replace>
   </LocalizedText>
 </GameData>

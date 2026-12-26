@@ -47,8 +47,8 @@ tests = {
  'exactly the city-states in the way leave': full+'GO() '+' '.join(f'assert(#{c[13:]}.u=={0 if c in gone else 2},"{c}")' for c in minors),
  'names survive a rename by the maps pack, later renames stay': full+'GO() for id,p in pairs(P) do for i,c in ipairs(p.c) do local n=c.name c.name="x" NAMED(id,i,c.x,c.y) assert(c.name==n) c.name="mine" NAMED(id,i,c.x,c.y) assert(c.name=="mine") end end',
  'a country without a list starts as usual': full+'local p=ADD("CIVILIZATION_BRAZIL",true,40,50) GO() assert(#p.c==0 and settlers(p)==3)',
- 'Poland in the game keeps Warsaw free': full+'local p=ADD("CIVILIZATION_RWW_POLAND",true,104,50) GO() assert(errs()==0,LAST) for _,c in ipairs(RUSSIA.c) do assert(c.name~="Warsaw") end assert(#RUSSIA.c==5 and settlers(p)==3)',
- 'a capital that fails leaves the country its settlers': full+f'FAILAT={civs["CIVILIZATION_ROME"][0][0]*1000+civs["CIVILIZATION_ROME"][0][1]} GO() assert(#ROME.c==0 and settlers(ROME)==3 and errs()==1 and #GERMANY.c==7)',
+ 'Hungary in the game keeps Budapest free': full+'local p=ADD("CIVILIZATION_HUNGARY",true,101,40) GO() assert(errs()==0,LAST) for _,c in ipairs(RWW_AUSTRIA_HUNGARY.c) do assert(c.name~="Budapest") end assert(#RWW_AUSTRIA_HUNGARY.c==2 and settlers(p)==3)',
+ 'a capital that fails leaves the country its settlers': full+f'FAILAT={civs["CIVILIZATION_ROME"][0][0]*1000+civs["CIVILIZATION_ROME"][0][1]} GO() assert(#ROME.c==0 and settlers(ROME)==3 and errs()==1 and #GERMANY.c==3)',
  'checkbox off': 'assert(GO==nil and NAMED==nil)', 'checkbox off (0)': 'assert(GO==nil and NAMED==nil)'}
 for name, code in tests.items():
     s = L.luaL_newstate(); L.luaL_openlibs(s); opt = 'OPT='+('0' if '(0)' in name else 'false' if 'off' in name else 'true')

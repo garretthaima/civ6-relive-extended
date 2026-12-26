@@ -1,16 +1,16 @@
 -- "Historical starting cities": each country below starts with these cities on turn 1 and one settler instead of three. After that the game is open.
 -- Countries that are not listed start as usual. { x, y, people, name }, capital first and on the country's own start.
 local CITIES = {
-	CIVILIZATION_AMERICA = { { 17, 31, 5, "Washington" }, { 21, 35, 9, "New York" }, { 6, 36, 7, "Chicago" }, { 14, 34, 6, "Pittsburgh" }, { 10, 37, 5, "Detroit" }, { 26, 38, 6, "Boston" }, { 2, 31, 5, "St. Louis" }, { 9, 21, 3, "Atlanta" }, { 2, 13, 4, "New Orleans" } },
-	CIVILIZATION_GERMANY = { { 92, 54, 9, "Berlin" }, { 85, 54, 6, "Essen" }, { 88, 57, 6, "Hamburg" }, { 89, 45, 5, "Munich" }, { 97, 50, 5, "Breslau" }, { 102, 56, 4, "Königsberg" }, { 96, 55, 3, "Posen" } },
-	CIVILIZATION_ROME = { { 89, 30, 5, "Rome" }, { 86, 40, 5, "Milan" }, { 92, 26, 5, "Naples" }, { 82, 38, 4, "Turin" }, { 87, 20, 4, "Palermo" } },
-	CIVILIZATION_RWW_AUSTRIA_HUNGARY = { { 95, 42, 7, "Vienna" }, { 100, 40, 6, "Budapest" }, { 93, 48, 5, "Prague" }, { 92, 37, 4, "Trieste" }, { 108, 45, 3, "Lemberg" } },
-	CIVILIZATION_OTTOMAN = { { 114, 28, 7, "Constantinople" }, { 111, 21, 4, "Smyrna" }, { 129, 11, 2, "Damascus" }, { 144, 14, 3, "Baghdad" }, { 129, 17, 4, "Aleppo" } },
-	CIVILIZATION_ENGLAND = { { 75, 57, 9, "London" }, { 71, 69, 5, "Glasgow" }, { 72, 61, 5, "Liverpool" }, { 75, 66, 4, "Newcastle" }, { 69, 64, 3, "Belfast" }, { 68, 55, 3, "Plymouth" }, { 117, 6, 3, "Alexandria" } },
-	CIVILIZATION_FRANCE = { { 79, 48, 8, "Paris" }, { 78, 36, 4, "Marseille" }, { 77, 41, 5, "Lyon" }, { 80, 53, 4, "Lille" }, { 70, 42, 4, "Bordeaux" }, { 75, 51, 3, "Le Havre" }, { 69, 23, 3, "Algiers" } },
-	CIVILIZATION_RUSSIA = { { 110, 67, 7, "St. Petersburg" }, { 123, 58, 6, "Moscow" }, { 103, 49, 5, "Warsaw" }, { 117, 47, 4, "Kiev" }, { 117, 40, 4, "Odessa" }, { 104, 61, 4, "Riga" } },
-	CIVILIZATION_SPAIN = { { 63, 34, 5, "Madrid" }, { 67, 31, 4, "Valencia" }, { 66, 39, 3, "Bilbao" }, { 60, 28, 3, "Seville" } },
-	CIVILIZATION_NORWAY = { { 92, 69, 4, "Kristiania" }, { 87, 70, 3, "Bergen" }, { 92, 77, 2, "Trondheim" }, { 99, 87, 1, "Narvik" } },
+	CIVILIZATION_AMERICA = { { 17, 31, 5, "Washington" }, { 21, 35, 9, "New York" }, { 6, 36, 7, "Chicago" } },
+	CIVILIZATION_GERMANY = { { 92, 54, 9, "Berlin" }, { 88, 57, 6, "Hamburg" }, { 89, 45, 5, "Munich" } },
+	CIVILIZATION_ROME = { { 89, 30, 5, "Rome" }, { 86, 40, 5, "Milan" }, { 92, 26, 5, "Naples" } },
+	CIVILIZATION_RWW_AUSTRIA_HUNGARY = { { 95, 42, 7, "Vienna" }, { 100, 40, 6, "Budapest" }, { 92, 37, 4, "Trieste" } },
+	CIVILIZATION_OTTOMAN = { { 114, 28, 7, "Constantinople" }, { 111, 21, 4, "Smyrna" }, { 129, 11, 2, "Damascus" } },
+	CIVILIZATION_ENGLAND = { { 75, 57, 9, "London" }, { 72, 61, 5, "Liverpool" }, { 117, 6, 3, "Alexandria" } },
+	CIVILIZATION_FRANCE = { { 79, 48, 8, "Paris" }, { 78, 36, 4, "Marseille" }, { 69, 23, 3, "Algiers" } },
+	CIVILIZATION_RUSSIA = { { 110, 67, 7, "St. Petersburg" }, { 123, 58, 6, "Moscow" }, { 117, 40, 4, "Odessa" } },
+	CIVILIZATION_SPAIN = { { 63, 34, 5, "Madrid" }, { 67, 31, 4, "Valencia" } },
+	CIVILIZATION_NORWAY = { { 92, 69, 4, "Kristiania" }, { 87, 70, 3, "Bergen" } },
 }
 local KEEP_SETTLERS = 1
 local MIN_DISTANCE = GlobalParameters.CITY_MIN_RANGE + 1
@@ -65,7 +65,7 @@ local function Start()
 	for _, id in ipairs(majors) do
 		for _, c in ipairs(CITIES[Civ(id)] or {}) do
 			local free = true
-			for _, other in ipairs(majors) do      -- another country in the game that starts here (Poland at Warsaw, for example) keeps its place
+			for _, other in ipairs(majors) do      -- another country in the game that starts here (Hungary at Budapest, for example) keeps its place
 				if other ~= id and TooClose(Players[other]:GetStartingPlot(), c[1], c[2]) then
 					free = false; print("RATL_CITY|skipped|" .. c[4] .. "|" .. Civ(other) .. " starts there")
 				end
