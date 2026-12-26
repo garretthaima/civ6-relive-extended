@@ -16,8 +16,8 @@ local SITES = {
 		{2,53},{6,49},{7,25},{21,45},{40,54},     -- Lake Superior, Michigan, Alabama, Adirondacks, Newfoundland
 		{74,64},{75,68},                          -- Northamptonshire, Cleveland
 		{82,53},{83,53},{74,54},{66,43},          -- Lorraine, Normandy, Bilbao
-		{86,55},{93,45},                          -- Siegerland, Styria
-		{102,89},{101,88},{97,75},{109,93},       -- Kiruna, Gallivare, Bergslagen, Kirkenes
+		{86,55},{89,58},{93,45},                  -- Siegerland, Salzgitter, Styria
+		{102,89},{102,87},{97,75},{109,93},       -- Kiruna, Gallivare, Bergslagen, Kirkenes
 		{121,46},{122,47},{124,41},{146,57},      -- Kryvyi Rih, Kerch, Magnitogorsk
 		{80,22},{130,28},                         -- Ouenza, Divrigi
 	},
@@ -28,20 +28,21 @@ local SITES = {
 		{146,37},{145,37},{146,38},{145,38},      -- Baku
 		{138,42},{137,42},{130,42},               -- Grozny, Maikop
 		{145,20},{144,21},                        -- Kirkuk
-		{105,49},{96,47},{95,43},{99,32},         -- Galicia, Zistersdorf, Nagykanizsa, Devoll
-		{88,59},{144,59},                         -- Hannover, Ishimbay
+		{105,49},{95,47},{95,43},{99,32},         -- Galicia, Zistersdorf, Nagykanizsa, Devoll
+		{88,59},{144,59},{75,64},                 -- Hannover, Ishimbay, Eakring
 	},
 	RESOURCE_ALUMINUM = {
 		{1,27},{2,26},{10,24},                    -- Arkansas, Georgia
 		{80,41},{79,42},{75,41},                  -- Provence, Herault
 		{97,44},{98,45},{97,37},{98,36},          -- Hungary, Yugoslavia
-		{94,32},{92,40},{103,26},                 -- Gargano, Istria, Parnassus
+		{94,32},{93,40},{103,26},                 -- Gargano, Istria, Parnassus
 		{114,69},{146,63},                        -- Tikhvin, Urals
+		{69,70},{87,54},                          -- Antrim, Vogelsberg
 	},
 	RESOURCE_CHROMIUM = {
 		{132,27},{133,26},{116,23},{116,29},      -- Guleman, Fethiye, Bursa
 		{102,33},{101,31},{103,28},               -- Macedonia, Albania, Thessaly
-		{18,37},{24,47},{146,69},                 -- Pennsylvania and Maryland, Quebec, Urals
+		{18,37},{24,47},{146,69},{147,55},        -- Pennsylvania and Maryland, Quebec, Urals, Khromtau
 	},
 	RESOURCE_TUNGSTEN = {
 		{57,39},{58,40},{58,41},{60,44},{61,43},  -- Portugal, Galicia
@@ -55,7 +56,7 @@ local SITES = {
 		{10,33},{8,30},{15,34},                   -- Kentucky, Tennessee, Virginia
 		{90,57},{83,50},{91,74},{73,39},          -- Stassfurt, Alsace, Rjukan, Catalonia
 		{54,22},{81,20},{120,12},                 -- Moroccan and Tunisian phosphates, Egypt
-		{146,71},{117,53},{74,68},                -- Solikamsk, Ukraine, Billingham
+		{146,71},{126,50},{74,68},                -- Solikamsk, Horlivka, Billingham
 	},
 	-- Real rubber came from outside this map. These stand in for overseas colonies and home-grown attempts.
 	RESOURCE_RUBBER = {

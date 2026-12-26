@@ -1,4 +1,4 @@
-Relive Atlantic Map 0.3
+Relive Atlantic Map 0.4
 
 1. In Steam, own Rise and Fall and Gathering Storm, and subscribe to:
    - Relive World Wars - GS - Official
@@ -15,6 +15,10 @@ Relive Atlantic Map 0.3
 Choose the other countries yourself in Advanced Setup. Random ones can include
 Japan, China, Australia or Brazil, which are not on this map: they would start
 in some odd spot, such as eastern Europe.
+Random city-states have the same problem: Panama or Chile can land in the middle
+of Germany. Pick European and North American ones in the city-state list.
+In single player you can instead tick "Only Civilizations/CityStates with TSL"
+(YnAMP's checkbox, not offered in multiplayer).
 If you have an older version, delete its ReliveAtlantic folder first.
 Two checkboxes in Advanced Setup, both on by default:
 "Terrain revealed at start" and "Historical strategic resources".
