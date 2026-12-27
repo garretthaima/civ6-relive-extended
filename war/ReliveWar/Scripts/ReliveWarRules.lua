@@ -384,7 +384,7 @@ function War.CanAsk(s, world, p, id)
 	local side = w and War.Side(w, world, p)
 	if not side or w.conference or w.agreed or world.Turn() - w.start < R.FIRST_CONFERENCE then return false end
 	local last = w.asks[side]
-	return not last or (last.answer == "NO" and world.Turn() - last.turn >= R.ASK_AGAIN)      -- one open request at a time; the wait also stops anyone collecting points by asking
+	return not last or (last.answer == "NO" and (last.quiet or world.Turn() - last.turn >= R.ASK_AGAIN))      -- one open request at a time; the wait also stops anyone collecting points by asking
 end
 function War.Answer(s, world, p, id, yes)
 	local w = War.Get(s, id)
@@ -392,7 +392,7 @@ function War.Answer(s, world, p, id, yes)
 	local ask = side and w.asks[3 - side]
 	if not ask or ask.answer or w.conference or w.agreed then return false end
 	if yes or Worst(s, world, w.teams[side]) >= R.BROKEN or Change("mustagree", false, s, world, w, side) then w.agreed = { free = ask.free and 3 - side or nil }      -- opens at the start of the next turn, so that everybody has a full turn for it
-	else ask.answer, ask.turn = "NO", world.Turn(); if not ask.quiet then Earn(w, ask.by, R.REFUSED) end end      -- quiet: from a part that asks everybody at once, so a refusal brings nothing
+	else ask.answer, ask.turn = "NO", world.Turn(); if not ask.quiet then Earn(w, ask.by, R.REFUSED) end end      -- quiet: from a part that asks everybody at once, so a refusal brings nothing and does not stand in the way of a real request
 	return true
 end
 function War.Ask(s, world, p, id, noDemands, quiet)

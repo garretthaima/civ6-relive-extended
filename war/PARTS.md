@@ -41,7 +41,7 @@ Available from 25 fatigue or after 15 turns of war with a major country.
 |---|---|---|
 | Ration, 10 turns | all fatigue gained is halved | 5 gold for each city each turn; stops if the country can't pay |
 | Push for victory, 10 turns | own units +2 strength | the country and its teammates get 5 more fatigue each turn |
-| Seek peace | fatigue -15 now | every enemy fought for at least 10 turns gets a request for talks, and a refusal brings no points; for 10 turns this side can't refuse talks or start or join a war |
+| Seek peace | fatigue -15 now | every enemy fought for at least 10 turns gets a request for talks, and a refusal brings no points and does not keep the side from asking or offering peace again; for 10 turns this side can't refuse talks or start or join a war |
 
 - Each once per war period (until the country is at peace with every major country), one at a time. Each country chooses for itself.
 - At 100 fatigue no measure stops the countdown.

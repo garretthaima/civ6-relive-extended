@@ -15,7 +15,7 @@ end
 local function Switches(s)      -- only in a new game: a save from before these parts existed keeps them off
 	for _, part in ipairs({ "crisis", "home", "ambition", "revenge" }) do
 		local v = GameConfiguration.GetValue("RWAR_" .. part:upper())
-		if v == 1 or v == true then s.on = s.on or {}; s.on[part] = true end
+		if v == nil or v == 1 or v == true then s.on = s.on or {}; s.on[part] = true end      -- nil: a saved setup from before the checkboxes existed; they are on by default
 	end
 	return s
 end
