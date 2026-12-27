@@ -21,3 +21,11 @@ INSERT OR REPLACE INTO Parameters (Key1, Key2, ParameterId, Name, Description, D
 	('Map', 'ReliveAtlantic.lua', 'ReliveAtlanticEntry', 'LOC_RELIVE_ATLANTIC_ENTRY_NAME', 'LOC_RELIVE_ATLANTIC_ENTRY_DESC', 'bool', 1, 'Map', 'ReliveAtlanticEntry', 'MapOptions', 43),
 	-- Also in 'Game': it decides whether Rivals.sql loads.
 	('Map', 'ReliveAtlantic.lua', 'ReliveAtlanticCities', 'LOC_RELIVE_ATLANTIC_CITIES_NAME', 'LOC_RELIVE_ATLANTIC_CITIES_DESC', 'bool', 1, 'Game', 'RELIVE_ATLANTIC_CITIES', 'MapOptions', 44);
+
+-- The calendar that begins with the start era, the way the official Australia scenario does it.
+INSERT INTO DomainValues (Domain, Value, Name, Description, SortIndex)
+	VALUES ('ReliveAtlanticCalendar', 'CALENDAR_STANDARD_FROM_START_ERA', 'LOC_EMPTY', 'LOC_EMPTY', 1);
+INSERT INTO MapDomainOverrides (Map, ParameterId, Domain) VALUES ('ReliveAtlantic.lua', 'GameCalendar', 'ReliveAtlanticCalendar');
+-- Hidden and always on: tells the .modinfo that this map is played, so that Calendar.sql loads.
+INSERT OR REPLACE INTO Parameters (Key1, Key2, ParameterId, Name, Description, Domain, DefaultValue, ConfigurationGroup, ConfigurationId, GroupId, Visible, SortIndex)
+	VALUES ('Map', 'ReliveAtlantic.lua', 'ReliveAtlanticCalendar', 'LOC_EMPTY', 'LOC_EMPTY', 'bool', 1, 'Game', 'RELIVE_ATLANTIC_CALENDAR', 'MapOptions', 0, 45);

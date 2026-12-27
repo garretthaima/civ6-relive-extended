@@ -5,8 +5,8 @@
     <Replace Tag="LOC_RELIVE_ATLANTIC_DESC" Language="en_US"><Text>Eastern North America, the Atlantic and Europe, 148x92. For Relive World Wars. Europe is from Yet (not) Another Maps Pack. A very large map: expect long loading.</Text></Replace>
     <Replace Tag="LOC_RELIVE_ATLANTIC_REVEAL_NAME" Language="en_US"><Text>Terrain revealed at start</Text></Replace>
     <Replace Tag="LOC_RELIVE_ATLANTIC_REVEAL_DESC" Language="en_US"><Text>You and other human players start with the whole map known. Units out of sight stay hidden. The computer players still have to explore.</Text></Replace>
-    <Replace Tag="LOC_RELIVE_ATLANTIC_RESOURCES_NAME" Language="en_US"><Text>Historical strategic resources</Text></Replace>
-    <Replace Tag="LOC_RELIVE_ATLANTIC_RESOURCES_DESC" Language="en_US"><Text>Puts strategic resources at their real sites, about 1910 to 1945, and gives every country coal, iron, horses and niter near home. Off: placed at random.</Text></Replace>
+    <Replace Tag="LOC_RELIVE_ATLANTIC_RESOURCES_NAME" Language="en_US"><Text>Historical, fixed resources</Text></Replace>
+    <Replace Tag="LOC_RELIVE_ATLANTIC_RESOURCES_DESC" Language="en_US"><Text>Puts strategic resources at their real sites, about 1910 to 1945, and gives every country coal, iron, horses and niter near home. All other resources are in the same places every game too. Off: placed at random.</Text></Replace>
     <Replace Tag="LOC_RELIVE_ATLANTIC_LEANINGS_NAME" Language="en_US"><Text>Country bonuses</Text></Replace>
     <Replace Tag="LOC_RELIVE_ATLANTIC_LEANINGS_DESC" Language="en_US"><Text>Britain: ships built 40% faster.[NEWLINE]Germany: army units built 20% faster, submarines 50%; land units +3 strength in own territory.[NEWLINE]France: land units +5 strength in own territory.[NEWLINE]Italy: ships built 25% faster; land units +2 strength in own territory.[NEWLINE]Netherlands: settlers built 35% faster; cities grow 20% faster.[NEWLINE]Computer-played Britain, France and the Netherlands settle near home before looking overseas.</Text></Replace>
     <Replace Tag="LOC_RELIVE_ATLANTIC_ENTRY_NAME" Language="en_US"><Text>Russia and the US join later</Text></Replace>

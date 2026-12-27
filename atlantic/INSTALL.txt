@@ -1,4 +1,4 @@
-Relive Atlantic Map 0.9
+Relive Atlantic Map 0.10
 
 1. In Steam, own Rise and Fall and Gathering Storm, and subscribe to:
    - Relive World Wars - GS - Official
@@ -27,8 +27,12 @@ then create the game again and tick "Only Civilizations/CityStates with TSL"
 (YnAMP's checkbox, not offered in multiplayer).
 If you have an older version, delete its ReliveAtlantic folder first.
 Five checkboxes in Advanced Setup, all on by default:
-"Terrain revealed at start" (for human players only), "Historical strategic resources",
+"Terrain revealed at start" (for human players only), "Historical, fixed resources",
 "Country bonuses", "Russia and the US join later" and "Historical starting cities".
+"Historical, fixed resources": every resource is in the same place in every game: oil, coal,
+  iron and the like at their real sites, the rest in one recorded layout.
+The calendar starts at the real year of the start era (World War I: 1911). A turn is two months,
+so 1939 comes around turn 169 and the last turn, 291, is in 1959. Online speed: three months.
 Country bonuses, on top of what Relive gives:
 - Britain: ships built 40% faster
 - Germany: army units built 20% faster, submarines 50%; land units +3 strength in own territory
@@ -46,6 +50,8 @@ Computer-played Britain, France and the Netherlands also settle near home first.
 - plus one settler each. City-states that would start on top of a city are left out
   by themselves; any others you ticked stay in.
 - computer-played Russia and France build 35% more; Russia's land units +5 strength at home
+- for France pick Clemenceau: de Gaulle leads "Free France" and Petain "Vichy France", other
+  countries to Relive, without the starting cities; likewise Russia is Nicholas II, not Lenin or Stalin
 - any other country starts as usual, with three settlers, so for a fair game use these twelve
 - the cities already have districts, buildings and some wonders from before 1911; Hamburg
   has an industrial zone but no workshop or factory, which Ruhr Valley needs

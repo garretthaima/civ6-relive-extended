@@ -31,7 +31,7 @@ Q = "select distinct s.X,s.Y from StartPosition s join Civilizations c on c.Civi
 major_at = g.execute(Q % '=').fetchall(); majors = len(major_at)
 starts = '{'+','.join(f'{{{x},{y}}}' for x, y in major_at+g.execute(Q % '<>').fetchall())+'}'
 code = f'''
-local files={{PlayEuropeAgain={q(ynamp+"/Maps/PlayEuropeAgain/PlayEuropeAgain.lua")}, AtlanticAmerica={q(mod+"/Maps/AtlanticAmerica.lua")}, ReliveResources={q(mod+"/Maps/ReliveResources.lua")}}}
+local files={{PlayEuropeAgain={q(ynamp+"/Maps/PlayEuropeAgain/PlayEuropeAgain.lua")}, AtlanticAmerica={q(mod+"/Maps/AtlanticAmerica.lua")}, ReliveResources={q(mod+"/Maps/ReliveResources.lua")}, ReliveLayout={q(mod+"/Maps/ReliveLayout.lua")}}}
 function include(n) if files[n] then dofile(files[n]) end end
 print=function() end
 MapConfiguration={{GetValue=function(k) return k=="ResourcesPlacement" and "PLACEMENT_DEFAULT" or k:find("^ReliveAtlantic") and true or "ReliveAtlantic" end}}
@@ -44,12 +44,13 @@ GameInfo={{Features=setmetatable({{}},{{__index=function(_,k) return {{Index=k}}
 local north=0; MakeRiverFlowToNorth=function() north=north+1 end
 local P={{}}; P.__index=P
 function P:GetX() return self.x end function P:GetY() return self.y end function P:GetIndex() return self.y*W+self.x end
-function P:IsWater() return self.t>=15 end function P:IsMountain() return self.t<15 and self.t%3==2 end function P:IsNaturalWonder() return false end function P:GetImprovementType() return -1 end
+function P:IsWater() return self.t>=15 end function P:IsMountain() return self.t<15 and self.t%3==2 end function P:IsNaturalWonder() return false end function P:GetImprovementType() return self.v or -1 end
 function P:GetResourceType() return self.r or -1 end function P:GetResourceCount() return self.r and 1 or 0 end
 Map={{GetPlotCount=function() return W*H end, GetPlotByIndex=function(i) return plots[i] end,
  GetPlot=function(x,y) if x>=0 and x<W and y>=0 and y<H then return plots[y*W+x] end end,
  GetPlotDistance=function(a,b) local function c(i) local x,y=i%W,math.floor(i/W); return x-(y-y%2)/2,y end
   local q1,r1=c(a); local q2,r2=c(b); return math.max(math.abs(q1-q2),math.abs(r1-r2),math.abs(q1+r1-q2-r2)) end}}
+ImprovementBuilder={{SetImprovementType=function(p,k) p.v = k~=-1 and k or nil end}}
 ResourceBuilder={{SetResourceType=function(p,k) p.r = k~=-1 and k or nil end,
  CanHaveResource=function(p,k) local v=RES[k]; if p.f==-1 then return v[p.t]==true end return v["f"..p.f]==true end}}
 PlayerManager={{GetAliveMajorIDs=function() local l={{}} for i=1,MAJORS do l[i]=i end return l end, GetAliveIDs=function() local l={{}} for i=1,#START do l[i]=i end return l end}}
@@ -61,6 +62,11 @@ GenerateImportedMap=function(m,c,nw,w,h) local i=GetMapInitData(); assert(i.Widt
  for x=0,w-1 do for y=0,h-1 do local t=m[x][y]; local r=t[4]
   out[#out+1]=table.concat({{x,y,t[1],t[2],tostring(t[3]),r[1][1],r[1][2],r[2][1],r[2][2],r[3][1],r[3][2],#t[6]}},",") end end end
 dofile({q(mod+"/Maps/ReliveAtlantic.lua")}); local kept={{["5,1"]=7,["9,2"]=8}} ExposedMembers={{YnAMP={{RiverMap=kept}}}} GenerateMap(); assert(north==42) assert(next(kept)==nil and ExposedMembers.YnAMP.RiverMap==kept, "rivers of the last game not forgotten")
+-- Again with villages and other resources scattered about: every resource must land on the same tile.
+local first={{}} for i=0,W*H-1 do first[i]=plots[i].r or 0 end
+math.randomseed(7) for i=0,W*H-1 do local p=plots[i]; p.r = math.random()<0.2 and "RESOURCE_WHEAT" or nil; p.v = math.random()<0.1 and 1 or nil end
+PlaceReliveResources(4)
+for i=0,W*H-1 do local p=plots[i]; assert((p.r or 0)==first[i], "resource differs at "..p.x..","..p.y); assert(not (p.r and p.v), "village on a resource") end
 local res={{}} for i=0,W*H-1 do local p=plots[i]; if p.r then res[#res+1]=p.x..","..p.y..","..p.r..","..(ResourceBuilder.CanHaveResource(p,p.r) and 1 or 0) end end
 return table.concat(out,"\\n").."#"..table.concat(res,"\\n").."#"..(warn or "")'''
 if L.luaL_loadstring(s, code.encode()) or L.lua_pcall(s, 0, 1, 0): sys.exit('map script: '+L.lua_tolstring(s, -1, None).decode())
@@ -106,7 +112,7 @@ for x, y in T:
     for a, b in ((0,2),(1,1),(1,-1),(0,-2),(-1,-1),(-1,1)): touch[2*x+y%2+a, 3*y+b].append((x, y))
 lost = [v for v in ins if v not in outs and all(q in land for q in touch[v])]
 check(not lost and max(outs.values()) == 1, f'new rivers: {len(segs)} edges, every one flows on to water')
-check(c.execute("select count(*) from Parameters where Key2='ReliveAtlantic.lua'").fetchone()[0] == c.execute("select count(*) from Parameters where Key2='PlayEuropeAgain.lua'").fetchone()[0] + 5 and
+check(c.execute("select count(*) from Parameters where Key2='ReliveAtlantic.lua'").fetchone()[0] == c.execute("select count(*) from Parameters where Key2='PlayEuropeAgain.lua'").fetchone()[0] + 6 and
       c.execute("select DefaultValue from Parameters where Key2='ReliveAtlantic.lua' and ConfigurationId='MapName'").fetchone()[0] == 'ReliveAtlantic', 'setup options created')
 civs = {r[0] for r in g.execute('select CivilizationType from Civilizations')}
 pos = [(a, b, x, y) for a, b, x, y in g.execute("select Civilization,Leader,X,Y from StartPosition where MapName='ReliveAtlantic' and coalesce(AlternateStart,0)=0") if a in civs]
@@ -146,7 +152,7 @@ for a, (x, y) in one.items():
 RC = {'COAL':(20,20,20),'IRON':(225,110,40),'OIL':(150,50,200),'ALUMINUM':(200,205,215),'CHROMIUM':(0,220,220),'TUNGSTEN':(255,235,60),'URANIUM':(120,255,60),'NITER':(255,170,190),'RUBBER':(255,255,255),'HORSES':(120,70,20)}
 for x, y, k, _ in placed:
     for u in range(-1, S+1):
-        for v in range(-1, S+1): px(x*S+(S//2 if y%2 else 0)+u, (H-1-y)*S+v, RC[k[9:]] if 0 <= u < S and 0 <= v < S else (0,0,0))
+        for v in range(-1, S+1): px(x*S+(S//2 if y%2 else 0)+u, (H-1-y)*S+v, RC.get(k[9:], (150,150,150)) if 0 <= u < S and 0 <= v < S else (0,0,0))
 ch = lambda k, b: struct.pack('>I', len(b))+k+b+struct.pack('>I', zlib.crc32(k+b))
 open(png, 'wb').write(b'\x89PNG\r\n\x1a\n'+ch(b'IHDR', struct.pack('>IIBBBBB', W*S+S//2, H*S, 8, 2, 0, 0, 0))+ch(b'IDAT', zlib.compress(b''.join(b'\0'+bytes(r) for r in im)))+ch(b'IEND', b''))
 print('ALL CHECKS PASSED' if not bad else f'{len(bad)} FAILED')

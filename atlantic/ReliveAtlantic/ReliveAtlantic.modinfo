@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Mod id="5b7f3c1e-2d64-4a8e-8c55-a71a171c0001" version="10">
+<Mod id="5b7f3c1e-2d64-4a8e-8c55-a71a171c0001" version="11">
   <Properties>
     <Name>Relive Atlantic Map</Name>
     <Teaser>America and Europe on one map, for Relive World Wars.</Teaser>
@@ -25,6 +25,13 @@
       <ConfigurationValueMatches>
         <Group>Game</Group>
         <ConfigurationId>RELIVE_ATLANTIC_CITIES</ConfigurationId>
+        <Value>1</Value>
+      </ConfigurationValueMatches>
+    </Criteria>
+    <Criteria id="RATL_Calendar">
+      <ConfigurationValueMatches>
+        <Group>Game</Group>
+        <ConfigurationId>RELIVE_ATLANTIC_CALENDAR</ConfigurationId>
         <Value>1</Value>
       </ConfigurationValueMatches>
     </Criteria>
@@ -54,10 +61,15 @@
       <File>Data/Rivals.sql</File>
       <File>Data/History.sql</File>
     </UpdateDatabase>
+    <UpdateDatabase id="RATL_CALENDAR" criteria="RATL_Calendar">
+      <Properties><LoadOrder>10000000</LoadOrder></Properties>
+      <File>Data/Calendar.sql</File>
+    </UpdateDatabase>
     <ImportFiles id="RATL_IMPORT">
       <Properties><LoadOrder>10000000</LoadOrder></Properties>
       <File>Maps/ReliveAtlantic.lua</File>
       <File>Maps/AtlanticAmerica.lua</File>
+      <File>Maps/ReliveLayout.lua</File>
       <File>Maps/ReliveResources.lua</File>
     </ImportFiles>
     <AddGameplayScripts id="RATL_REVEAL">
@@ -76,12 +88,14 @@
     <File>Scripts/ReliveAtlanticCities.lua</File>
     <File>Config/Config.sql</File>
     <File>Config/Text.xml</File>
+    <File>Data/Calendar.sql</File>
     <File>Data/History.sql</File>
     <File>Data/Leanings.sql</File>
     <File>Data/Positions.sql</File>
     <File>Data/Rivals.sql</File>
     <File>Maps/AtlanticAmerica.lua</File>
     <File>Maps/ReliveAtlantic.lua</File>
+    <File>Maps/ReliveLayout.lua</File>
     <File>Maps/ReliveResources.lua</File>
     <File>Scripts/ReliveAtlanticEntry.lua</File>
     <File>Scripts/ReliveAtlanticLog.lua</File>

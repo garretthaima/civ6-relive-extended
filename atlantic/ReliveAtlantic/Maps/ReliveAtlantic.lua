@@ -3,6 +3,7 @@
 -- installed YnAMP mod and moved east here, so none of its data is copied into this mod.
 include "PlayEuropeAgain"
 include "AtlanticAmerica"
+include "ReliveLayout"
 include "ReliveResources"
 
 local GetEurope = GetMap

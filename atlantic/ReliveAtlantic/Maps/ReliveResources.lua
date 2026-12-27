@@ -70,13 +70,18 @@ local SITES = {
 local HOME = { "RESOURCE_COAL", "RESOURCE_IRON", "RESOURCE_HORSES", "RESOURCE_NITER" }
 local HOME_RANGE, SITE_RANGE = 5, 4
 
+-- Tribal villages stand at random. Relive's colony script fails on a resource under one, so the village goes.
+local function Put(plot, index)
+	if plot:GetImprovementType() ~= -1 then ImprovementBuilder.SetImprovementType(plot, -1, -1) end
+	ResourceBuilder.SetResourceType(plot, index, 1)
+end
+
 local function Nearest(x, y, range, resource, starts)
 	local center, best, bestScore = Map.GetPlot(x, y), nil, nil
 	for dy = -range, range do
 		for dx = -range, range do
 			local plot = Map.GetPlot(x + dx, y + dy)
 			if plot and not starts[plot:GetIndex()] and plot:GetResourceCount() == 0
-				and plot:GetImprovementType() == -1   -- tribal villages: Relive's colony script fails on a resource under one
 				and not plot:IsWater() and not plot:IsMountain() and not plot:IsNaturalWonder() then
 				local distance = Map.GetPlotDistance(center:GetIndex(), plot:GetIndex())
 				-- A tile where the resource does not normally occur counts as two tiles further away.
@@ -89,11 +94,10 @@ local function Nearest(x, y, range, resource, starts)
 end
 
 function PlaceReliveResources(bottom)
-	local fixed, starts = {}, {}
-	for name in pairs(SITES) do fixed[GameInfo.Resources[name].Index] = true end
+	local starts, names = {}, {}
 	for i = 0, Map.GetPlotCount() - 1 do
 		local plot = Map.GetPlotByIndex(i)
-		if fixed[plot:GetResourceType()] then ResourceBuilder.SetResourceType(plot, -1) end
+		if plot:GetResourceType() ~= -1 then ResourceBuilder.SetResourceType(plot, -1) end
 	end
 	local majors = PlayerManager.GetAliveMajorIDs()
 	for _, id in ipairs(PlayerManager.GetAliveIDs()) do
@@ -101,14 +105,24 @@ function PlaceReliveResources(bottom)
 		if plot then starts[plot:GetIndex()] = true end
 	end
 	-- Sorted, so every computer in a multiplayer game does the same thing in the same order.
-	local names = {}
+	-- Luxuries, food, horses and the like first: the same places in every game (ReliveLayout.lua).
+	for name in pairs(RELIVE_LAYOUT) do names[#names + 1] = name end
+	table.sort(names)
+	for _, name in ipairs(names) do
+		local spots = RELIVE_LAYOUT[name]
+		for i = 1, #spots, 2 do
+			local plot = Map.GetPlot(spots[i], spots[i + 1])
+			if plot and not starts[plot:GetIndex()] and not plot:IsMountain() and not plot:IsNaturalWonder() then Put(plot, GameInfo.Resources[name].Index) end
+		end
+	end
+	names = {}
 	for name in pairs(SITES) do names[#names + 1] = name end
 	table.sort(names)
 	for _, name in ipairs(names) do
 		local index = GameInfo.Resources[name].Index
 		for _, site in ipairs(SITES[name]) do
 			local plot = Nearest(site[1], site[2] - bottom, SITE_RANGE, index, starts)
-			if plot then ResourceBuilder.SetResourceType(plot, index, 1)
+			if plot then Put(plot, index)
 			else print("Relive Atlantic: WARNING no room for " .. name .. " at " .. site[1] .. "," .. site[2]) end
 		end
 	end
@@ -125,7 +139,7 @@ function PlaceReliveResources(bottom)
 				end
 				if not found then
 					local plot = Nearest(start:GetX(), start:GetY(), HOME_RANGE, index, starts)
-					if plot then ResourceBuilder.SetResourceType(plot, index, 1) end
+					if plot then Put(plot, index) end
 					print("Relive Atlantic: player " .. id .. " gets " .. name .. " near home")
 				end
 			end
