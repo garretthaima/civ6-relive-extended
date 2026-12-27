@@ -64,7 +64,7 @@ Each country at war has a fatigue bar from 0 to 100.
 **As a team**
 - Germany and Italy share war and peace. Each earns and spends its own points, and either may help pay for the other's demands. Votes on one demand get dearer for the team as a whole, so two players do not each get the cheap first vote.
 - Either player can start or accept a conference for both. The other one sees it at once. The conference opens at the start of the next turn, so both have a full turn to spend points. Only the one who holds a city decides whether it is kept.
-- Teams have not been tested yet.
+- A team of one player and one computer country works in the real game. Two players have not been tested yet.
 
 **As friends in two different teams**
 - When Germany is at war, Italy can join on its side, and the other way round. A player decides with a button on the war screen. A computer friend comes when it is called, unless it is at 50 fatigue or more, or has a truce with that enemy. Two computer friends help each other after 3 turns.
@@ -124,4 +124,6 @@ Later, if wanted: switching sides, puppet states, more kinds of demands.
 ## Tested in Civ 6 so far (single player, 27 December 2026)
 Works: declaring war is noticed with the right attacker, goals, points, fatigue, tension and joining, capturing a goal city, asking for and refusing talks, voting, giving a city back, peace made by the script, a gold demand, saving and loading.
 
-Not tested: two computers staying in step, Germany and Italy as a team, a second player's screen. A real game needs these first.
+Tested through the game's console (see `tools/console/README.md`), three games of up to 25 turns: a stormed city stays at full loyalty while the game would take 13 to 21 a turn, keeps working, stays loyal after the peace and grows again; a city back with its owner is loyal at once; computer-played Italy comes when called, without more tension, and gets out of its war one turn after Germany; gold for the war contribution, as friends and as a team; Germany and Italy as one team, with Italy played by the computer.
+
+Not tested: two computers staying in step, a second player's screen, the Call and Join buttons by mouse, the corrected guess of who attacked, declaring war the normal way as help. A real game of two needs the first two.
