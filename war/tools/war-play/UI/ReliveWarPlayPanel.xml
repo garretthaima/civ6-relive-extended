@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Context>
-  <Box ID="Panel" Anchor="L,C" Offset="10,0" Size="250,130" Color="0,0,0,190">
+  <Box ID="Panel" Anchor="L,C" Offset="10,0" Size="250,214" Color="0,0,0,190">
     <Label ID="Status" Anchor="C,T" Offset="0,12" Style="FontNormal14" String="War play" />
     <GridButton ID="One" Style="ButtonControl" Anchor="C,T" Offset="0,42" Size="220,32" String="Play 1 turn" />
     <GridButton ID="Ten" Style="ButtonControl" Anchor="C,T" Offset="0,84" Size="220,32" String="Play 10 turns" />
+    <GridButton ID="Spain" Style="ButtonControl" Anchor="C,T" Offset="0,126" Size="220,32" String="Talk to Spain" />
+    <GridButton ID="Poland" Style="ButtonControl" Anchor="C,T" Offset="0,168" Size="220,32" String="Talk to Poland" />
   </Box>
 </Context>

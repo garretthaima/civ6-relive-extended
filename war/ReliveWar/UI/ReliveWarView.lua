@@ -12,7 +12,7 @@ end
 local function Goal(world, g) return g.kind == "UNITS" and "destroy " .. R.UNITS_NEEDED .. " units of " .. world.Name(g.target) or "capture " .. world.CityName(g.x, g.y) end
 
 local function Points(rows, S, world, w, me, side)
-	for s = 1, 2 do
+	for _, s in ipairs({ side, 3 - side }) do      -- your own side always comes first
 		local mine, text = s == side, {}
 		for _, p in ipairs(world.Majors()) do if world.Team(p) == w.teams[s] then
 			-- During a conference the enemy's points stay hidden: watching them fall would give away the secret votes.

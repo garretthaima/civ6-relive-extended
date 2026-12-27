@@ -28,10 +28,11 @@ GameEvents.OnGameTurnStarted.Add(function(turn)
 	local ok, err = pcall(Begin)
 	if not ok then Log("ERROR", tostring(err)) end
 end)
--- Norway attacks Spain in its own turn: the war must count as Norway's, although Spain comes first in the list of countries.
+-- Norway attacks Spain at the end of its own turn: the war must count as Norway's, although Spain comes first in the list of countries.
 GameEvents.PlayerTurnStarted.Add(function(p)
-	if Game.GetCurrentGameTurn() ~= GameConfiguration.GetStartTurn() + 1 or p ~= Find("CIVILIZATION_NORWAY") then return end
-	Players[p]:GetDiplomacy():DeclareWarOn(Find("CIVILIZATION_SPAIN"), WarTypes.FORMAL_WAR, true)
+	local norway = Find("CIVILIZATION_NORWAY")
+	if Game.GetCurrentGameTurn() ~= GameConfiguration.GetStartTurn() + 1 or not norway or p ~= norway + 1 then return end
+	Players[norway]:GetDiplomacy():DeclareWarOn(Find("CIVILIZATION_SPAIN"), WarTypes.FORMAL_WAR, true)
 end)
 GameEvents.CityConquered.Add(function(new, old, _, x, y) Log("CITY TAKEN", "by " .. new, "from " .. old, x .. ":" .. y) end)
 -- Which signals arrive, and when? Only the first turns, to keep the log short.
