@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Mod id="8c1e6b52-7f0a-4d39-9b1d-3a5e2f7c0099" version="1">
+  <Properties>
+    <Name>Relive War TEST</Name>
+    <Teaser>Testing only: tries the script calls a war system would need.</Teaser>
+    <Description>Testing only. Turn this off for a real game: the computer plays your country for 34 turns, armies appear and cities change hands. Results are the RWAR lines in Lua.log.</Description>
+    <Authors>Private</Authors>
+    <CompatibleVersions>2.0</CompatibleVersions>
+    <AffectsSavedGames>1</AffectsSavedGames>
+  </Properties>
+  <Dependencies>
+    <Mod id="4873eb62-8ccc-4574-b784-dda455e74e68" title="Expansion: Gathering Storm" />
+    <Mod id="F08A7054-7C34-4BE4-BA4C-FEA1B8891D00" title="Relive World Wars - GS - Official" />
+    <Mod id="5b7f3c1e-2d64-4a8e-8c55-a71a171c0001" title="Relive Atlantic Map" />
+  </Dependencies>
+  <InGameActions>
+    <AddGameplayScripts id="RWAR_TEST">
+      <Properties><LoadOrder>10000001</LoadOrder></Properties>
+      <File>Scripts/ReliveWarTest.lua</File>
+    </AddGameplayScripts>
+    <AddUserInterfaces id="RWAR_TEST_UI">
+      <Properties><Context>InGame</Context></Properties>
+      <File>UI/ReliveWarTestPanel.xml</File>
+    </AddUserInterfaces>
+  </InGameActions>
+  <Files>
+    <File>Scripts/ReliveWarTest.lua</File>
+    <File>UI/ReliveWarTestPanel.lua</File>
+    <File>UI/ReliveWarTestPanel.xml</File>
+  </Files>
+</Mod>
