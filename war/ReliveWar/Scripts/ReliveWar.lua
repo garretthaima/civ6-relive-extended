@@ -47,8 +47,8 @@ local function IsMajor(p) if p == nil or p < 0 then return false end if major[p]
 local function EachPair(teamA, teamB, f)
 	for _, a in ipairs(world.Majors()) do for _, b in ipairs(world.Majors()) do if world.Team(a) == teamA and world.Team(b) == teamB then f(a, b) end end end
 end
-local function Start(attacker, defender, joined, helped)
-	local w = War.Begin(S, world, attacker, defender, joined, helped)
+local function Start(attacker, defender, joined, helped, promise)
+	local w = War.Begin(S, world, attacker, defender, joined, helped, promise)
 	Log(helped and "HELPS" or joined and "JOINED" or "WAR", w.id, world.Civ(attacker), world.Civ(defender), "goals so far " .. #w.goals .. ", tension " .. War.Tension(S))
 	EachPair(w.teams[1], w.teams[2], function(x, y) Safe("block peace", WarEngine.BlockPeace, x, y) end)
 end
@@ -109,7 +109,7 @@ local DO = {
 	JOIN = function(a)
 		local against = Declare(a)
 		if not against then Log("JOIN", world.Civ(a.by), "refused by the game, tried again next turn")
-		elseif not War.Between(S, world, a.by, against) then Start(a.by, against, true) end
+		elseif not War.Between(S, world, a.by, against) then Start(a.by, against, true, nil, a.promise) end
 	end,
 	HELP = function(a)
 		local against, helped = Declare(a), War.Get(S, a.war)

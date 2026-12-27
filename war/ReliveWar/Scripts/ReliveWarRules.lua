@@ -203,11 +203,12 @@ local function ComputerGoals(s, world, w)
 end
 
 -- ===== Beginning, fighting
-function War.Begin(s, world, attacker, defender, joined, helped)      -- joined: drawn in by world tension. That does not raise tension again, or one stage would set off the next. helped: the war of a friend, which already raised it.
+function War.Begin(s, world, attacker, defender, joined, helped, promise)      -- joined: drawn in by world tension. That does not raise tension again, or one stage would set off the next. helped: the war of a friend, which already raised it.
 	local w = { id = s.nextId, start = world.Turn(), teams = { world.Team(attacker), world.Team(defender) }, goals = {}, points = {}, lost = {}, taken = {}, retaken = {}, asks = {}, broken = {}, set = false, joined = joined and true or false, who = { attacker, defender } }
 	if helped then
 		w.helps, w.defends = helped.id, not War.Aggressor(helped, helped.teams[2] == w.teams[2] and helped.teams[1] or helped.teams[2])
 	end
+	if promise then w.promise = true end      -- joined for a reason of its own, a promise or revenge: that brings in nobody else
 	s.nextId = s.nextId + 1
 	table.insert(s.wars, w)
 	if joined or helped then Tell(s, { turn = world.Turn(), result = "JOINED", by = attacker, b = w.teams[2] }) else Heat(s, R.HEAT_WAR) end
@@ -422,7 +423,7 @@ function War.Foes(s, world)      -- the teams of Germany and Italy that attacked
 	for _, a in ipairs(world.Majors()) do if AXIS[world.Civ(a)] and not seen[world.Team(a)] then
 		for _, b in ipairs(world.Majors()) do
 			local w = War.Listed(world.Civ(b)) and not seen[world.Team(a)] and War.Between(s, world, a, b)
-			if w and War.Aggressor(w, world.Team(a)) then seen[world.Team(a)] = true; table.insert(out, world.Team(a)) end
+			if w and not w.promise and War.Aggressor(w, world.Team(a)) then seen[world.Team(a)] = true; table.insert(out, world.Team(a)) end
 		end
 	end end
 	return out
@@ -510,6 +511,7 @@ end
 function War.Ceded(s, world, new, old, x, y)      -- a city was handed over without a war: loyal to its new holder like a captured one
 	s.loyal = s.loyal or {}
 	s.loyal[Key(x, y)] = { x = x, y = y, from = old }
+	s.first[Key(x, y)] = nil      -- no longer a captured city, so it brings no second change of tension
 	Fire("ceded", s, world, new, old, x, y)
 end
 

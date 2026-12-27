@@ -38,7 +38,7 @@ ACTS={}
 function begin(a,b,joined) return War.Begin(S,world,a,b,joined) end
 function run(acts) for _,a in ipairs(acts or {}) do a.t=T ACTS[#ACTS+1]=a
  local foe=a.against if a.team then foe=War.Members(world,a.team)[1] end
- if (a.act=="ATTACK" or a.act=="JOIN" or a.act=="HELP") then if foe and not REFUSE and not War.Between(S,world,a.by,foe) then War.Begin(S,world,a.by,foe,a.act=="JOIN",a.act=="HELP" and War.Get(S,a.war) or nil) end
+ if (a.act=="ATTACK" or a.act=="JOIN" or a.act=="HELP") then if foe and not REFUSE and not War.Between(S,world,a.by,foe) then War.Begin(S,world,a.by,foe,a.act=="JOIN",a.act=="HELP" and War.Get(S,a.war) or nil,a.promise) end
  elseif a.act=="GIVE" then at(a.x,a.y).p=a.to
  elseif a.act=="CEDE" then if not NOGIFT then at(a.x,a.y).p=a.to War.Ceded(S,world,a.to,a.from,a.x,a.y) end
  elseif a.act=="CHARGE" then assert(GOLD[a.from]>=a.amount,"charged more than there is") GOLD[a.from]=GOLD[a.from]-a.amount elseif a.act=="PAY" or a.act=="SPOILS" then GOLD[a.to]=GOLD[a.to]+a.amount
