@@ -52,14 +52,20 @@ local KIND = { HISTORIC = "historic claim", REVENGE = "revenge claim", BUILT = "
 local function WhyNot(S, world, me, c, code)
 	local last = S.crisis or {}
 	local owner, mine = world.Name(c.owner), world.Team(me)
+	if code == "TRUCE" or code == "LOST" or code == "AGAIN" or code == "OFFLIMITS" then      -- several can hold at once: show the one that ends last
+		local text, till = "not possible now", 0
+		for _, e in ipairs({
+			{ War.TruceEnd(S, world, me, world.Team(c.owner)), "there is a truce" },
+			{ last.lost and last.lost[c.owner] and last.lost[c.owner] + N.LOST or 0, owner .. " lost a city not long ago" },
+			{ last.asked and last.asked[mine] and last.asked[mine] + N.AGAIN or 0, "your side made a demand not long ago" },
+			{ last.off and last.off[mine .. "/" .. War.Key(c.x, c.y)] or 0, "you backed down" },
+		}) do if e[1] > till then text, till = e[2] .. "; possible from turn " .. e[1], e[1] end end
+		return text
+	end
 	if code == "CAPITAL" then return "it is a capital" elseif code == "LAST" then return "it is " .. owner .. "'s last city" elseif code == "UNMET" then return "you have not met " .. owner
 	elseif code == "FRIEND" then return "your side and " .. owner .. " are friends or allies"
-	elseif code == "TRUCE" then return "there is a truce until turn " .. War.TruceEnd(S, world, me, world.Team(c.owner))
 	elseif code == "WAR" then return "your side is at war" elseif code == "OWNERWAR" then return owner .. " is at war"
 	elseif code == "EARLY" then return last.began and "demands start on turn " .. last.began + N.EARLY or "it is too early in the game"
-	elseif code == "LOST" then return owner .. " lost a city not long ago; possible from turn " .. (last.lost[c.owner] + N.LOST)
-	elseif code == "AGAIN" then return "your side made a demand not long ago; possible from turn " .. (last.asked[mine] + N.AGAIN)
-	elseif code == "OFFLIMITS" then return "you backed down; possible from turn " .. last.off[mine .. "/" .. War.Key(c.x, c.y)]
 	elseif code == "RUNNING" then return "there is a crisis about it already" elseif code == "FULL" then return "two crises are running already" end
 	return "not possible now"
 end
