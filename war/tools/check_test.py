@@ -19,7 +19,8 @@ local function iter(list) local i=0; return function() i=i+1; if list[i] then re
 local function city(owner,x,y) NEXT=NEXT+1; local c={owner=owner,x=x,y=y,id=NEXT,people=5,b=3}
  function c:GetX() return self.x end function c:GetY() return self.y end function c:GetID() return self.id end function c:GetName() return "LOC_"..self.id end
  function c:GetOwner() return self.owner end function c:GetPopulation() return self.people end
- function c:GetBuildings() return {HasBuilding=function(_,i) return i<c.b end} end function c:GetDistricts() return {Members=function() return iter({1,2}) end} end
+ function c:GetBuildings() return {HasBuilding=function(_,i) return i<c.b end} end  -- as in the real game, c:GetDistricts() has no Members in a script
+
  table.insert(CITIES,c); return c end
 for i=0,COUNT-1 do city(i,i*8,10); if not ONECITY then city(i,i*8+3,10) end end
 Players={}; PlayerConfigurations={}; PlayersVisibility={}
@@ -39,20 +40,20 @@ for i=0,COUNT-1 do
 end
 PlayerManager={GetAliveMajorIDs=function() local o={} for i=0,COUNT-1 do o[i+1]=i end return o end}
 UnitManager={InitUnitValidAdjacentHex=function(p,k,x,y,n) assert(n==1); NEXT=NEXT+1; table.insert(UNITS,{owner=p,x=x,y=y,id=NEXT,GetX=function(s) return s.x end,GetY=function(s) return s.y end,GetID=function(s) return s.id end}) end}
-Map={GetPlotDistance=function(a,b,c,d) return math.max(math.abs(a-c),math.abs(b-d)) end,GetPlotCount=function() return 0 end,GetPlotByIndex=function() end,
+Map={GetPlotDistance=function(a,b,c,d) return math.max(math.abs(a-c),math.abs(b-d)) end,GetPlotCount=function() return 40 end,GetPlotByIndex=function(i) return {GetOwner=function() return i%10 end,GetX=function() return 5 end,GetY=function() return 5 end,GetDistrictType=function() return i<20 and 1 or -1 end} end,
  GetPlot=function(x,y) return {GetIndex=function() return y*1000+x end,GetArea=function() return {GetID=function() return SEA and x or 1 end} end} end}
 CityManager={GetCityAt=function(x,y) for _,c in ipairs(CITIES) do if c.x==x and c.y==y then return c end end end,
  TransferCity=function(c,to,how) assert(how==7 and type(to)=="number" and c.owner~=to); if NOGIFT then error("no such call") end NEXT=NEXT+1; c.owner=to; c.id=NEXT; if LOSS then c.b=1 end end,TransferCityToFreeCities=function() end}
 GameInfo={Buildings=function() local i=-1; return function() i=i+1; if i<9 then return {Index=i} end end end}
 -- the screen's side
 Controls=setmetatable({},{__index=function(t,k) local c={SetText=function() end,RegisterCallback=function(s,_,f) s.click=f end}; rawset(t,k,c); return c end}); Mouse={eLClick=1}
-UserConfiguration={SetValue=function() end}; PlayerOperations={EXECUTE_SCRIPT=9}; ContextPtr={SetUpdate=function(_,f) UPDATE=f end,ClearUpdate=function() UPDATE=nil end}
+UserConfiguration={SetValue=function() end}; PlayerOperations={EXECUTE_SCRIPT=9}; ContextPtr={SetHide=function(_,v) AWAKE=not v end,SetUpdate=function(_,f) UPDATE=f end,ClearUpdate=function() UPDATE=nil end}
 AutoplayManager={SetTurns=function(n) AUTO=n end,SetReturnAsPlayer=function() end,SetObserveAsPlayer=function() end,SetActive=function(v) ACTIVE=v end}
 UI={RequestPlayerOperation=function(p,o,t) assert(p==0 and o==9); QUEUE={p,t} end}
 function deliver() if QUEUE and not DROP then local p,t=QUEUE[1],QUEUE[2]; if GARBLE then t.Number="7" end QUEUE=nil; fire(GameEvents[t.OnStart],p,t) end end
 '''
 RUN = r'''
-fire(Events.LoadScreenClose); deliver(); for i=1,30 do if UPDATE then UPDATE(0.5) end end; assert(ACTIVE and AUTO==34)
+fire(Events.LoadScreenClose); deliver(); for i=1,40 do if UPDATE and AWAKE then UPDATE(0.5) deliver() end end; assert(ACTIVE and AUTO==34)
 for t=2,36 do TURN=t; fire(GameEvents.OnGameTurnStarted,t)
  for p=0,COUNT-1 do CURRENT=p; fire(GameEvents.PlayerTurnStartComplete,p) end; CURRENT=nil
  for _,u in ipairs(UNITS) do if u.goal and not STAY then local gx=u.goal%1000; if u.x~=gx then u.x=u.x+(gx>u.x and 1 or -1) end end end end

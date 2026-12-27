@@ -39,7 +39,6 @@ end
 local function Start(attacker, defender, joined)
 	local w = War.Begin(S, world, attacker, defender, joined)
 	Log(joined and "JOINED" or "WAR", w.id, world.Civ(attacker), world.Civ(defender), "goals so far " .. #w.goals .. ", tension " .. War.Tension(S))
-	EachPair(w.teams[1], w.teams[2], function(x, y) Safe("block peace", WarEngine.BlockPeace, x, y) end)
 end
 -- Civ 6 has no known event that says who declared war. A new war is noticed when a country's turn ends, and counts as that country's.
 local function Watch(actor)

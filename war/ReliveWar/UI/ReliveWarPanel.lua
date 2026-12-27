@@ -70,6 +70,7 @@ local function OnInput(msg, key)
 end
 Controls.OpenButton:RegisterCallback(Mouse.eLClick, function() Controls.Window:SetHide(not Controls.Window:IsHidden()) end)
 Controls.CloseButton:RegisterCallback(Mouse.eLClick, Close)
+ContextPtr:SetHide(false)      -- the game loads added windows hidden, and a hidden one gets no updates
 ContextPtr:SetInputHandler(OnInput)
 ContextPtr:SetUpdate(OnUpdate)
 LuaEvents.DiplomacyActionView_HideIngameUI.Add(function() hidden = true; Controls.OpenButton:SetHide(true); Close() end)

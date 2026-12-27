@@ -1,9 +1,6 @@
 -- The only calls into Civ 6 that change the world. The ones marked UNTESTED are what war/tools/war-test tries out; if one fails, this is the file to change.
 WarEngine = {}
-function WarEngine.BlockPeace(a, b)      -- UNTESTED: switches off the game's own peace between two countries
-	Players[a]:GetDiplomacy():NeverMakePeaceWith(b)
-	Players[b]:GetDiplomacy():NeverMakePeaceWith(a)
-end
+-- The game's own peace is switched off in Data/ReliveWar.sql. NeverMakePeaceWith was tried in Civ 6 and does not do it.
 function WarEngine.MakePeace(a, b)      -- UNTESTED: works in spite of the block?
 	Players[a]:GetDiplomacy():MakePeaceWith(b)
 	return not Players[a]:GetDiplomacy():IsAtWarWith(b)

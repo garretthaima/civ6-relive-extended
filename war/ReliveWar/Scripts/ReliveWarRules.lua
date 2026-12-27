@@ -19,6 +19,7 @@ War.R = R
 -- Real claims as places on the Relive Atlantic map: the enemy city closest to one of them, if it is near enough, is a computer country's first goal.
 local CLAIMS = {
 	CIVILIZATION_FRANCE = { { 84, 47 } },      -- Alsace-Lorraine
+	CIVILIZATION_RWW_FREE_FRANCE = { { 84, 47 } },      -- the same, under de Gaulle
 	CIVILIZATION_ROME = { { 92, 37 } },      -- Trieste
 	CIVILIZATION_GERMANY = { { 100, 55 } },      -- the Polish corridor
 	CIVILIZATION_RUSSIA = { { 114, 28 } },      -- Constantinople
@@ -28,7 +29,7 @@ local CLAIM_DISTANCE = 6
 -- Who joins against Germany and Italy, and at what tension. It starts once one of them is at war with any country in this list.
 local AXIS = { CIVILIZATION_GERMANY = true, CIVILIZATION_ROME = true }
 War.STAGES = {
-	{ at = 20, civs = { CIVILIZATION_ENGLAND = true, CIVILIZATION_FRANCE = true } },
+	{ at = 20, civs = { CIVILIZATION_ENGLAND = true, CIVILIZATION_FRANCE = true, CIVILIZATION_RWW_FREE_FRANCE = true } },
 	{ at = 40, civs = { CIVILIZATION_RWW_POLAND = true, CIVILIZATION_NORWAY = true } },
 	{ at = 60, civs = { CIVILIZATION_RUSSIA = true, CIVILIZATION_RWW_USSR = true } },
 	{ at = 80, civs = { CIVILIZATION_AMERICA = true } },

@@ -45,9 +45,11 @@ local function Describe(x, y)
 	if not c then return { owner = -1, text = "no city" } end
 	local d = { owner = c:GetOwner(), id = c:GetID(), people = c:GetPopulation(), buildings = 0, districts = 0, tiles = 0, units = 0 }
 	Try("buildings", function() for b in GameInfo.Buildings() do if c:GetBuildings():HasBuilding(b.Index) then d.buildings = d.buildings + 1 end end end)
-	Try("districts", function() for _ in c:GetDistricts():Members() do d.districts = d.districts + 1 end end)
 	Try("tiles", function()
-		for i = 0, Map.GetPlotCount() - 1 do local p = Map.GetPlotByIndex(i); if p:GetOwner() == d.owner and Dist(p:GetX(), p:GetY(), x, y) <= 3 then d.tiles = d.tiles + 1 end end
+		for i = 0, Map.GetPlotCount() - 1 do local p = Map.GetPlotByIndex(i); if p:GetOwner() == d.owner and Dist(p:GetX(), p:GetY(), x, y) <= 3 then
+			d.tiles = d.tiles + 1
+			if p:GetDistrictType() >= 0 then d.districts = d.districts + 1 end      -- a script cannot list a city's districts, but the map knows them
+		end end
 	end)
 	for _, u in Players[d.owner]:GetUnits():Members() do if u:GetX() == x and u:GetY() == y then d.units = d.units + 1 end end
 	d.text = Civ(d.owner) .. " id " .. d.id .. " people " .. d.people .. " buildings " .. d.buildings .. " districts " .. d.districts .. " tiles " .. d.tiles .. " owner's units inside " .. d.units

@@ -121,13 +121,13 @@ local function ev() return setmetatable({},{__index=function(t,k) local e={f={}}
 GameEvents=ev() function fire(n,...) for _,f in ipairs(GameEvents[n].f) do f(...) end end
 include=function() end
 Game={GetProperty=function(_,k) return PROP[k] end,SetProperty=function(_,k,v) assert(type(v)=="string" or type(v)=="number") PROP[k]=v end,GetCurrentGameTurn=function() return T end}
-WarTypes={FORMAL_WAR=1} MapConfiguration={GetValue=function(k) assert(k=="ReliveAtlanticEntry") return OPTION end} ATWAR={} NEVER={} GOLD={} local function k(a,b) return math.min(a,b)*10+math.max(a,b) end
+WarTypes={FORMAL_WAR=1} MapConfiguration={GetValue=function(k) assert(k=="ReliveAtlanticEntry") return OPTION end} ATWAR={} GOLD={} local function k(a,b) return math.min(a,b)*10+math.max(a,b) end
 local function iter(l) local i=0 return function() i=i+1 if l[i] then return i,l[i] end end end
 CityTransferTypes={BY_GIFT=1}
 CityManager={GetCityAt=function(x,y) local c=at(x,y) return c and {GetOwner=function() return c.p end,GetX=function() return x end,GetY=function() return y end,c=c} or nil end,TransferCity=function(o,to,how) assert(how==1) if NOGIFT then error("no such call") end o.c.p=to end}
 UNIT={} Players={} PlayerConfigurations={}
 for p=0,4 do GOLD[p]=95 PlayerConfigurations[p]={GetCivilizationTypeName=function() return NAME[p] end}
- local d={IsAtWarWith=function(_,o) return ATWAR[k(p,o)] or false end,NeverMakePeaceWith=function(_,o) NEVER[k(p,o)]=true end,DeclareWarOn=function(_,o,t,f) assert(t==1 and f==true) if not REFUSE then declare(p,o) end end,MakePeaceWith=function(_,o) for a=0,4 do for b=0,4 do if TEAM[a]==TEAM[p] and TEAM[b]==TEAM[o] then ATWAR[k(a,b)]=nil end end end end}
+ local d={IsAtWarWith=function(_,o) return ATWAR[k(p,o)] or false end,DeclareWarOn=function(_,o,t,f) assert(t==1 and f==true) if not REFUSE then declare(p,o) end end,MakePeaceWith=function(_,o) for a=0,4 do for b=0,4 do if TEAM[a]==TEAM[p] and TEAM[b]==TEAM[o] then ATWAR[k(a,b)]=nil end end end end}
  Players[p]={GetTeam=function() return TEAM[p] end,IsHuman=function() return HUM[p] or false end,IsAlive=function() return not DEAD[p] end,IsMajor=function() return true end,GetDiplomacy=function() return d end,
   GetTreasury=function() return {GetGoldBalance=function() return GOLD[p] end,ChangeGoldBalance=function(_,n) GOLD[p]=GOLD[p]+n end} end,
   GetUnits=function() return {FindID=function(_,id) return UNIT[id] end} end,
@@ -143,7 +143,7 @@ function logged(t) for _,l in ipairs(LOG) do if l:find(t,1,true) then return tru
 function die(id) UNIT[id]={IsDead=function() return true end,IsDelayedDeath=function() return false end} end
 '''
 PLAY = r'''
-go(1) declare(2,0) fire("OnPlayerTurnEnded",2) w=state().wars[1] eq(w.teams[1],2,"the attacker's team") eq(#state().wars,1) assert(NEVER[2] and NEVER[12])
+go(1) declare(2,0) fire("OnPlayerTurnEnded",2) w=state().wars[1] eq(w.teams[1],2,"the attacker's team") eq(#state().wars,1)
 cmd(0,{Do="GOAL",War=1,Kind="CITY",Target=2,X=84,Y=46}) eq(#state().wars[1].goals,#w.goals+1)
 die(5) UNIT[6]={IsDead=function() return false end,IsDelayedDeath=function() return false end}
 for i=1,20 do fire("OnCombatOccurred",0,6,2,5) end at(84,46).p=0 fire("CityConquered",0,2,99,84,46) go(12)
@@ -170,12 +170,12 @@ Controls=setmetatable({},{__index=function(t,k) local c=control(k) rawset(t,k,c)
 Mouse={eLClick=1} KeyEvents={KeyUp=1} Keys={VK_ESCAPE=27} LuaEvents={DiplomacyActionView_HideIngameUI={Add=function(f) HIDE=f end},DiplomacyActionView_ShowIngameUI={Add=function(f) SHOW=f end}}
 PlayerOperations={EXECUTE_SCRIPT=1} ME=0 Game.GetLocalPlayer=function() return ME end
 UI={RequestPlayerOperation=function(p,o,t) assert(o==1) for k,v in pairs(t) do assert(type(v)=="string" or type(v)=="number",k) end fire(t.OnStart,p,t) end}
-ContextPtr={SetInputHandler=function(_,f) INPUT=f end,SetUpdate=function(_,f) UPDATE=f end,BuildInstanceForControl=function(_,n,c,parent) assert(PARTS[n],n) for _,id in ipairs(PARTS[n]) do c[id]=control(id) if id:find("Button") then c[id].hidden=true end end c.kind=n table.insert(parent.kids,c) end}
+ContextPtr={SetHide=function(_,v) AWAKE=not v end,SetInputHandler=function(_,f) INPUT=f end,SetUpdate=function(_,f) UPDATE=f end,BuildInstanceForControl=function(_,n,c,parent) assert(PARTS[n],n) for _,id in ipairs(PARTS[n]) do c[id]=control(id) if id:find("Button") then c[id].hidden=true end end c.kind=n table.insert(parent.kids,c) end}
 Locale={Lookup=function(t) assert(type(t)=="string") return t end} PlayersVisibility=setmetatable({},{__index=function() return {IsRevealed=function(_,x,y) return not (HIDDEN and HIDDEN[x..":"..y]) end} end})
 local SHORT={[0]="Germany","Italy","France","Britain","Poland"} for p=0,4 do PlayerConfigurations[p].GetCivilizationShortDescription=function() return SHORT[p] end end
 local CN={["92:54"]="Berlin",["89:45"]="Munich",["89:30"]="Rome",["86:40"]="Milan",["79:48"]="Paris",["84:46"]="Nancy",["82:50"]="Lille",["78:36"]="Marseille",["75:57"]="London",["72:61"]="Liverpool",["104:50"]="Warsaw",["101:46"]="Krakow"}
 local old=CityManager.GetCityAt CityManager.GetCityAt=function(x,y) local c=old(x,y) if c then c.GetName=function() return CN[x..":"..y] end end return c end
-function look() UPDATE(1) assert(not logged("RWAR_UI|ERROR"),LOG[#LOG]) end
+function look() if AWAKE then UPDATE(1) end assert(not logged("RWAR_UI|ERROR"),LOG[#LOG]) end
 function text() local o={} for _,r in ipairs(Controls.Rows.kids) do o[#o+1]=r.Text.text end return table.concat(o,"\\n") end
 function press(label,row) for _,r in ipairs(Controls.Rows.kids) do if not row or r.Text.text:find(row,1,true) then for i=1,2 do local b=r["Button"..i] if b and not b.hidden and b.text:find(label,1,true)==1 and not b.off then b.click() look() return true end end end end return false end
 function dump() local o={} for _,r in ipairs(Controls.Rows.kids) do local b={} for i=1,2 do local x=r["Button"..i] if x and not x.hidden then b[#b+1]=(x.off and "-" or "+")..x.text end end o[#o+1]=(r.kind=="TitleRow" and "T" or "R").."\\t"..r.Text.text.."\\t"..table.concat(b,"|") end return table.concat(o,"\\n") end
@@ -230,5 +230,8 @@ show('every control the screen uses exists', not set(re.findall(r'Controls\.(\w+
 mod = ET.fromstring(read('ReliveWar.modinfo')); listed = {f.text for f in mod.find('Files')}; used = {f.text for a in mod.find('InGameActions') for f in a.findall('File')}
 disk = {os.path.relpath(os.path.join(d, f), ROOT).replace(os.sep, '/') for d, _, fs in os.walk(ROOT) for f in fs} - {'ReliveWar.modinfo'}
 used |= {f[:-4] + '.lua' for f in used if f.endswith('.xml')}      # a window brings its own script
+import sqlite3
+db = sqlite3.connect(':memory:'); db.execute('create table GlobalParameters(Name, Value)'); db.execute("insert into GlobalParameters values('DIPLOMACY_WAR_MIN_TURNS', '10')"); db.executescript(read('Data', 'ReliveWar.sql'))
+show('the game\'s own peace is out of reach', db.execute('select Value from GlobalParameters').fetchall() != [('500',)])
 show('the modinfo lists exactly the files that exist', listed != disk or used != listed)
 print('PROBLEMS' if bad else 'ALL CHECKS PASSED'); sys.exit(bool(bad))
