@@ -94,6 +94,13 @@ rule_tests = {
  'a city that was won counts as the winner\'s own': 'w=War.Begin(S,world,0,2) take(0,84,46) turn(10) S.fat[2]=60 War.Ask(S,world,0,1) turn() w.points={[0]=500} votes(0,1,"84:46",9) turn() eq(S.first["84:46"],nil) War.Begin(S,world,2,0) h=S.heat take(2,84,46) eq(S.heat,h+10)',
  'only the holder chooses about a city': 'w=War.Begin(S,world,0,2) take(0,84,46) turn(10) S.fat[2]=60 War.Ask(S,world,0,1) turn() eq(War.Keep(S,world,1,1,"84:46",false),false) eq(War.Keep(S,world,0,1,"84:46",false),true)',
  'the game refuses the peace: the conference waits, nothing is handed over': 'w=War.Begin(S,world,0,2) take(0,84,46) turn(10) War.Ask(S,world,0,1,true) turn() ok=false world.Peace=function() return ok end turn(3) eq(#S.wars,1) eq(at(84,46).p,0) ok=true turn() eq(#S.wars,0) eq(at(84,46).p,2)',
+ # The changes the user chose on 27 December 2026
+ 'a computer country gives back a goal city it did not win': 'w=War.Begin(S,world,2,0) w.goals={} War.AddGoal(S,world,2,1,"CITY",0,89,45) take(2,89,45) turn(10) S.fat[2]=60 War.Ask(S,world,0,1) turn() eq(War.FindDemand(w,"89:45").against,0) w.points[0]=500 votes(0,1,"89:45",9) turn() eq(find("RESULT","89:45").result,"BACK") eq(at(89,45).p,0)',
+ 'who joined because of tension accepts peace without demands only from 25 fatigue': 'w=War.Begin(S,world,3,0,true) turn(10) S.fat[3]=24 eq(War.Ask(S,world,0,1,true),true) eq(w.agreed,nil) eq(w.asks[2].answer,"NO") turn(10) S.fat[3]=25 War.Ask(S,world,0,1,true) assert(w.agreed)',
+ 'nobody joins against a victim, but tension rises': 'S.heat=70 War.Begin(S,world,4,0) eq(S.heat,80) turn(9) eq(find("JOIN"),nil)',
+ 'a victim that attacks another one is an aggressor': 'S.heat=70 War.Begin(S,world,4,0) turn(3) War.Begin(S,world,1,3) turn() eq(find("JOIN").by,2)',
+ 'joining goes on while one that joined still fights, not for a war the enemy started': 'NAME[4]="CIVILIZATION_AMERICA" a=War.Begin(S,world,0,2) b=War.Begin(S,world,3,0,true) eq(#War.Foes(S,world),1) table.remove(S.wars,1) eq(#War.Foes(S,world),1) S.wars={} War.Begin(S,world,2,0) eq(#War.Foes(S,world),0)',
+ 'wiping out a country costs 8 tension for each city kept': 'w=War.Begin(S,world,0,4) take(0,104,50) take(0,101,46) DEAD[4]=true h=S.heat S.joining=false turn() eq(#S.wars,0) eq(S.heat,h+2*16-2) eq(S.news[1].cities,2)',
 }
 # Made-up wars: every side fights at random (only here in the test), computers and players choose freely; saved and loaded every turn.
 FUZZ = r'''
@@ -183,6 +190,7 @@ game_tests = {
  'a war first seen in a fight is saved at once': 'MUTE=true go(1) declare(0,2) fire("OnCombatOccurred",0,6,2,5) eq(#state().wars,1)',
  'attacked and declaring in the same turn: each war has its own attacker': 'MUTE=true go(1) declare(2,0) MUTE=false declare(0,4) local s=state() eq(#s.wars,1) go(1) s=state() eq(s.wars[1].teams[1],1) eq(s.wars[2].teams[1],2)',
  'an error in the rules leaves the last good state': PLAY + 'local f=War.Returned War.Returned=function() error("test") end local b=state().wars[1].points[0] go(1) War.Returned=f eq(#state().wars[1].conference.demands>0,true) eq(state().wars[1].points[0],b) assert(logged("ERROR|rules")) go(1) for _,w in ipairs(state().wars) do assert(w.id~=1) end assert(logged("|RESULT|1|84:46|"))',
+ 'a country is wiped out: the script lets the rules settle it': 'go(1) act(0,4) local h for _,k in ipairs({{104,50},{101,46}}) do at(k[1],k[2]).p=0 fire("CityConquered",0,4,9,k[1],k[2]) end DEAD[4]=true h=state().heat fire("PlayerTurnStarted",2) go(1) assert(logged("|OVER|")) eq(state().heat,h+32-2) assert(not logged("ERROR"))',
 }
 # ===== The screen, with pretend controls. Clicking sends the command through the pretend game.
 SCREEN = r'''
@@ -220,11 +228,13 @@ screen_tests = {
  'demanding nothing: no votes on your own city': FIGHT + 'look() assert(text():find("You give back Lille and Nancy",1,true) or text():find("You give back Nancy and Lille",1,true),text()) assert(press("Offer peace")) assert(text():find("The conference opens at the start of the next turn",1,true)) go(1) assert(state().wars[1].conference) look() assert(text():find("goes back: you offered peace")) assert(not press("Vote","You demand"))',
  'your own side is listed first, also when you were attacked': 'go(1) act(2,0) look() local t=text() assert(t:find("Your side",1,true)<t:find("Enemy.",1,true),t)',
  'your own declaration is reported and shows at once': 'MUTE=true go(1) declare(0,2) WARNEWS(2,1) eq(#state().wars,0) WARNEWS(0,2) look() eq(state().wars[1].teams[1],1) assert(text():find("0 of 5",1,true),text())',
- 'world tension and who joins next': 'go(1) look() assert(text():find("World tension: 0 of 100. At 20, France and Britain join the war against Germany and Italy.",1,true),text()) act(0,4) local s=state() s.heat=60 PROP.RWAR_STATE=War.Pack(s) LOAD() go(1) look() assert(text():find("Britain joined the war against you and Italy",1,true),text()) assert(not text():find("At 20"))',
+ 'world tension and who joins next': 'go(1) look() assert(text():find("World tension: 0 of 100. If Germany or Italy attacks France, Britain or Poland, France and Britain join against them at 20.",1,true),text()) act(0,4) local s=state() s.heat=60 PROP.RWAR_STATE=War.Pack(s) LOAD() go(1) look() assert(text():find("Britain joined the war against you and Italy",1,true),text()) assert(not text():find("At 20"))',
  'not at war': 'go(1) look() assert(text():find("You are not at war"))  eq(Controls.OpenButton.text,"War")',
  'hidden while talking to a leader, and Escape closes the window': 'go(1) look() Controls.OpenButton.click() eq(Controls.Window.hidden,false) eq(INPUT(1,27),true) eq(Controls.Window.hidden,true) eq(INPUT(1,27),false) HIDE() eq(Controls.OpenButton.hidden,true) SHOW() look() eq(Controls.OpenButton.hidden,false)',
  'an open conference comes first, and a joining country opens the window': FIGHT + 'Controls.CloseButton.click() declare(4,0) look() press("Offer peace","demand nothing") go(1) look() local t=text() assert(t:find("War with France",1,true)<t:find("War with Poland",1,true)) Controls.CloseButton.click() local s=state() War.Begin(s,world,3,0,true) PROP.RWAR_STATE=War.Pack(s) look() eq(Controls.Window.hidden,false) assert(text():find("This turn",1,true)<text():find("War with",1,true))',
  'the list stays where it was after a click': CONFER + 'Controls.Scroll.at=0.7 assert(press("Vote")) eq(Controls.Scroll.at,0.7)',
+ 'the screen explains the price of wiping out and who would join': 'go(1) look() assert(text():find("If Germany or Italy attacks France, Britain or Poland, France and Britain join against them at 20.",1,true),text()) act(0,4) for _,k in ipairs({{104,50},{101,46}}) do at(k[1],k[2]).p=0 fire("CityConquered",0,4,9,k[1],k[2]) end look() assert(text():find("At 20, France and Britain join the war against",1,true),text()) DEAD[4]=true go(1) look() assert(text():find("Keeping 2 captured cities raised world tension by 16.",1,true),text())',
+ 'an offer to a country that joined names the fatigue it needs': 'go(1) act(0,4) local s=state() War.Begin(s,world,3,0,true) PROP.RWAR_STATE=War.Pack(s) LOAD() declare(3,0) go(10) look() assert(text():find("joined because of world tension agrees from 25 fatigue",1,true),text())',
 }
 def run(*parts):
     s = L.luaL_newstate(); L.luaL_openlibs(s)

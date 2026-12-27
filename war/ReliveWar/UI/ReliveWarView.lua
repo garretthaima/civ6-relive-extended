@@ -56,13 +56,13 @@ local function Peace(rows, S, world, w, me, side)
 	end end
 	if War.CanAsk(S, world, me, w.id) then
 		table.insert(rows, { text = "Ask for a peace conference. A computer country agrees from " .. R.TIRED .. " fatigue.", buttons = { { "Ask", { Do = "ASK", War = w.id, Free = 0 } } } })
-		local cities = {}
+		local cities, easy = {}, War.TiredFrom(w, 3 - side, true)
 		for _, k in ipairs(War.Keys(w.taken)) do
 			local t = w.taken[k]
 			local o = world.CityOwner(t.x, t.y)
 			if o and o >= 0 and War.Side(w, world, o) == side then table.insert(cities, world.CityName(t.x, t.y)) end
 		end
-		table.insert(rows, { text = "Or offer peace and demand nothing. A computer country always agrees. " .. (#cities > 0 and "You give back " .. Join(cities) .. "." or "You have no captured city to give back."), buttons = { { "Offer peace", { Do = "ASK", War = w.id, Free = 1 } } } })
+		table.insert(rows, { text = "Or offer peace and demand nothing. A computer country " .. (easy > 0 and "that joined because of world tension agrees from " .. easy .. " fatigue. " or "always agrees. ") .. (#cities > 0 and "You give back " .. Join(cities) .. "." or "You have no captured city to give back."), buttons = { { "Offer peace", { Do = "ASK", War = w.id, Free = 1 } } } })
 	elseif now - w.start < R.FIRST_CONFERENCE then table.insert(rows, { text = "A peace conference is possible in " .. Plural(R.FIRST_CONFERENCE - (now - w.start), "turn") .. "." })
 	elseif ours and not ours.answer then table.insert(rows, { text = "You have asked for a peace conference and are waiting for the answer." })
 	elseif ours then table.insert(rows, { text = "Your request was refused. You can ask again in " .. Plural(R.ASK_AGAIN - (now - ours.turn), "turn") .. "." }) end
@@ -85,7 +85,7 @@ local function Conference(rows, S, world, w, me, side)
 				local text = "If you do not win " .. what .. ", " .. (you and "you " or world.Name(d.by) .. " ") .. (d.keep and (you and "keep" or "keeps") .. " it, and world tension rises by " .. R.HEAT_KEPT / 2 .. "." or (you and "give" or "gives") .. " it back to " .. world.Name(d.back) .. ", and world tension drops by " .. -R.HEAT_BACK / 2 .. ".")
 				table.insert(rows, { text = text, buttons = you and { d.keep and { "Give back", { Do = "KEEP", War = w.id, Key = d.key, Keep = 0 } } or { "Keep it", { Do = "KEEP", War = w.id, Key = d.key, Keep = 1 } } } or nil })
 			elseif d.kind == "CITY" then
-				table.insert(rows, { text = "If you block this, " .. world.Name(d.by) .. " can still keep " .. what .. ", but world tension rises by " .. R.HEAT_KEPT / 2 .. "." })
+				table.insert(rows, { text = "If you block this, " .. world.Name(d.by) .. (world.Human(d.by) and " can still keep " .. what .. ", but world tension rises by " .. R.HEAT_KEPT / 2 .. "." or " gives " .. what .. " back to " .. (d.back == me and "you" or world.Name(d.back)) .. ".") })
 			end
 		end
 	end
@@ -99,7 +99,7 @@ local function News(rows, S, world, me, title, fresh)      -- fresh: only what t
 		local count = n.votes and not n.given and " (" .. n.votes .. " votes to " .. n.against .. ")" or ""
 		local text
 		if n.result == "PEACE" then text = "Peace between " .. Team(world, n.a, me) .. " and " .. Team(world, n.b, me)
-		elseif n.result == "OVER" then text = "The enemy of " .. Team(world, n.a, me) .. " is destroyed, so that war ends without a conference"
+		elseif n.result == "OVER" then text = "The enemy of " .. Team(world, n.a, me) .. " is destroyed, so that war ends without a conference" .. (n.cities > 0 and ". Keeping " .. Plural(n.cities, "captured city"):gsub("citys$", "cities") .. " raised world tension by " .. n.cities * R.HEAT_KEPT / 2 or "")
 		elseif n.result == "JOINED" then text = Who(n.by) .. " joined the war against " .. Team(world, n.b, me)
 		elseif n.result == "GOLD" then text = Who(n.from) .. (n.from == me and " pay" or " pays") .. " gold to " .. Who(n.by) .. count
 		elseif n.result == "NOGOLD" then text = Who(n.by) .. " did not win gold from " .. Who(n.from) .. count
@@ -115,6 +115,12 @@ local function Tension(rows, S, world, me)
 			local already = false
 			for k in pairs(S.joined) do if k:match("^%d+") == tostring(p) then already = true end end
 			if stage.civs[world.Civ(p)] and not world.Human(p) and not already then table.insert(names, world.Name(p)) end
+		end
+		if #names > 0 and #War.Foes(S, world) == 0 then      -- nobody has a reason to join yet
+			local all = {}
+			for _, p in ipairs(world.Majors()) do if War.Listed(world.Civ(p)) then table.insert(all, world.Name(p)) end end
+			text = text .. " If Germany or Italy attacks " .. table.concat(all, ", ", 1, #all - 1) .. (#all > 1 and " or " or "") .. all[#all] .. ", " .. Join(names) .. (#names == 1 and " joins" or " join") .. " against them at " .. stage.at .. "."
+			break
 		end
 		if #names > 0 then text = text .. " At " .. stage.at .. ", " .. Join(names) .. (#names == 1 and " joins" or " join") .. " the war against Germany and Italy." break end
 	end end end

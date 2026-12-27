@@ -33,7 +33,7 @@ Each country at war has a fatigue bar from 0 to 100.
 - In peace, fatigue falls by 2 a turn.
 - No conference in the first 10 turns. After that a player can ask for one. After a refusal the one who asked has to wait 10 turns before asking again, so nobody can collect points by asking over and over. A request nobody answers for 3 turns counts as refused.
 - A computer country asks only from 50 fatigue, at most once every 10 turns. The request waits in our war screen: no pop-up, and only one open request for each country.
-- A computer country below 50 fatigue refuses unless it is offered peace with no demands.
+- A computer country below 50 fatigue refuses unless it is offered peace with no demands. One that joined because of world tension accepts even that only from 25 fatigue.
 - Refusing costs something: the side that asked gets 3 points.
 - At 100 fatigue a country can no longer refuse.
 - Once a country has reached 100, the other side has 5 turns left to finish what it is doing. Then the conference opens by itself, whether the winner wants it or not. Recovering a little does not stop that clock.
@@ -44,7 +44,7 @@ Each country at war has a fatigue bar from 0 to 100.
 2. Each side buys votes for its demands: a captured city, or 10 gold a turn for 30 turns. (Resources come later.)
 3. Each side also buys votes against the other side's demands. Nobody sees the other side's votes before it closes. Points not spent are lost.
 4. On each demand the first vote costs 10 points, the second 20 more, the third 30 more, and so on. A demand passes if it has more votes for than against; a tie fails. A capital starts with one vote against, and so does a captured city that was not one of your war goals (a capital that was no goal has two).
-5. For every captured city that was not won, the holder chooses: **give it back**, and tension drops by 5, or **keep it**, and tension jumps. Until a player chooses, the city is kept. A city freed from an occupier goes back to its own country. Afterwards the screen shows the votes of both sides.
+5. For every captured city that was not won, the holder chooses: **give it back**, and tension drops by 5, or **keep it**, and tension jumps. Until a player chooses, the city is kept. Computer countries always give back what they did not win, so blocking their demand works. A city freed from an occupier goes back to its own country. Afterwards the screen shows the votes of both sides.
 6. Peace holds for at least 10 turns.
 
 **Example.** Germany sets three goals against France: Lille, Nancy, and destroying 8 units.
@@ -70,6 +70,7 @@ One number for the whole world, 0 to 100. The +1 a turn counts once for the whol
 | A unit destroyed | +0.5 |
 | A city captured | +5 |
 | Keeping a city not won at the conference | +8 |
+| Keeping a captured city of a country that was wiped out (there is no conference then) | +8 for each city |
 | Giving a captured city back to its first owner, in a war or at the conference | -5 |
 | Each turn of world peace | -1 |
 
@@ -80,9 +81,10 @@ One number for the whole world, 0 to 100. The +1 a turn counts once for the whol
 | 60 | Russia or the Soviet Union |
 | 80 | America |
 
-- Joining starts once Germany or Italy is at war with any country in this list. Wars elsewhere raise tension too, but do not set it off.
+- Any aggression in the world raises tension, whoever starts it and also far away.
+- Countries join only against an aggressor: joining starts once Germany or Italy attacks a country in this list. If one of these countries attacks Germany or Italy, tension rises, but nobody joins against the victim. If the victim later attacks another one of them, joining starts after all.
 - If tension is already high when that war starts, the stages still come at least 5 turns apart.
-- A country that made peace stays out until Germany and Italy have peace with everyone in the list. After a conference the same two sides also have 10 turns of truce.
+- A country that made peace stays out until Germany and Italy have peace with everyone they attacked and everyone who joined. After a conference the same two sides also have 10 turns of truce.
 - A country that joins counts as the attacker in its own war with Germany and Italy, with its own goals and conference; Germany and Italy can pick 2 goals against it.
 - The city counts as given back when its first owner has it again, also if a friend freed it.
 

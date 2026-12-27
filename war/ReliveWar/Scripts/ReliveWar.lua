@@ -56,11 +56,12 @@ local function Watch(actor, only)      -- only: look just at wars of the actor w
 			Start(attacker, defender)
 		end
 	end end
-	local left = {}
+	local left, alive = {}, {}
+	for _, p in ipairs(ids) do alive[world.Team(p)] = true end
 	for _, w in ipairs(S.wars) do
 		local on = false
 		EachPair(w.teams[1], w.teams[2], function(x, y) on = on or Players[x]:GetDiplomacy():IsAtWarWith(y) end)
-		if on or w.conference then table.insert(left, w)      -- an open conference is always settled, even if the peace is there already
+		if on or w.conference or not (alive[w.teams[1]] and alive[w.teams[2]]) then table.insert(left, w)      -- the rules settle an open conference even if the peace is there already, and a war whose enemy is destroyed
 		else Log("ENDED", w.id, "without a conference") end
 	end
 	S.wars = left
