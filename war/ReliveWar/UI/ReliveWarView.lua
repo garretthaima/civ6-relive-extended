@@ -159,6 +159,10 @@ local function Tension(rows, S, world, me)
 		for _, p in ipairs(world.Majors()) do
 			local already = false
 			for k in pairs(S.joined) do if k:match("^%d+") == tostring(p) then already = true end end
+			for _, team in ipairs(foes) do for _, w in ipairs(S.wars) do      -- a war that began this turn is not in that list yet
+				local side = War.Side(w, world, p)
+				if side and w.teams[3 - side] == team then already = true end
+			end end
 			if stage.civs[world.Civ(p)] and not world.Human(p) and not already and not held[p] then table.insert(names, world.Name(p)) end
 		end
 		if #names > 0 and #foes == 0 then      -- nobody has a reason to join yet
