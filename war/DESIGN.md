@@ -1,5 +1,5 @@
 # War system: plan, draft 3 (2026-12-26)
-Draft 1 was approved in general; draft 2 added rising vote costs and lower tension for returned cities; draft 3 stops the winner from dragging a war on, makes cities that were no war goal harder to win, and says exactly how tension counts. The rules (step 1) are written and checked offline; so are the war screen and world tension with countries joining (step 2). Nothing has run in Civ 6 yet. All numbers are first guesses to be tuned by playing. With them, a country that is losing badly is worn out after about 25 turns, an even war after about 80, and in an ordinary war Britain and France join after about 8 turns and America after about 37, or after 20 to 30 if their joining brings much more fighting.
+Draft 1 was approved in general; draft 2 added rising vote costs and lower tension for returned cities; draft 3 stops the winner from dragging a war on, makes cities that were no war goal harder to win, and says exactly how tension counts. Steps 1 and 2 (rules, war screen, world tension and joining) are built and work in a single-player test game with Relive; two players and teams are not tested yet. All numbers are first guesses to be tuned by playing. With them, a country that is losing badly is worn out after about 25 turns, an even war after about 80, and in an ordinary war Britain and France join after about 8 turns and America after about 37, or after 20 to 30 if their joining brings much more fighting.
 
 ## The idea in short
 You declare war with goals. Goals and fighting earn points. The war ends in one peace conference, where both sides buy votes with their points in secret, as in the World Congress. Unlike Hearts of Iron, the loser has a hand to play too.
@@ -92,22 +92,18 @@ This replaces the map's fixed turns (5, 10, 15, 25). The map's own script has to
 
 ## 6. Computer players
 - They start with real claims on this map: France the city nearest Alsace-Lorraine, Italy Trieste, Germany the Polish corridor, Poland Silesia, Russia Constantinople. Otherwise they want the nearest enemy city.
-- They send armies toward their goal cities, if the test shows that this works.
+- Their armies are steered by Civ 6 alone: the test showed that the script orders for this do nothing.
 - At a conference they protect or demand the most valuable city first. They never look at a player's secret votes.
 - Everything is worked out the same way on both computers, with no hidden dice, so that a multiplayer game stays in step.
 
 ## 7. Building it in steps
 1. War goals, points, fatigue and the conference, with one screen.
 2. World tension and joining.
-3. Computer armies leaning toward their goals.
+3. Computer armies leaning toward their goals: the planned way does not work in Civ 6, so this needs another idea or is dropped.
 
 Later, if wanted: switching sides, puppet states, more kinds of demands.
 
-## What could still change the plan
-None of this has been tried in Civ 6 with Relive. The test add-on (`tools/war-test`) must first show that
-- a script can hand over a city, in peace and in war (without this, cities cannot be given back),
-- the game's own peace can be blocked and then made by script,
-- a choice on our screen reaches the game script,
-- an army goes where it is sent (without this, step 3 is dropped).
+## Tested in Civ 6 so far (single player, 27 December 2026)
+Works: declaring war is noticed with the right attacker, goals, points, fatigue, tension and joining, capturing a goal city, asking for and refusing talks, voting, giving a city back, peace made by the script, a gold demand, saving and loading.
 
-It must also be repeated with Germany and Italy as a team, and a real game on two computers has to stay in step.
+Not tested: two computers staying in step, Germany and Italy as a team, a second player's screen. A real game needs these first.

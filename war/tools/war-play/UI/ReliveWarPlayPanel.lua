@@ -15,7 +15,12 @@ local function Leader(civ)
 	end
 end
 Controls.Spain:RegisterCallback(Mouse.eLClick, function() Leader("CIVILIZATION_SPAIN") end)
-Controls.Poland:RegisterCallback(Mouse.eLClick, function() Leader("CIVILIZATION_RWW_POLAND") end)
+Controls.Enemy:RegisterCallback(Mouse.eLClick, function()
+	local me = Game.GetLocalPlayer()
+	for _, p in ipairs(PlayerManager.GetAliveMajorIDs()) do
+		if p ~= me and Players[me]:GetDiplomacy():IsAtWarWith(p) then Leader(PlayerConfigurations[p]:GetCivilizationTypeName()) return end
+	end
+end)
 -- Every heavy tank of the player attacks the nearest enemy capital, with the same order as a right-click on it.
 Controls.Storm:RegisterCallback(Mouse.eLClick, function()
 	local me = Game.GetLocalPlayer()

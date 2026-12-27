@@ -1,5 +1,7 @@
 # War add-on for Relive Atlantic (unfinished)
-The plan is in `DESIGN.md`. `ReliveWar/` is the add-on: `ReliveWarRules.lua` holds all the rules and never calls Civ 6, `ReliveWarEngine.lua` holds the few calls that change the game (not tried in Civ 6 yet), and `ReliveWar.lua` connects the two. `UI/ReliveWarView.lua` decides what the war screen says and offers, and `UI/ReliveWarPanel` draws it. None of it has run in Civ 6 yet, so do not play with it. There is also a throwaway test, `tools/war-test`, which asks Civ 6 whether the script calls a war system needs really work with Relive loaded.
+The plan is in `DESIGN.md`. `ReliveWar/` is the add-on: `ReliveWarRules.lua` holds all the rules and never calls Civ 6, `ReliveWarEngine.lua` holds the few calls that change the game, and `ReliveWar.lua` connects the two. `UI/ReliveWarView.lua` decides what the war screen says and offers, and `UI/ReliveWarPanel` draws it. It works in a single-player test game; it has not been tried with two players or with teams, so do not start a real game with it yet. `Data/` takes the game's own Make Peace choice away between countries, so that a war ends at our conference.
+
+Two test helpers, not part of the add-on: `tools/war-test` asks Civ 6 whether the script calls a war system needs really work with Relive loaded, and `tools/war-play` (copy it as `ReliveWarPlay`) starts some wars and plays turns by itself while the add-on runs.
 
 ## Offline check
 `python -I war/tools/check_test.py <64-bit lua51.dll>` plays the test against a pretend game, also with each call failing. It checks our logic, not Civ 6.
@@ -29,6 +31,8 @@ The plan is in `DESIGN.md`. `ReliveWar/` is the add-on: `ReliveWarRules.lua` hol
 
 ## What is known about the calls
 - `CityManager.TransferCity(city, playerID, CityTransferTypes.BY_GIFT)`, game script only. No script shipped with the game uses it, but its name is in the Gathering Storm engine and several public mods call it this way; one of them (ThePotatoTurtle/civ6-expeditionaries-mod) records it as confirmed in the game, also for a capital. The city gets a **new id**, so look it up again by its place. `TransferCityToFreeCities(city)` exists too.
-- `NeverMakePeaceWith(id)`: no call to undo it is known. That is why the test also tries 2b, 2c and 2e.
+- `NeverMakePeaceWith(id)` keeps computer countries from offering peace, but a player can still ask on the leader screen and a computer country may accept. The script itself can always make peace despite it. That is why `ReliveWar.sql` removes the game's own peace action. If no choice at all is left, the game draws an empty leader screen, so one harmless line stays: "Peace: press War at the top".
+- `GameEvents.OnPlayerTurnEnded` and `OnWarDeclared` never fire. `PlayerTurnStarted` and `OnGameTurnEnded` do. A player's own screen gets `Events.DiplomacyDeclareWar`.
+- Armies of computer countries do not follow scripted operations (`StartScriptedOperationWithTargetAndRally`, `AddUnitToScriptedOperation`).
+- A window added with `AddUserInterfaces` starts hidden: call `ContextPtr:SetHide(false)`.
 - `UI.RequestPlayerOperation(player, PlayerOperations.EXECUTE_SCRIPT, { OnStart = "Name", ... })` runs `GameEvents.Name` in the game script. The Black Death scenario does this. One computer can show that it arrives; that it stays in sync needs a game with two.
-- `StartScriptedOperationWithTargetAndRally` and `AddUnitToScriptedOperation` as in the Nubia scenario.
