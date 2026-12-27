@@ -10,6 +10,7 @@ local R = {
 	FAT_TURN = 1, FAT_REST = -2, FAT_LOSS = 2, FAT_KILL = -1, FAT_CITY_LOST = 10, FAT_CAPITAL_LOST = 30, FAT_CITY_TAKEN = -5,
 	VOTE = 10,      -- the first vote on a demand; each further one costs this much more
 	GOLD = 10, GOLD_TURNS = 30,
+	NEWS = 12,      -- how many results the screen can look back on
 }
 War.R = R
 -- Real claims as places on the Relive Atlantic map: the enemy city closest to one of them, if it is near enough, is a computer country's first goal.
@@ -170,7 +171,7 @@ function War.Vote(s, world, p, id, key, more)      -- the price rises for the wh
 	local w = War.Get(s, id)
 	local side = w and War.Side(w, world, p)
 	local d = side and War.FindDemand(w, key)
-	if not d then return false end
+	if not d or (d.given and side == d.side) then return false end      -- given: this side offered peace without demands
 	local v = d.votes[side]
 	if more then
 		local cost = War.NextCost(d, side)
@@ -185,7 +186,7 @@ end
 function War.Keep(s, world, p, id, key, keep)      -- what to do with a city if it is not won
 	local w = War.Get(s, id)
 	local d = w and War.FindDemand(w, key)
-	if not d or d.kind ~= "CITY" or War.Side(w, world, p) ~= d.side then return false end
+	if not d or d.kind ~= "CITY" or d.given or War.Side(w, world, p) ~= d.side then return false end
 	d.keep = keep and true or false
 	return true
 end
@@ -224,6 +225,11 @@ local function Open(s, world, w, noDemands)      -- noDemands: the side that ask
 	w.conference, w.asks = c, {}
 	for side = 1, 2 do for _, p in ipairs(Members(world, w.teams[side])) do if not world.Human(p) then ComputerVotes(s, world, w, p) end end end
 end
+local function Tell(s, item)
+	s.news = s.news or {}
+	table.insert(s.news, 1, item)
+	while #s.news > R.NEWS do table.remove(s.news) end
+end
 local function Close(s, world, w)      -- what the game has to do now
 	local acts = { { act = "PEACE", a = w.teams[1], b = w.teams[2] } }
 	for _, d in ipairs(w.conference.demands) do
@@ -233,11 +239,14 @@ local function Close(s, world, w)      -- what the game has to do now
 			local result = won and "WON" or (d.keep and not d.given) and "KEPT" or "BACK"
 			if still and result == "BACK" then table.insert(acts, { act = "GIVE", x = d.x, y = d.y, to = d.from }) end
 			table.insert(acts, { act = "RESULT", war = w.id, key = d.key, result = result, by = d.by, from = d.from })
+			Tell(s, { turn = world.Turn(), result = result, x = d.x, y = d.y, by = d.by, from = d.from })
 		elseif won then
 			table.insert(s.pay, { from = d.from, to = d.by, left = R.GOLD_TURNS })
 			table.insert(acts, { act = "RESULT", war = w.id, key = d.key, result = "WON", by = d.by, from = d.from })
+			Tell(s, { turn = world.Turn(), result = "GOLD", by = d.by, from = d.from })
 		end
 	end
+	Tell(s, { turn = world.Turn(), result = "PEACE", a = w.teams[1], b = w.teams[2] })
 	return acts
 end
 

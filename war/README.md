@@ -1,9 +1,9 @@
 # War add-on for Relive Atlantic (unfinished)
-The plan is in `DESIGN.md`. `ReliveWar/` is the add-on: `ReliveWarRules.lua` holds all the rules and never calls Civ 6, `ReliveWarEngine.lua` holds the few calls that change the game (not tried in Civ 6 yet), and `ReliveWar.lua` connects the two. There is no screen yet, so do not play with it. There is also a throwaway test, `tools/war-test`, which asks Civ 6 whether the script calls a war system needs really work with Relive loaded.
+The plan is in `DESIGN.md`. `ReliveWar/` is the add-on: `ReliveWarRules.lua` holds all the rules and never calls Civ 6, `ReliveWarEngine.lua` holds the few calls that change the game (not tried in Civ 6 yet), and `ReliveWar.lua` connects the two. `UI/ReliveWarView.lua` decides what the war screen says and offers, and `UI/ReliveWarPanel` draws it. None of it has run in Civ 6 yet, so do not play with it. There is also a throwaway test, `tools/war-test`, which asks Civ 6 whether the script calls a war system needs really work with Relive loaded.
 
 ## Offline check
 `python -I war/tools/check_test.py <64-bit lua51.dll>` plays the test against a pretend game, also with each call failing. It checks our logic, not Civ 6.
-`python -I war/tools/check_war.py <64-bit lua51.dll>` does the same for the add-on itself: every rule, 300 made-up wars, saving and loading.
+`python -I war/tools/check_war.py <64-bit lua51.dll>` does the same for the add-on itself: every rule, 300 made-up wars, saving and loading, and the screen by clicking its buttons. With a folder as second argument it also writes what the screen says there.
 
 ## Running it in Civ 6
 1. Copy `tools/war-test` to the Mods folder as `ReliveWarTest` and enable it with Relive World Wars, YnAMP and Relive Atlantic. Do not enable the Relive Atlantic autoplay test as well.
