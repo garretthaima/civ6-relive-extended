@@ -17,6 +17,10 @@ function WarEngine.GiveCity(x, y, to)      -- the city gets a new id, so it is l
 	local c = CityManager.GetCityAt(x, y)
 	return c ~= nil and c:GetOwner() == to
 end
+function WarEngine.MakeLoyal(x, y)      -- the game stops at the most a city can have
+	CityManager.GetCityAt(x, y):ChangeLoyalty(100)
+end
+function WarEngine.GiveGold(to, amount) Players[to]:GetTreasury():ChangeGoldBalance(amount) end
 function WarEngine.PayGold(from, to, amount)      -- never more than there is
 	local n = math.floor(math.min(amount, Players[from]:GetTreasury():GetGoldBalance()))
 	if n <= 0 then return end

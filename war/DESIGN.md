@@ -55,12 +55,28 @@ Each country at war has a fatigue bar from 0 to 100.
 - Nancy passes with 2 to 1. Lille is a 1 to 1 tie and fails.
 - Germany must now choose: give Lille back and lower tension, or keep it and let tension jump.
 
-## 4. Playing as a team
+## 4. Occupied cities
+- A city captured in a war between countries stays fully loyal to whoever holds it, during the war and after the peace. It does not rebel, and it keeps working for its holder.
+- When its first owner gets it back, by force or at the conference, it is fully loyal to them at once and cannot rebel for 10 turns. After that the game's normal rules apply.
+- The war screen lists what each side occupies.
+
+## 5. Fighting together
+**As a team**
 - Germany and Italy share war and peace. Each earns and spends its own points, and either may help pay for the other's demands. Votes on one demand get dearer for the team as a whole, so two players do not each get the cheap first vote.
 - Either player can start or accept a conference for both. The other one sees it at once. The conference opens at the start of the next turn, so both have a full turn to spend points. Only the one who holds a city decides whether it is kept.
 - Teams have not been tested yet.
 
-## 5. World tension: who joins
+**As friends in two different teams**
+- When Germany is at war, Italy can join on its side, and the other way round. A player decides with a button on the war screen. A computer friend comes when it is called, unless it is at 50 fatigue or more, or has a truce with that enemy. Two computer friends help each other after 3 turns.
+- The friend gets a war of its own, with its own goals and its own conference. This does not raise tension again.
+- Helping a friend who was attacked does not make you an attacker, so nobody joins against you for it. Helping a friend who attacked does.
+- Once the friend you helped has peace, computer enemies agree at once to talks with you too, so nobody is left behind in a war.
+
+**War contribution**
+- Every country's own part in a war is counted: 1 for each enemy unit destroyed, 5 for each city captured (each city once). It is separate from the points and is never spent.
+- At the peace, everybody who fought together gets 10 gold for each point of it, at most 300. This also holds for the one who was helped, and without winning any demand. The gold comes from nobody's treasury. A country that fought alone gets none.
+
+## 6. World tension: who joins
 One number for the whole world, 0 to 100. The +1 a turn counts once for the whole world, however many wars there are.
 
 | Event | Change |
@@ -92,13 +108,13 @@ If tension falls, countries that already joined stay in their war until it ends;
 
 This replaces the map's fixed turns (5, 10, 15, 25). The map's own script has to stand down when this add-on is on (it can see the game property RWAR_ACTIVE). The map's checkbox for joining switches this off too. Human players always decide for themselves.
 
-## 6. Computer players
+## 7. Computer players
 - They start with real claims on this map: France the city nearest Alsace-Lorraine, Italy Trieste, Germany the Polish corridor, Poland Silesia, Russia Constantinople. Otherwise they want the nearest enemy city.
 - Their armies are steered by Civ 6 alone: the test showed that the script orders for this do nothing.
 - At a conference they protect or demand the most valuable city first. They never look at a player's secret votes.
 - Everything is worked out the same way on both computers, with no hidden dice, so that a multiplayer game stays in step.
 
-## 7. Building it in steps
+## 8. Building it in steps
 1. War goals, points, fatigue and the conference, with one screen.
 2. World tension and joining.
 3. Computer armies leaning toward their goals: the planned way does not work in Civ 6, so this needs another idea or is dropped.

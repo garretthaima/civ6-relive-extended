@@ -36,9 +36,9 @@ local function IsMajor(p) if p == nil or p < 0 then return false end if major[p]
 local function EachPair(teamA, teamB, f)
 	for _, a in ipairs(world.Majors()) do for _, b in ipairs(world.Majors()) do if world.Team(a) == teamA and world.Team(b) == teamB then f(a, b) end end end
 end
-local function Start(attacker, defender, joined)
-	local w = War.Begin(S, world, attacker, defender, joined)
-	Log(joined and "JOINED" or "WAR", w.id, world.Civ(attacker), world.Civ(defender), "goals so far " .. #w.goals .. ", tension " .. War.Tension(S))
+local function Start(attacker, defender, joined, helped)
+	local w = War.Begin(S, world, attacker, defender, joined, helped)
+	Log(helped and "HELPS" or joined and "JOINED" or "WAR", w.id, world.Civ(attacker), world.Civ(defender), "goals so far " .. #w.goals .. ", tension " .. War.Tension(S))
 	EachPair(w.teams[1], w.teams[2], function(x, y) Safe("block peace", WarEngine.BlockPeace, x, y) end)
 end
 -- No signal tells a script who declared war. A human's own screen reports it (DECLARED below). The rest are noticed when the next country's turn starts
@@ -71,16 +71,28 @@ world.Peace = function(teamA, teamB)      -- the rules settle a conference only 
 	EachPair(teamA, teamB, function(x, y) local ok = Safe("peace", WarEngine.MakePeace, x, y); Log("PEACE", world.Civ(x), world.Civ(y), ok); done = done and ok == true end)
 	return done
 end
+local function Declare(a)      -- returns the first enemy it is really at war with now
+	local against
+	EachPair(world.Team(a.by), a.team, function(x, y) if Safe("declare", WarEngine.DeclareWar, x, y) and x == a.by then against = against or y end end)
+	return against
+end
+local function Loyal() for _, c in ipairs(War.Loyal(S, world)) do Safe("loyal", WarEngine.MakeLoyal, c.x, c.y) end end
 local DO = {
 	PEACE = function() end,      -- made already, see above
 	GIVE = function(a) Log("GIVE", a.x .. ":" .. a.y, world.Civ(a.to), Safe("give", WarEngine.GiveCity, a.x, a.y, a.to)) end,
 	GOLD = function(a) Safe("gold", WarEngine.PayGold, a.from, a.to, a.amount) end,
+	SPOILS = function(a) Log("SPOILS", a.war, world.Civ(a.to), a.amount); Safe("spoils", WarEngine.GiveGold, a.to, a.amount) end,
 	RESULT = function(a) Log("RESULT", a.war, a.key, a.result, world.Civ(a.by), "against " .. world.Civ(a.from)) end,
 	JOIN = function(a)
-		local against
-		EachPair(world.Team(a.by), a.team, function(x, y) if Safe("declare", WarEngine.DeclareWar, x, y) and x == a.by then against = against or y end end)
+		local against = Declare(a)
 		if not against then Log("JOIN", world.Civ(a.by), "refused by the game, tried again next turn")
 		elseif not War.Between(S, world, a.by, against) then Start(a.by, against, true) end
+	end,
+	HELP = function(a)
+		local against, helped = Declare(a), War.Get(S, a.war)
+		if not against then Log("HELP", world.Civ(a.by), "refused by the game") return false end
+		if helped and not War.Between(S, world, a.by, against) then Start(a.by, against, false, helped) end
+		return true
 	end,
 	OVER = function(a) Log("OVER", a.war) end,
 }
@@ -94,6 +106,7 @@ local function OnTurn()
 	if not acts then S, acts = War.Unpack(before), {} end      -- never go on with a half finished turn
 	for _, a in ipairs(acts) do Safe(a.act, DO[a.act], a) end
 	War.Returned(S, world)      -- a city that a conference has just given back lowers tension at once
+	Loyal()
 	Log("TENSION", War.Tension(S), #S.wars .. " wars")
 	for _, w in ipairs(S.wars) do
 		local text = {}
@@ -113,7 +126,7 @@ local function OnCombat(attacker, attackerUnit, defender, defenderUnit)
 	if d then War.Kill(S, world, attacker, defender) end
 	if a or d then Save() end
 end
-local function OnCity(new, old, _, x, y) if IsMajor(new) and IsMajor(old) then if not War.Between(S, world, new, old) then Watch(new) end War.CityTaken(S, world, new, old, x, y); War.Returned(S, world); Save() end end
+local function OnCity(new, old, _, x, y) if IsMajor(new) and IsMajor(old) then if not War.Between(S, world, new, old) then Watch(new) end War.CityTaken(S, world, new, old, x, y); War.Returned(S, world); Loyal(); Save() end end
 
 -- The players' choices. They come from the screen through the game's own synced command, so every computer runs them in the same order.
 local COMMANDS = {
@@ -123,6 +136,7 @@ local COMMANDS = {
 	ASK = function(p, k) return War.Ask(S, world, p, k.War, k.Free == 1) end,
 	ANSWER = function(p, k) return War.Answer(S, world, p, k.War, k.Yes == 1) end,
 	VOTE = function(p, k) return War.Vote(S, world, p, k.War, k.Key, k.More == 1, k.Votes) end,
+	HELP = function(p, k) local a = War.Help(S, world, p, k.War); return a ~= nil and DO.HELP(a) end,
 	KEEP = function(p, k) return War.Keep(S, world, p, k.War, k.Key, k.Keep == 1) end,
 }
 local function OnCommand(p, k)
