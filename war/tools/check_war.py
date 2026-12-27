@@ -7,7 +7,7 @@ read = lambda *p: open(os.path.join(ROOT, *p), encoding='utf-8').read()
 import re
 from concurrent.futures import ThreadPoolExecutor
 rules, engine, main = (read('Scripts', f) for f in ('ReliveWarRules.lua', 'ReliveWarEngine.lua', 'ReliveWar.lua')); rules = '\n'.join('do ' + t + '\nend' for t in [rules] + [read('Scripts', 'ReliveWar%s.lua' % f) for f in ('World', 'Crisis', 'Home')])      # each file keeps its private names, as in the game
-view, panel = (read('UI', f) for f in ('ReliveWarView.lua', 'ReliveWarPanel.lua'))
+view, parts_view, panel = (read('UI', f) for f in ('ReliveWarView.lua', 'ReliveWarViewParts.lua', 'ReliveWarPanel.lua'))
 
 # ===== A small world for the rules alone: 0 Germany and 1 Italy (one team), 2 France, 3 Britain, 4 Poland
 WORLD = r'''
@@ -145,13 +145,14 @@ Game={GetProperty=function(_,k) return PROP[k] end,SetProperty=function(_,k,v) a
 SWITCH={} GameConfiguration={GetValue=function(k) return SWITCH[k] end} WarTypes={FORMAL_WAR=1} MapConfiguration={GetValue=function(k) assert(k=="ReliveAtlanticEntry") return OPTION end} ATWAR={} NEVER={} GOLD={} local function k(a,b) return math.min(a,b)*10+math.max(a,b) end
 local function iter(l) local i=0 return function() i=i+1 if l[i] then return i,l[i] end end end
 CityTransferTypes={BY_GIFT=1}
+GameInfo={GameSpeeds={[1]={CostMultiplier=100}},Technologies=setmetatable({},{__index=function(_,k) return {Index=k} end}),Units={{Combat=40,RangedCombat=0,Bombard=0},{Combat=0,RangedCombat=0,Bombard=0}}} GameConfiguration.GetGameSpeedType=function() return 1 end TECH={} ARMY={} FRIENDS={}
 CityManager={GetCityAt=function(x,y) local c=at(x,y) return c and {GetOwner=function() return c.p end,GetX=function() return x end,GetY=function() return y end,ChangeLoyalty=function(_,n) c.loyal=math.min(100,(c.loyal or 0)+n) end,c=c} or nil end,TransferCity=function(o,to,how) assert(how==1) if NOGIFT then error("no such call") end o.c.p=to end}
 UNIT={} Players={} PlayerConfigurations={}
 for p=0,4 do GOLD[p]=95 PlayerConfigurations[p]={GetCivilizationTypeName=function() return NAME[p] end}
- local d={IsAtWarWith=function(_,o) return ATWAR[k(p,o)] or false end,NeverMakePeaceWith=function(_,o) NEVER[k(p,o)]=true end,DeclareWarOn=function(_,o,t,f) assert(t==1 and f==true) if not REFUSE then declare(p,o) end end,MakePeaceWith=function(_,o) for a=0,4 do for b=0,4 do if TEAM[a]==TEAM[p] and TEAM[b]==TEAM[o] then ATWAR[k(a,b)]=nil end end end end}
+ local d={HasMet=function() return true end,HasAllied=function() return false end,HasDeclaredFriendship=function(_,o) return FRIENDS[k(p,o)] or false end,IsAtWarWith=function(_,o) return ATWAR[k(p,o)] or false end,NeverMakePeaceWith=function(_,o) NEVER[k(p,o)]=true end,DeclareWarOn=function(_,o,t,f) assert(t==1 and f==true) if not REFUSE then declare(p,o) end end,MakePeaceWith=function(_,o) for a=0,4 do for b=0,4 do if TEAM[a]==TEAM[p] and TEAM[b]==TEAM[o] then ATWAR[k(a,b)]=nil end end end end}
  Players[p]={GetTeam=function() return TEAM[p] end,IsHuman=function() return HUM[p] or false end,IsAlive=function() return not DEAD[p] end,IsMajor=function() return true end,GetDiplomacy=function() return d end,
   GetTreasury=function() return {GetGoldBalance=function() return GOLD[p] end,ChangeGoldBalance=function(_,n) GOLD[p]=GOLD[p]+n end} end,
-  GetUnits=function() return {FindID=function(_,id) return UNIT[id] end} end,
+  GetUnits=function() return {FindID=function(_,id) return UNIT[id] end,Members=function() return iter(ARMY[p] or {}) end} end,GetTechs=function() return {HasTech=function(_,t) return TECH[t]==true end} end,
   GetCities=function() local l={} for _,c in ipairs(C) do if c.p==p then l[#l+1]={GetX=function() return c.x end,GetY=function() return c.y end} end end return {Members=function() return iter(l) end,GetCapitalCity=function() return l[1] end} end}
 end
 PlayerManager={GetAliveMajorIDs=function() return world.Majors() end} Map={GetPlotDistance=world.Distance}
@@ -214,6 +215,22 @@ game_tests = {
  'when the friend has peace, the helper gets out too': FRIENDS + 'act(0,4) cmd(0,{Do="HELP",War=1}) go(11) cmd(0,{Do="ASK",War=1,Free=1}) go(2) eq(war(0,4),false) eq(war(1,4),true) go(3) eq(war(1,4),false) assert(not logged("ERROR"))',
  'a country is wiped out: the script lets the rules settle it': 'go(1) act(0,4) local h for _,k in ipairs({{104,50},{101,46}}) do at(k[1],k[2]).p=0 fire("CityConquered",0,4,9,k[1],k[2]) end DEAD[4]=true h=state().heat fire("PlayerTurnStarted",2) go(1) assert(logged("|OVER|")) eq(state().heat,h+32-2) assert(not logged("ERROR"))',
 }
+# ===== The parts that can be switched on, in the same pretend game. army(p, n): n units of strength 40
+PARTS_ON = '''SWITCH={RWAR_CRISIS=1,RWAR_HOME=1,RWAR_AMBITION=true,RWAR_REVENGE=1} for p=0,4 do GOLD[p]=1000 end
+function army(p,n) ARMY[p]={} for i=1,n do local a=0 ARMY[p][i]={GetType=function() return 1 end,GetDamage=function() return 0 end,bonus=function() return a end,GetAbility=function() return {GetAbilityCount=function(_,k) assert(k=="ABILITY_RWAR_PUSH") return a end,ChangeAbilityCount=function(_,_,n) a=a+n end} end} end end
+for p=0,4 do army(p,2) end LOAD() '''
+part_tests = {
+ 'a new game notes which parts are on, an old save keeps them off': PARTS_ON + 'go(1) assert(War.On(state(),"crisis") and War.On(state(),"revenge")) PROP={RWAR_STATE=War.Pack(War.New())} LOAD() go(2) eq(state().on,nil) eq(state().origin,nil) SWITCH={RWAR_HOME=0} PROP={} LOAD() go(1) eq(state().on,nil)',
+ 'a demand that works: the city changes hands, stays loyal, and Britain and France are alarmed': PARTS_ON + 'go(17) army(0,20) go(1) eq(state().power[0],800) cmd(0,{Do="DEMAND",X=101,Y=46}) eq(at(101,46).p,4) go(1) eq(at(101,46).p,0) eq(at(101,46).loyal,100) assert(logged("|CEDE|101:46|")) eq(state().revenge.claims["101:46"].by,4) assert(not logged("ERROR"),table.concat(LOG,"\\n"))',
+ 'the game refuses the handover: nothing is counted, and it is tried again': PARTS_ON + 'go(17) army(0,20) go(1) cmd(0,{Do="DEMAND",X=101,Y=46}) NOGIFT=true local h=state().heat go(2) eq(at(101,46).p,4) eq(state().truce["1:4"],nil) NOGIFT=false go(1) eq(at(101,46).p,0) assert(state().truce["1:4"])',
+ 'a refused demand and a war, also when the game needs time': PARTS_ON + 'go(18) cmd(0,{Do="DEMAND",X=101,Y=46}) local id=War.Crises(state())[1].id REFUSE=true cmd(1,{Do="FIGHT",Id=id}) eq(war(0,4),false) go(2) eq(#state().wars,0) REFUSE=false go(1) eq(war(0,4),true) eq(#state().wars,1) eq(#War.Crises(state()),0) assert(not logged("ERROR"))',
+ 'building a claim costs what the technology says': PARTS_ON + 'go(1) table.insert(C,{x=95,y=54,p=4}) TECH.TECH_RWW_WAR_ENGINEERING=true cmd(0,{Do="CLAIM",X=95,Y=54}) eq(GOLD[0],600) cmd(0,{Do="CLAIM",X=95,Y=54}) eq(GOLD[0],600) go(11) TECH.TECH_RWW_MILITARY_TRAINING=true eq(world.ClaimPrice and world.ClaimPrice(0) or 1000,1000)',
+ 'a push for victory gives every unit the bonus, new ones too, and takes it away again': PARTS_ON + 'go(1) declare(0,4) go(1) go(15) cmd(0,{Do="MEASURE",Kind="PUSH"}) eq(ARMY[0][1].bonus(),1) eq(ARMY[1][1].bonus(),0) table.insert(ARMY[0],(function() army(3,1) local u=ARMY[3][1] ARMY[3]={} return u end)()) go(1) eq(ARMY[0][3].bonus(),1) go(10) eq(ARMY[0][1].bonus(),0) eq(ARMY[0][3].bonus(),0) assert(not logged("ERROR"),table.concat(LOG,"\\n"))',
+ 'rationing is paid from the treasury': PARTS_ON + 'go(1) declare(0,4) go(16) cmd(0,{Do="MEASURE",Kind="RATION"}) eq(GOLD[0],990) go(1) eq(GOLD[0],980)',
+ 'nonsense for the parts changes nothing': PARTS_ON + 'go(18) local b=PROP.RWAR_STATE for _,n in ipairs({"DEMAND","CLAIM","YIELD","REFUSE","FIGHT","BACKDOWN","MEASURE","AMBITION"}) do cmd(0,{Do=n}) cmd(0,{Do=n,X="a",Y=1.5,Id="x",Kind=7,Key=9}) cmd(3,{Do=n,X=1,Y=1,Id=99,Kind="?",Key="?"}) end eq(PROP.RWAR_STATE,b) assert(not logged("ERROR"),table.concat(LOG,"\\n"))',
+ 'an error in a part leaves the last good state': PARTS_ON + 'go(18) local b=PROP.RWAR_STATE local f=War.Commands.DEMAND.f War.Commands.DEMAND.f=function(s) s.heat=77 error("test") end cmd(0,{Do="DEMAND",X=101,Y=46}) War.Commands.DEMAND.f=f eq(PROP.RWAR_STATE,b) assert(logged("ERROR|DEMAND"))',
+ 'choosing an ambition never shows in the log': PARTS_ON + 'go(1) local key=War.AmbitionOffers(state(),world,0)[1].key LOG={} cmd(0,{Do="AMBITION",Key=key}) eq(War.Ambition(state(),0),key) assert(not logged(key))',
+}
 # ===== The screen, with pretend controls. Clicking sends the command through the pretend game.
 SCREEN = r'''
 local function control(name) return {name=name,hidden=false,kids={},SetHide=function(s,v) s.hidden=v end,IsHidden=function(s) return s.hidden end,SetText=function(s,t) assert(type(t)=="string") s.text=t end,SetDisabled=function(s,v) s.off=v end,
@@ -266,6 +283,17 @@ screen_tests = {
  'the screen explains the price of wiping out and who would join': 'go(1) look() assert(text():find("If Germany or Italy attacks France, Britain or Poland, France and Britain join against them at 20.",1,true),text()) act(0,4) for _,k in ipairs({{104,50},{101,46}}) do at(k[1],k[2]).p=0 fire("CityConquered",0,4,9,k[1],k[2]) end look() assert(text():find("At 20, France and Britain join the war against you and Italy.",1,true),text()) DEAD[4]=true go(1) look() assert(text():find("Poland is destroyed, so its war with you and Italy ends without a conference. Keeping 2 captured cities raised world tension by 16.",1,true),text())',
  'an offer to a country that joined names the fatigue it needs': 'go(1) act(0,4) local s=state() War.Begin(s,world,3,0,true) PROP.RWAR_STATE=War.Pack(s) LOAD() declare(3,0) go(10) look() assert(text():find("joined because of world tension agrees from 25 fatigue",1,true),text())',
 }
+part_screens = {
+ 'with the parts off the screen says what it always said': 'go(1) look() local t=text() assert(not t:find("ambition",1,true) and not t:find("claim",1,true) and not t:find("Needs your answer",1,true),t)',
+ 'picking an ambition by clicking': PARTS_ON + 'go(1) look() eq(Controls.OpenButton.text,"War (1)") assert(text():find("Needs your answer",1,true)) assert(press("Choose"),text()) eq(Controls.OpenButton.text,"War") assert(text():find("Your ambition: ",1,true),text()) ME=1 look() assert(text():find("Germany (your teammate): ",1,true),text()) ME=2 look() assert(not text():find("Germany (",1,true),text())',
+ 'a demand from claim to war by clicking': PARTS_ON + 'go(1) look() assert(text():find("Krakow (Poland): your historic claim. No demand now: demands start on turn 18.",1,true),text()) go(16) army(4,6) go(1) look() assert(text():find("Poland will refuse.",1,true),text()) CLAIMS=dump() assert(press("Demand","Krakow")) assert(text():find("Poland refuses to give up Krakow. 3 turns left to declare war",1,true),text()) DECIDE=dump() assert(press("Declare war","Krakow")) eq(war(0,4),true) assert(text():find("You went to war with Poland over Krakow",1,true),text())',
+ 'backing down by clicking': PARTS_ON + 'go(18) look() press("Demand","Krakow") assert(press("Back down","Krakow")) assert(text():find("You backed down over Krakow",1,true),text()) assert(text():find("No demand now: your side made a demand not long ago",1,true),text())',
+ 'a demand against you opens the window, and either teammate can answer': PARTS_ON + 'go(18) local s=state() s.revenge={claims={["86:40"]={by=2,x=86,y=40,ends=T+40}},was={}} PROP.RWAR_STATE=War.Pack(s) LOAD() look() Controls.CloseButton.click() cmd(2,{Do="DEMAND",X=86,Y=40}) look() eq(Controls.Window.hidden,false) assert(text():find("France demands Milan from Italy. 3 turns left.",1,true),text()) assert(press("Give in","Milan")) go(1) look() eq(at(86,40).p,2) assert(text():find("France got Milan from Italy without a war",1,true),text())',
+ 'measures by clicking': PARTS_ON + 'go(1) declare(0,4) go(1) look() assert(text():find("From 25 fatigue, or after 15 turns of war",1,true),text()) go(15) look() HOME=dump() assert(press("Start","Push for victory"),text()) assert(text():find("You: push for victory, 10 turns left.",1,true),text()) eq(press("Start","Ration"),false) ME=1 look() assert(text():find("Germany: push for victory",1,true),text())',
+ 'seeking peace: talks that come cannot be refused': PARTS_ON + 'go(1) act(4,0) go(16) cmd(0,{Do="MEASURE",Kind="PEACE"}) local s=state() s.wars[1].agreed=nil s.wars[1].conference=nil s.wars[1].asks={{by=4,turn=T}} PROP.RWAR_STATE=War.Pack(s) LOAD() look() assert(text():find("Your side seeks peace, so it can\'t refuse",1,true),text()) eq(press("Refuse"),false) assert(press("Accept","Poland asks"))',
+ 'who protects whom, and who wants revenge': PARTS_ON + 'go(17) army(0,20) go(1) cmd(0,{Do="DEMAND",X=101,Y=46}) at(86,40).p=2 go(1) look() assert(text():find("Poland wants Krakow back. If your side attacks a country, it joins against you from 20 tension.",1,true),text())',
+ 'every kind of news has a sentence': PARTS_ON + 'go(1) for code in pairs(View.NEWS) do for me=0,2 do ME=me local s=state() s.news={{turn=T,result=code,by=0,from=2,of=4,x=101,y=46,key="HISTORIC",gold=150},{turn=T,result=code,by=2,from=0,of=4,x=1,y=1,key="BACK",gold=150}} PROP.RWAR_STATE=War.Pack(s) shown=nil look() end end',
+}
 def run(*parts):
     s = L.luaL_newstate(); L.luaL_openlibs(s)
     r = L.luaL_loadstring(s, '\n'.join(parts).encode()) or L.lua_pcall(s, 0, 1, 0)
@@ -285,11 +313,11 @@ for seed, (r, out) in enumerate(worlds, 1):
     tot.append([int(x) for x in out.split(',')])
 else: show('300 made-up worlds: %d conferences, %d countries joined, longest war %d turns' % (sum(t[0] for t in tot), sum(t[1] for t in tot), max(t[2] for t in tot)), sum(t[0] for t in tot) == 0)
 load = 'function LOAD() GameEvents=nil ' + GAME.split('GameEvents=ev()')[0].split('PROP=PROP or {}')[1] + ' GameEvents=ev() ' + engine + '\n' + main + '\nend LOAD()'
-for name, code in game_tests.items(): r, out = run(rules, WORLD, GAME, load, code); show(name, r, out if r else '')
+for name, code in {**game_tests, **part_tests}.items(): r, out = run(rules, WORLD, GAME, load, code); show(name, r, out if r else '')
 tree = ET.fromstring(read('UI', 'ReliveWarPanel.xml')); parts = {i.get('Name'): [e.get('ID') for e in i.iter() if e.get('ID')] for i in tree.iter('Instance')}
 PARTS = 'PARTS={' + ','.join('%s={%s}' % (n, ','.join('"%s"' % x for x in v)) for n, v in parts.items()) + '}'
-screen = 'do ' + view.replace('View = {}', 'View = {} ', 1) + '\nend do ' + panel + '\nend'
-for name, code in screen_tests.items(): r, out = run(rules, WORLD, GAME, load, PARTS, SCREEN, screen, code); show('screen: ' + name, r, out if r else '')
+screen = 'do ' + view.replace('View = {}', 'View = {} ', 1) + '\nend do ' + parts_view + '\nend do ' + panel + '\nend'
+for name, code in {**screen_tests, **part_screens}.items(): r, out = run(rules, WORLD, GAME, load, PARTS, SCREEN, screen, code); show('screen: ' + name, r, out if r else '')
 if len(sys.argv) > 2:      # what the screen says, for a preview picture
     for n, code in (('goals', screen_tests['voting, taking back and giving back by clicking'] + ' return GOALS'), ('votes', screen_tests['voting, taking back and giving back by clicking'] + ' return VOTES')): open(os.path.join(sys.argv[2], n + '.txt'), 'w', encoding='utf-8').write(run(rules, WORLD, GAME, load, PARTS, SCREEN, screen, code)[1])
 show('every control the screen uses exists', not set(re.findall(r'Controls\.(\w+)', panel)) <= {e.get('ID') for e in tree.iter()})

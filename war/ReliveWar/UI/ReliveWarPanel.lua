@@ -1,6 +1,10 @@
 -- Draws the war screen. Choices go to the game script through the game's own synced command; nothing is changed here.
 include "ReliveWarRules"
+include "ReliveWarWorld"
+include "ReliveWarCrisis"
+include "ReliveWarHome"
 include "ReliveWarView"
+include "ReliveWarViewParts"
 local PAUSE = 0.5      -- seconds between two looks at the state
 local shown, waited, seen, hidden = nil, 0, {}, false
 
@@ -11,6 +15,9 @@ local world = {
 	Civ = function(p) return PlayerConfigurations[p]:GetCivilizationTypeName() end,
 	Human = function(p) return Players[p]:IsHuman() end,
 	Name = function(p) return Locale.Lookup(PlayerConfigurations[p]:GetCivilizationShortDescription()) end,
+	Alive = function(p) return Players[p]:IsAlive() end,
+	Distance = function(a, b, c, d) return Map.GetPlotDistance(a, b, c, d) end,
+	Capital = function(p) local c = Players[p]:GetCities():GetCapitalCity(); return c and (c:GetX() .. ":" .. c:GetY()) or nil end,
 	CityOwner = function(x, y) local c = CityManager.GetCityAt(x, y); return c and c:GetOwner() or nil end,
 	CityName = function(x, y) local c = CityManager.GetCityAt(x, y); return c and Locale.Lookup(c:GetName()) or "a lost city" end,
 	Seen = function(x, y) return PlayersVisibility[Game.GetLocalPlayer()]:IsRevealed(x, y) end,
@@ -21,6 +28,7 @@ local world = {
 		return out
 	end,
 }
+War.AddFacts(world)
 local function Send(command)
 	local p = { OnStart = "RWAR_Command" }
 	for k, v in pairs(command) do p[k] = v end
@@ -48,7 +56,7 @@ local function Look()
 	local me = Game.GetLocalPlayer()
 	local text = Game:GetProperty("RWAR_STATE")
 	if me < 0 or not text then Controls.OpenButton:SetHide(true) return end
-	local mark = me .. "|" .. Game.GetCurrentGameTurn() .. "|" .. text
+	local mark = me .. "|" .. Game.GetCurrentGameTurn() .. "|" .. world.Gold(me) .. "|" .. text      -- gold: some buttons cost some
 	if mark == shown then return end
 	shown = mark
 	local S = War.Unpack(text)

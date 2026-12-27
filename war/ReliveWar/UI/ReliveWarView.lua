@@ -9,6 +9,7 @@ local function Team(world, team, me)
 	for _, p in ipairs(world.Majors()) do if world.Team(p) == team then table.insert(out, p == me and "you" or world.Name(p)) end end
 	return #out > 0 and Join(out) or "a country that is gone"
 end
+View.Join, View.Plural, View.Team = Join, Plural, Team      -- for ReliveWarViewParts.lua
 local function Goal(world, g) return g.kind == "UNITS" and "destroy " .. R.UNITS_NEEDED .. " units of " .. world.Name(g.target) or "capture " .. world.CityName(g.x, g.y) end
 
 local function Points(rows, S, world, w, me, side)
@@ -47,14 +48,14 @@ local function Goals(rows, S, world, w, me, side)
 		if not chosen["U" .. p] then table.insert(rows, { text = "Destroy " .. R.UNITS_NEEDED .. " units of " .. world.Name(p) .. ", worth " .. R.UNITS, buttons = { { "Add goal", { Do = "GOAL", War = w.id, Kind = "UNITS", Target = p } } } }) end
 		for _, c in ipairs(world.Cities(p)) do if world.Seen(c.x, c.y) and not chosen[c.x .. ":" .. c.y] and not War.Lost(w, world, side, c.x, c.y) then
 			local capital = S.caps[p] == c.x .. ":" .. c.y
-			table.insert(rows, { text = "Capture " .. world.CityName(c.x, c.y) .. (capital and " (capital)" or "") .. ", worth " .. (capital and R.CAPITAL or R.CITY), buttons = { { "Add goal", { Do = "GOAL", War = w.id, Kind = "CITY", Target = p, X = c.x, Y = c.y } } } })
+			table.insert(rows, { text = "Capture " .. world.CityName(c.x, c.y) .. (capital and " (capital)" or "") .. ", worth " .. War.Worth(S, world, me, p, c.x, c.y), buttons = { { "Add goal", { Do = "GOAL", War = w.id, Kind = "CITY", Target = p, X = c.x, Y = c.y } } } })
 		end end
 	end end
 end
 local function Peace(rows, S, world, w, me, side)
 	local theirs, ours, now = w.asks[3 - side], w.asks[side], world.Turn()
 	if w.agreed then table.insert(rows, { text = "Peace talks are agreed. The conference opens at the start of the next turn." .. (w.agreed.free and (w.agreed.free == side and " You demand nothing." or " The enemy demands nothing.") or "") }) return end
-	if theirs and not theirs.answer then
+	if theirs and not theirs.answer and not S.on then      -- with the newer parts it is in the list at the top
 		table.insert(rows, { text = world.Name(theirs.by) .. " asks for a peace conference" .. (theirs.free and " and demands nothing" or "") .. ". If you refuse, it gets " .. Plural(R.REFUSED, "point") .. ". No answer for " .. R.PATIENCE .. " turns counts as refusing.", buttons = { { "Accept", { Do = "ANSWER", War = w.id, Yes = 1 } }, { "Refuse", { Do = "ANSWER", War = w.id, Yes = 0 } } } })
 	end
 	for s = 1, 2 do if w.broken[s] then
@@ -132,6 +133,7 @@ local function News(rows, S, world, me, title, fresh)      -- fresh: only what t
 		elseif n.result == "SPOILS" then text = Who(n.by) .. " got " .. n.gold .. " gold for " .. (n.by == me and "your" or "its") .. " part in the war"
 		elseif n.result == "GOLD" then text = Who(n.from) .. (n.from == me and " pay" or " pays") .. " gold to " .. Who(n.by) .. count
 		elseif n.result == "NOGOLD" then text = Who(n.by) .. " did not win gold from " .. Who(n.from) .. count
+		elseif View.NEWS and View.NEWS[n.result] then text = View.PartNews(n, world, me)
 		else text = RESULTS[n.result]:format(Who(n.by), world.CityName(n.x, n.y), Who(n.from)) .. count end
 		table.insert(rows, { text = "Turn " .. n.turn .. ": " .. text:sub(1, 1):upper() .. text:sub(2) .. "." })
 	end end
@@ -171,6 +173,11 @@ end
 function View.Rows(S, world, me)
 	local rows, any = {}, false
 	Tension(rows, S, world, me)
+	if S.on then
+		local answers = View.Answers(S, world, me)
+		if #answers > 0 then table.insert(rows, { text = "Needs your answer", title = true }) end
+		for _, row in ipairs(answers) do table.insert(rows, row) end
+	end
 	News(rows, S, world, me, "This turn", true)
 	local function Rank(w) return w.conference and 1 or w.asks[3 - (War.Side(w, world, me) or 1)] and not w.asks[3 - (War.Side(w, world, me) or 1)].answer and 2 or not w.set and 3 or 4 end
 	local wars = {}
@@ -196,6 +203,7 @@ function View.Rows(S, world, me)
 		end
 	end
 	if not any then table.insert(rows, { text = "You are not at war. Your war fatigue is " .. (S.fat[me] or 0) .. " of " .. R.BROKEN .. "." }) end
+	if S.on then View.HomeRows(rows, S, world, me); View.CrisisRows(rows, S, world, me); View.AmbitionRows(rows, S, world, me) end
 	News(rows, S, world, me, "What happened before", false)
 	return rows
 end
@@ -218,6 +226,10 @@ function View.Waiting(S, world, me)
 	for _, item in ipairs(S.news or {}) do
 		local mine = world.Team(me)
 		if item.turn == world.Turn() and (item.result == "JOINED" and item.b == mine or item.result == "PEACE" and (item.a == mine or item.b == mine)) then table.insert(open, "news" .. item.turn) break end
+	end
+	if S.on then
+		n = #View.Answers(S, world, me)
+		for _, c in ipairs(War.Crises(S)) do if c.state == "ASKED" and world.Team(c.owner) == world.Team(me) then table.insert(open, "crisis" .. c.id) end end
 	end
 	return n, open
 end
