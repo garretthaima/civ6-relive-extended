@@ -58,11 +58,11 @@ local function Goals(rows, S, world, w, me, side)
 		end end
 	end end
 end
-local function Peace(rows, S, world, w, me, side)
+local function Peace(rows, S, world, w, me, side, listed)
 	local theirs, ours, now = w.asks[3 - side], w.asks[side], world.Turn()
 	if w.agreed then table.insert(rows, { text = "Peace talks are agreed. The conference opens at the start of the next turn." .. (w.agreed.free and (w.agreed.free == side and " You demand nothing." or " The enemy demands nothing.") or "") }) return end
-	if theirs and not theirs.answer and not S.on then      -- with the newer parts it is in the list at the top
-		table.insert(rows, { text = world.Name(theirs.by) .. " asks for a peace conference" .. (theirs.free and " and demands nothing" or "") .. ". If you refuse, it gets " .. Plural(R.REFUSED, "point") .. ". No answer for " .. R.PATIENCE .. " turns counts as refusing.", buttons = { { "Accept", { Do = "ANSWER", War = w.id, Yes = 1 } }, { "Refuse", { Do = "ANSWER", War = w.id, Yes = 0 } } } })
+	if theirs and not theirs.answer and not listed then      -- with the newer parts it is in the list at the top, unless that list failed
+		table.insert(rows, { text = world.Name(theirs.by) .. " asks for a peace conference" .. (theirs.free and " and demands nothing" or "") .. "." .. ((theirs.quiet or theirs.unpaid) and "" or " If you refuse, it gets " .. Plural(R.REFUSED, "point") .. ".") .. " No answer for " .. R.PATIENCE .. " turns counts as refusing.", buttons = { { "Accept", { Do = "ANSWER", War = w.id, Yes = 1 } }, { "Refuse", { Do = "ANSWER", War = w.id, Yes = 0 } } } })
 	end
 	for s = 1, 2 do if w.broken[s] then
 		table.insert(rows, { text = (s == side and "Your side is" or "The enemy is") .. " worn out. The conference opens by itself in " .. Plural(math.max(1, w.broken[s] + R.LAST_TURNS - now, w.start + R.FIRST_CONFERENCE - now), "turn") .. " at the latest." })
@@ -177,10 +177,12 @@ local function Tension(rows, S, world, me)
 	table.insert(rows, { text = text })
 end
 function View.Rows(S, world, me)
-	local rows, any = {}, false
+	local rows, any, listed = {}, false, false
 	Tension(rows, S, world, me)
 	if S.on then
-		local answers = Part(View.Answers, S, world, me) or { { text = BROKEN } }
+		local answers = Part(View.Answers, S, world, me)
+		listed = answers ~= nil
+		answers = answers or { { text = BROKEN } }
 		if #answers > 0 then table.insert(rows, { text = "Needs your answer", title = true }) end
 		for _, row in ipairs(answers) do table.insert(rows, row) end
 	end
@@ -198,7 +200,7 @@ function View.Rows(S, world, me)
 			Contribution(rows, world, w, me, side)
 			Occupied(rows, S, world, w, side)
 			if w.conference then Conference(rows, S, world, w, me, side)
-			else Goals(rows, S, world, w, me, side); Friends(rows, S, world, w, me, side); Peace(rows, S, world, w, me, side) end
+			else Goals(rows, S, world, w, me, side); Friends(rows, S, world, w, me, side); Peace(rows, S, world, w, me, side, listed) end
 		end
 	end
 	for _, w in ipairs(wars) do
@@ -234,7 +236,8 @@ function View.Waiting(S, world, me)
 		if item.turn == world.Turn() and (item.result == "JOINED" and item.b == mine or item.result == "PEACE" and (item.a == mine or item.b == mine)) then table.insert(open, "news" .. item.turn) break end
 	end
 	if S.on then
-		n = #(Part(View.Answers, S, world, me) or {})
+		local answers = Part(View.Answers, S, world, me)
+		if answers then n = #answers end      -- if that list failed, the count from above stays
 		for _, c in ipairs(War.Crises(S)) do if c.state == "ASKED" and world.Team(c.owner) == world.Team(me) then table.insert(open, "crisis" .. c.id) end end
 	end
 	return n, open

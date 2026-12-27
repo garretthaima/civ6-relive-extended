@@ -24,7 +24,7 @@ function View.Answers(S, world, me)
 				local bound = War.Change("mustagree", false, S, world, w, side)
 				local text = world.Name(ask.by) .. " asks for a peace conference" .. (ask.free and " and demands nothing" or "") .. ". "
 				if bound then text = text .. "Your side seeks peace, so it can't refuse."
-				else text = text .. Big(Left(world, ask.turn + War.R.PATIENCE)) .. " left. No answer counts as refusing" .. (ask.quiet and "." or ", which gives it " .. Plural(War.R.REFUSED, "point") .. ".") end
+				else text = text .. Big(Left(world, ask.turn + War.R.PATIENCE)) .. " left. No answer counts as refusing" .. ((ask.quiet or ask.unpaid) and "." or ", which gives it " .. Plural(War.R.REFUSED, "point") .. ".") end
 				Add(rows, text, { "Accept", { Do = "ANSWER", War = w.id, Yes = 1 } }, not bound and { "Refuse", { Do = "ANSWER", War = w.id, Yes = 0 } } or nil)
 			end
 			if not w.conference and not w.set and goals == 0 then Add(rows, "Choose war goals against " .. foe .. " below. " .. Left(world, w.start + War.R.GOAL_TURNS) .. " left. Without a goal you get no points for one.") end

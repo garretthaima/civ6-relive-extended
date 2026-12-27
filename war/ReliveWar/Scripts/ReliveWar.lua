@@ -13,9 +13,12 @@ local function Safe(what, f, ...)
 end
 
 local function Switches(s)      -- only in a new game: a save from before these parts existed keeps them off
-	for _, part in ipairs({ "crisis", "home", "ambition", "revenge" }) do
-		local v = GameConfiguration.GetValue("RWAR_" .. part:upper())
-		if v == nil or v == 1 or v == true then s.on = s.on or {}; s.on[part] = true end      -- nil: a saved setup from before the checkboxes existed; they are on by default
+	local parts, known = { "crisis", "home", "ambition", "revenge" }, false
+	local function Value(part) return GameConfiguration.GetValue("RWAR_" .. part:upper()) end
+	for _, part in ipairs(parts) do known = known or Value(part) ~= nil end      -- none of them: a saved setup from before the checkboxes existed; they are on by default
+	for _, part in ipairs(parts) do
+		local v = Value(part)
+		if not known or v == 1 or v == true then s.on = s.on or {}; s.on[part] = true end
 	end
 	return s
 end
@@ -114,7 +117,7 @@ local DO = {
 	HELP = function(a)
 		local against, helped = Declare(a), War.Get(S, a.war)
 		if not against then Log("HELP", world.Civ(a.by), "refused by the game") return false end
-		if helped and not War.Between(S, world, a.by, against) then Start(a.by, against, false, helped) end
+		if helped and not War.Between(S, world, a.by, against) then Start(a.by, against, false, not War.Refused(S, world, a.by, against) and helped or nil) end      -- a war after a refused demand is its own
 		return true
 	end,
 	OVER = function(a) Log("OVER", a.war) end,

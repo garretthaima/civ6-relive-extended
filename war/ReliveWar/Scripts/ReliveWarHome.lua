@@ -77,7 +77,7 @@ local function Seek(s, world, p, h)
 		if side then
 			local ask, own = w.asks[3 - side], w.asks[side]
 			if own and world.Turn() - w.start >= H.FOUGHT then      -- an older request of its own must not get in the way
-				if own.answer == "NO" then w.asks[side] = nil elseif not own.answer then own.quiet = true end
+				if own.answer == "NO" then w.asks[side] = nil; if not own.quiet and not own.unpaid then w.refused = w.refused or {}; w.refused[side] = own.turn end elseif not own.answer then own.quiet = true end
 			end
 			if ask and not ask.answer then War.Answer(s, world, p, w.id, true)      -- a request that is waiting already cannot be refused any more either
 			elseif world.Turn() - w.start >= H.FOUGHT then War.Ask(s, world, p, w.id, false, true) end

@@ -392,7 +392,7 @@ function War.Answer(s, world, p, id, yes)
 	local ask = side and w.asks[3 - side]
 	if not ask or ask.answer or w.conference or w.agreed then return false end
 	if yes or Worst(s, world, w.teams[side]) >= R.BROKEN or Change("mustagree", false, s, world, w, side) then w.agreed = { free = ask.free and 3 - side or nil }      -- opens at the start of the next turn, so that everybody has a full turn for it
-	else ask.answer, ask.turn = "NO", world.Turn(); if not ask.quiet then Earn(w, ask.by, R.REFUSED) end end      -- quiet: from a part that asks everybody at once, so a refusal brings nothing and does not stand in the way of a real request
+	else ask.answer, ask.turn = "NO", world.Turn(); if not ask.quiet and not ask.unpaid then Earn(w, ask.by, R.REFUSED) end end      -- quiet: from a part that asks everybody at once, so a refusal brings nothing and does not stand in the way of a real request
 	return true
 end
 function War.Ask(s, world, p, id, noDemands, quiet)
@@ -400,6 +400,8 @@ function War.Ask(s, world, p, id, noDemands, quiet)
 	local w = War.Get(s, id)
 	local side = War.Side(w, world, p)
 	w.asks[side] = { by = p, turn = world.Turn(), free = noDemands and true or false, quiet = quiet and true or nil }
+	local before = w.refused and w.refused[side]      -- a refusal whose wait a part has lifted: asking is free again, but brings points only after that wait
+	if before and world.Turn() - before < R.ASK_AGAIN then w.asks[side].unpaid = true end
 	local other = 3 - side
 	local judge = Members(world, w.teams[other])[1]
 	if Worst(s, world, w.teams[other]) >= R.BROKEN or Change("mustagree", false, s, world, w, other) then War.Answer(s, world, judge, id, true)

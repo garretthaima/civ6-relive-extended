@@ -227,6 +227,9 @@ local function Void(s, world, c)      -- passing the city to a teammate is no wa
 	return not Lives(world, c.by) or not Lives(world, c.owner) or not Holder(world, c.x, c.y) or world.Team(world.CityOwner(c.x, c.y)) ~= world.Team(c.owner) or Against(s, world, world.Team(c.by), world.Team(c.owner))
 end
 local function Core(world, c) return world.Capital(c.owner) == Key(c.x, c.y) or #world.Cities(c.owner) <= 1 end      -- it may have become the capital or the last city since the demand
+local function Leaving(world, acts, o)      -- one of the country's cities goes to somebody else this turn: only next turn is it known what it has left
+	return Any(world.Cities(o), function(t) return Moves(acts, t.x, t.y) end)
+end
 local function Voted(s, c) return Any(s.wars, function(w) return w.conference and Any(w.conference.demands, function(d) return d.key == Key(c.x, c.y) end) end) end
 local function Reply(s, world, c, yes)
 	c.state, c.since = yes and "YIELDED" or "REFUSED", world.Turn()
@@ -334,7 +337,7 @@ War.Hook("crisis", "turn", function(s, world, acts)
 		elseif e.state == "ASKED" then
 			if not HasHuman(world, world.Team(e.owner)) then Judge(s, world, e) elseif waited >= N.ANSWER then Reply(s, world, e, false) end      -- the first: its player left the game
 		elseif e.state == "YIELDED" then
-			if not Moves(acts, e.x, e.y) and not Voted(s, e) then table.insert(acts, { act = "CEDE", x = e.x, y = e.y, from = e.owner, to = e.by }) end
+			if not Leaving(world, acts, e.owner) and not Voted(s, e) then table.insert(acts, { act = "CEDE", x = e.x, y = e.y, from = e.owner, to = e.by }) end
 		elseif e.state == "REFUSED" then
 			if HasHuman(world, team) then if waited >= N.ANSWER then BackDown(s, world, e) end
 			elseif waited > 0 then
