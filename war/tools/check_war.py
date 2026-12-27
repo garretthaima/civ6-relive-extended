@@ -1,0 +1,159 @@
+"""python -I war/tools/check_war.py <64-bit lua51.dll>: checks the war rules, and the whole add-on against a pretend game."""
+import ctypes, os, sys, xml.etree.ElementTree as ET
+L = ctypes.CDLL(sys.argv[1]); vp = ctypes.c_void_p; ci = ctypes.c_int; L.luaL_newstate.restype = vp; L.lua_tolstring.restype = ctypes.c_char_p
+for f, a in (('luaL_openlibs', [vp]), ('luaL_loadstring', [vp, ctypes.c_char_p]), ('lua_pcall', [vp, ci, ci, ci]), ('lua_tolstring', [vp, ci, vp]), ('lua_close', [vp])): getattr(L, f).argtypes = a
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'ReliveWar')
+read = lambda *p: open(os.path.join(ROOT, *p), encoding='utf-8').read()
+rules, engine, main = (read('Scripts', f) for f in ('ReliveWarRules.lua', 'ReliveWarEngine.lua', 'ReliveWar.lua'))
+
+# ===== A small world for the rules alone: 0 Germany and 1 Italy (one team), 2 France, 3 Britain, 4 Poland
+WORLD = r'''
+T=1; TEAM={[0]=1,[1]=1,[2]=2,[3]=3,[4]=4}; HUM={[0]=true,[1]=true}; DEAD={}
+NAME={[0]="CIVILIZATION_GERMANY","CIVILIZATION_ROME","CIVILIZATION_FRANCE","CIVILIZATION_ENGLAND","CIVILIZATION_RWW_POLAND"}
+C={}; local function add(p,x,y,cap) table.insert(C,{x=x,y=y,p=p,cap=cap}) end
+add(0,92,54,true) add(0,89,45) add(1,89,30,true) add(1,86,40) add(2,79,48,true) add(2,84,46) add(2,82,50) add(2,78,36) add(3,75,57,true) add(3,72,61) add(4,104,50,true) add(4,101,46)
+function at(x,y) for _,c in ipairs(C) do if c.x==x and c.y==y then return c end end end
+world={Turn=function() return T end,Majors=function() local o={} for p=0,4 do if not DEAD[p] then o[#o+1]=p end end return o end,Team=function(p) return TEAM[p] end,
+ Human=function(p) return HUM[p] or false end,Alive=function(p) return not DEAD[p] end,Civ=function(p) return NAME[p] end,Distance=function(a,b,c,d) return math.max(math.abs(a-c),math.abs(b-d)) end,
+ CityOwner=function(x,y) local c=at(x,y) return c and c.p end,Capital=function(p) for _,c in ipairs(C) do if c.p==p and c.cap then return c.x..":"..c.y end end end,
+ Cities=function(p) local o={} for _,c in ipairs(C) do if c.p==p then o[#o+1]={x=c.x,y=c.y} end end return o end}
+S=War.New()
+function take(new,x,y) local c=at(x,y); local old=c.p; c.p=new; War.CityTaken(S,world,new,old,x,y) end
+function kill(a,b,n) for i=1,n do War.Kill(S,world,a,b) end end
+ACTS={}; function turn(n) for i=1,n or 1 do T=T+1; for _,a in ipairs(War.Turn(S,world)) do a.t=T; ACTS[#ACTS+1]=a; if a.act=="GIVE" then at(a.x,a.y).p=a.to end end end end
+function find(act,key) for _,a in ipairs(ACTS) do if a.act==act and (key==nil or a.key==key) then return a end end end
+function eq(a,b,what) if a~=b then error((what or "").." is "..tostring(a)..", expected "..tostring(b),2) end end
+function votes(p,w,k,n) for i=1,n do if not War.Vote(S,world,p,w,k,true) then return i-1 end end return n end
+turn()      -- so that the capitals are known
+'''
+EXAMPLE = r'''
+w=War.Begin(S,world,0,2); w.goals={}
+eq(War.AddGoal(S,world,0,1,"CITY",2,84,46),true) eq(War.AddGoal(S,world,0,1,"CITY",2,82,50),true) eq(War.AddGoal(S,world,0,1,"UNITS",2),true)
+turn(3) eq(w.points[2],16,"France's points for the goals")
+take(0,84,46) take(0,82,50) kill(0,2,6) kill(2,0,7) turn(8)
+HUM[2]=true eq(War.Ask(S,world,0,1),true) eq(War.Answer(S,world,2,1,true),true)
+eq(w.points[0],56,"Germany's points") eq(w.points[2],23,"France's points")
+eq(votes(0,1,"84:46",2),2) eq(votes(0,1,"82:50",2),1) eq(votes(2,1,"84:46",2),1) eq(votes(2,1,"82:50",2),1)
+War.Keep(S,world,0,1,"82:50",false) turn()
+eq(find("RESULT","84:46").result,"WON") eq(find("RESULT","82:50").result,"BACK") eq(at(82,50).p,2) eq(at(84,46).p,0) eq(#S.wars,0) eq(ACTS[1].act,"PEACE")
+'''
+rule_tests = {
+ "the plan's example comes out as written": EXAMPLE,
+ 'an attacker has 5 goals, a defender 2': 'w=War.Begin(S,world,0,2) w.goals={} n=0 for _,c in ipairs(C) do if c.p==2 and War.AddGoal(S,world,0,1,"CITY",2,c.x,c.y) then n=n+1 end end eq(War.AddGoal(S,world,1,1,"UNITS",2),true) eq(War.AddGoal(S,world,1,1,"UNITS",2),false) eq(n,4) HUM[2]=true eq(War.AddGoal(S,world,2,1,"CITY",0,89,45),true) eq(War.AddGoal(S,world,2,1,"CITY",1,86,40),true) eq(War.AddGoal(S,world,2,1,"UNITS",0),false)',
+ 'goals are fixed after 3 turns': 'War.Begin(S,world,0,2) turn(3) eq(War.AddGoal(S,world,0,1,"UNITS",2),false)',
+ 'nobody can set goals in a war of others, or on a friend': 'War.Begin(S,world,0,2) eq(War.AddGoal(S,world,3,1,"UNITS",2),false) eq(War.AddGoal(S,world,0,1,"UNITS",1),false) eq(War.AddGoal(S,world,0,1,"CITY",2,75,57),false)',
+ 'the capital is worth 40': 'w=War.Begin(S,world,0,2) War.AddGoal(S,world,0,1,"CITY",2,79,48) eq(w.goals[#w.goals].worth,40)',
+ 'France wants the city nearest Alsace-Lorraine': 'at(84,46).p=0 w=War.Begin(S,world,2,0) eq(w.goals[1].x,84) eq(w.goals[1].y,46)',
+ 'Poland wants Silesia, not what lies nearest': 'at(97,47) add=nil table.insert(C,{x=96,y=48,p=0}) table.insert(C,{x=102,y=52,p=0}) w=War.Begin(S,world,4,0) eq(w.goals[1].x,96)',
+ 'fatigue follows the plan': 'War.Begin(S,world,0,2) turn(25) kill(0,2,12) kill(2,0,6) take(0,84,46) take(0,82,50) eq(S.fat[2],25+24-6+20) take(0,79,48) eq(S.fat[2],100) eq(S.fat[1],25)',
+ 'fatigue falls in peace': 'S.fat[3]=9 turn(3) eq(S.fat[3],3) turn(3) eq(S.fat[3],0)',
+ 'no conference in the first 10 turns': 'War.Begin(S,world,0,2) S.fat[2]=60 turn(9) eq(War.Ask(S,world,0,1),false) turn(1) eq(War.Ask(S,world,0,1),true)',
+ 'a fresh computer country refuses, and asking cannot be repeated for points': 'w=War.Begin(S,world,0,2) turn(10) p=w.points[0] or 0 eq(War.Ask(S,world,0,1),true) eq(w.conference,nil) eq(w.points[0]-p,3) for i=1,9 do turn() eq(War.Ask(S,world,0,1),false) end turn() eq(War.Ask(S,world,1,1),true)',
+ 'peace without demands is always accepted, and the captured cities can go back': 'w=War.Begin(S,world,0,2) take(0,84,46) turn(10) eq(War.Ask(S,world,0,1,true),true) assert(w.conference) eq(War.FindDemand(w,"GOLD1"),nil) turn() eq(at(84,46).p,2)',
+ 'a computer country waits quietly: one request, 10 turns after a no': 'w=War.Begin(S,world,2,0) S.fat[2]=45 turn(12) a=w.asks[1] assert(a and not a.answer) t=a.turn turn(20) eq(w.asks[1].turn,t) War.Answer(S,world,0,1,false) eq(w.points[2]>=3,true) n=0 for i=1,40 do turn() if w.asks[1].turn~=t and not w.conference then n=n+1 t=w.asks[1].turn War.Answer(S,world,1,1,false) end end assert(n<=4,n)',
+ 'either team player can accept for both': 'w=War.Begin(S,world,2,0) S.fat[2]=60 turn(11) eq(War.Answer(S,world,1,1,true),true) assert(w.conference)',
+ 'a worn out country cannot refuse': 'w=War.Begin(S,world,0,2) turn(10) HUM[2]=true S.fat[2]=100 eq(War.Ask(S,world,0,1),true) assert(w.conference)',
+ 'a worn out player cannot refuse either': 'w=War.Begin(S,world,2,0) S.fat[2]=60 turn(11) S.fat[1]=100 War.Answer(S,world,0,1,false) assert(w.conference)',
+ 'votes cost 10, 20, 30, also within a team': 'w=War.Begin(S,world,0,2) take(0,84,46) turn(10) S.fat[2]=60 w.points={[0]=100,[1]=100,[2]=0} War.Ask(S,world,0,1) w.points={[0]=100,[1]=100} eq(votes(0,1,"84:46",1),1) eq(w.points[0],90) War.Vote(S,world,1,1,"84:46",true) eq(w.points[1],80) War.Vote(S,world,0,1,"84:46",true) eq(w.points[0],60) eq(War.Vote(S,world,1,1,"84:46",false),false) eq(War.Vote(S,world,0,1,"84:46",false),true) eq(w.points[0],90)',
+ 'a capital has one vote against it': 'd={side=1,capital=true,votes={{0},{}}} eq(War.Passes(d),false) d.votes[1]={0,0} eq(War.Passes(d),true) eq(War.Passes({side=1,votes={{0},{2}}}),false)',
+ 'keeping a city that was not won': 'w=War.Begin(S,world,0,2) take(0,84,46) turn(10) S.fat[2]=60 War.Ask(S,world,0,1) turn() eq(find("RESULT","84:46").result,"KEPT") eq(at(84,46).p,0)',
+ 'a retaken city is worth 10 and no longer on the table': 'w=War.Begin(S,world,0,2) take(0,84,46) n=w.points[2] or 0 take(2,84,46) eq(w.points[2],n+10) eq(next(w.taken),nil)',
+ 'gold is paid for 30 turns, and stops with a new war': 'w=War.Begin(S,world,0,2) turn(10) S.fat[2]=60 w.points[0]=200 War.Ask(S,world,0,1) w.points[0]=200 votes(0,1,"GOLD1",5) turn(20) n=0 for _,a in ipairs(ACTS) do if a.act=="GOLD" then n=n+1 end end eq(n,20) turn(20) n=0 for _,a in ipairs(ACTS) do if a.act=="GOLD" then n=n+1 end end eq(n,30)',
+ 'a destroyed country ends the war': 'War.Begin(S,world,0,4) DEAD[4]=true for _,c in ipairs(C) do if c.p==4 then c.p=0 end end turn() eq(#S.wars,0) assert(find("OVER"))',
+ 'two wars at once stay apart': 'a=War.Begin(S,world,0,2) b=War.Begin(S,world,3,0) kill(0,3,2) eq(b.points[0],2) eq(a.points[0],nil) take(0,75,57) eq(next(a.taken),nil) assert(b.taken["75:57"].capital)',
+ 'saving and loading changes nothing': EXAMPLE.split('War.Keep')[0] + 't=War.Pack(S) U=War.Unpack(t) eq(War.Pack(U),t) S=U w=S.wars[1] turn() eq(at(82,50).p,0) eq(#S.wars,0)',
+}
+# Made-up wars: every side fights at random (only here in the test), computers and players choose freely; saved and loaded every turn.
+FUZZ = r'''
+local r=SEED; local function rnd(n) r=(r*1103515245%2147483648+12345)%2147483648 return math.floor(r/65536)%n end
+LONG=0; local function check()
+ for _,w in ipairs(S.wars) do for p,n in pairs(w.points) do assert(n>=0 and n==math.floor(n),"points "..n) end LONG=math.max(LONG,T-w.start) end
+ for p,f in pairs(S.fat) do assert(f>=0 and f<=100) end
+ local t=War.Pack(S) S=War.Unpack(t) assert(War.Pack(S)==t) TRACE[#TRACE+1]=t end
+TRACE={}; ENDED=0; HUM={}; for p=0,4 do HUM[p]=rnd(3)==0 end
+for i=1,220 do
+ local a,b=rnd(5),rnd(5)
+ if TEAM[a]~=TEAM[b] then
+  local w=War.Between(S,world,a,b)
+  if not w then if rnd(12)==0 then War.Begin(S,world,a,b) end
+  else
+   if rnd(2)==0 then kill(a,b,1) end
+   if rnd(6)==0 then local l=world.Cities(b) if #l>0 then local c=l[rnd(#l)+1] take(a,c.x,c.y) end end
+   if HUM[a] then
+    War.AddGoal(S,world,a,w.id,rnd(2)==0 and "UNITS" or "CITY",b,C[rnd(#C)+1].x,C[rnd(#C)+1].y) War.RemoveGoal(S,world,a,w.id,rnd(4)+1)
+    War.Ask(S,world,a,w.id,rnd(5)==0) War.Answer(S,world,a,w.id,rnd(2)==0)
+    if w.conference then for _,d in ipairs(w.conference.demands) do War.Vote(S,world,a,w.id,d.key,rnd(4)>0) War.Keep(S,world,a,w.id,d.key,rnd(2)==0) end end
+   end
+  end
+ end
+ for p=0,4 do local n=#world.Cities(p) if n==0 and not DEAD[p] and rnd(4)==0 then DEAD[p]=true end end
+ turn() check()
+end
+for _,a in ipairs(ACTS) do if a.act=="PEACE" then ENDED=ENDED+1 end end
+SUM=ENDED..","..LONG..","..#table.concat(TRACE)
+'''
+# ===== The whole add-on in a pretend Civ 6
+GAME = r'''
+LOG={} function print(s) LOG[#LOG+1]=s end PROP=PROP or {}
+local function ev() return setmetatable({},{__index=function(t,k) local e={f={}} e.Add=function(f) e.f[#e.f+1]=f end rawset(t,k,e) return e end}) end
+GameEvents=ev() function fire(n,...) for _,f in ipairs(GameEvents[n].f) do f(...) end end
+include=function() end
+Game={GetProperty=function(_,k) return PROP[k] end,SetProperty=function(_,k,v) assert(type(v)=="string") PROP[k]=v end,GetCurrentGameTurn=function() return T end}
+ATWAR={} NEVER={} GOLD={} local function k(a,b) return math.min(a,b)*10+math.max(a,b) end
+local function iter(l) local i=0 return function() i=i+1 if l[i] then return i,l[i] end end end
+CityTransferTypes={BY_GIFT=1}
+CityManager={GetCityAt=function(x,y) local c=at(x,y) return c and {GetOwner=function() return c.p end,GetX=function() return x end,GetY=function() return y end,c=c} or nil end,TransferCity=function(o,to,how) assert(how==1) if NOGIFT then error("no such call") end o.c.p=to end}
+UNIT={} Players={} PlayerConfigurations={}
+for p=0,4 do GOLD[p]=95 PlayerConfigurations[p]={GetCivilizationTypeName=function() return NAME[p] end}
+ local d={IsAtWarWith=function(_,o) return ATWAR[k(p,o)] or false end,NeverMakePeaceWith=function(_,o) NEVER[k(p,o)]=true end,MakePeaceWith=function(_,o) for a=0,4 do for b=0,4 do if TEAM[a]==TEAM[p] and TEAM[b]==TEAM[o] then ATWAR[k(a,b)]=nil end end end end}
+ Players[p]={GetTeam=function() return TEAM[p] end,IsHuman=function() return HUM[p] or false end,IsAlive=function() return not DEAD[p] end,IsMajor=function() return true end,GetDiplomacy=function() return d end,
+  GetTreasury=function() return {GetGoldBalance=function() return GOLD[p] end,ChangeGoldBalance=function(_,n) GOLD[p]=GOLD[p]+n end} end,
+  GetUnits=function() return {FindID=function(_,id) return UNIT[id] end} end,
+  GetCities=function() local l={} for _,c in ipairs(C) do if c.p==p then l[#l+1]={GetX=function() return c.x end,GetY=function() return c.y end} end end return {Members=function() return iter(l) end,GetCapitalCity=function() return l[1] end} end}
+end
+PlayerManager={GetAliveMajorIDs=function() return world.Majors() end} Map={GetPlotDistance=world.Distance}
+function declare(a,b) for x=0,4 do for y=0,4 do if TEAM[x]==TEAM[a] and TEAM[y]==TEAM[b] then ATWAR[k(x,y)]=true end end end end
+function war(a,b) return ATWAR[k(a,b)] or false end
+function go(n) for i=1,n or 1 do T=T+1 fire("OnGameTurnStarted",T) for p=0,4 do fire("OnPlayerTurnEnded",p) end end end
+function cmd(p,t) fire("RWAR_Command",p,t) end
+function state() return War.Unpack(PROP.RWAR_STATE) end
+function logged(t) for _,l in ipairs(LOG) do if l:find(t,1,true) then return true end end return false end
+function die(id) UNIT[id]={IsDead=function() return true end,IsDelayedDeath=function() return false end} end
+'''
+PLAY = r'''
+go(1) declare(2,0) fire("OnPlayerTurnEnded",2) w=state().wars[1] eq(w.teams[1],2,"the attacker's team") eq(#state().wars,1) assert(NEVER[2] and NEVER[12])
+cmd(0,{Do="GOAL",War=1,Kind="CITY",Target=2,X=84,Y=46}) eq(#state().wars[1].goals,#w.goals+1)
+die(5) UNIT[6]={IsDead=function() return false end,IsDelayedDeath=function() return false end}
+for i=1,20 do fire("OnCombatOccurred",0,6,2,5) end at(84,46).p=0 fire("CityConquered",0,2,99,84,46) go(12)
+cmd(1,{Do="ASK",War=1,Free=0}) assert(state().wars[1].conference,"no conference")
+cmd(0,{Do="VOTE",War=1,Key="84:46",More=1}) cmd(0,{Do="VOTE",War=1,Key="84:46",More=1}) cmd(0,{Do="VOTE",War=1,Key="GOLD2",More=1}) cmd(1,{Do="KEEP",War=1,Key="84:46",Keep=0})
+'''
+game_tests = {
+ 'a war from start to finish': PLAY + 'go(1) eq(war(0,2),false) eq(war(1,2),false) eq(#state().wars,0) assert(logged("|PEACE|") and logged("|RESULT|1|84:46|")) assert(not logged("ERROR"))',
+ 'loading a saved game goes on from the same place': PLAY + 'local before=PROP.RWAR_STATE GameEvents=nil LOAD() eq(PROP.RWAR_STATE,before) go(1) eq(war(0,2),false) assert(not logged("ERROR"))',
+ 'handing back fails: the war still ends, and the log says so': 'NOGIFT=true ' + PLAY + 'for i=1,9 do cmd(0,{Do="VOTE",War=1,Key="84:46",More=0}) end go(1) eq(war(0,2),false) assert(logged("ERROR|give"))',
+ 'a peace made outside our rules is noticed': 'go(1) declare(3,4) go(2) ATWAR={} go(1) eq(#state().wars,0) assert(logged("without a conference"))',
+ 'nonsense from the screen changes nothing': 'go(1) declare(0,2) go(1) local b=PROP.RWAR_STATE cmd(0,nil) cmd(0,{}) cmd(0,{Do="VOTE",War=9,Key="?"}) cmd(3,{Do="GOAL",War=1,Kind="UNITS",Target=2}) cmd(0,{Do="ANSWER",War=1,Yes=1}) cmd(0,{Do="NOGOAL",War=1,Index=77}) eq(PROP.RWAR_STATE,b) assert(not logged("ERROR"))',
+ 'nobody pays more gold than there is': 'go(1) WarEngine.PayGold(2,0,500) eq(GOLD[2],0) eq(GOLD[0],190) WarEngine.PayGold(2,0,10) eq(GOLD[0],190)',
+}
+def run(*parts):
+    s = L.luaL_newstate(); L.luaL_openlibs(s)
+    r = L.luaL_loadstring(s, '\n'.join(parts).encode()) or L.lua_pcall(s, 0, 1, 0)
+    out = (L.lua_tolstring(s, -1, None) or b'').decode(); L.lua_close(s); return r, out
+bad = 0
+def show(name, wrong, text=''):
+    global bad; bad += bool(wrong); print('FAIL ' if wrong else 'ok   ', name, text)
+for name, code in rule_tests.items(): r, out = run(rules, WORLD, code); show(name, r, out if r else '')
+tot = []
+for seed in range(1, 301):
+    r, out = run(rules, WORLD, 'SEED=%d' % seed, FUZZ, 'return SUM')
+    if r: show('made-up wars, number %d' % seed, r, out); break
+    if seed <= 40 and run(rules, WORLD, 'SEED=%d' % seed, FUZZ, 'return SUM..table.concat(TRACE)') != run(rules, WORLD, 'SEED=%d' % seed, FUZZ, 'return SUM..table.concat(TRACE)'): show('the same war twice, number %d' % seed, True); break
+    tot.append([int(x) for x in out.split(',')])
+else: show('300 made-up worlds: %d conferences, longest war %d turns' % (sum(t[0] for t in tot), max(t[1] for t in tot)), sum(t[0] for t in tot) == 0)
+load = 'function LOAD() GameEvents=nil ' + GAME.split('GameEvents=ev()')[0].split('PROP=PROP or {}')[1] + ' GameEvents=ev() ' + engine + '\n' + main + '\nend LOAD()'
+for name, code in game_tests.items(): r, out = run(rules, WORLD, GAME, load, code); show(name, r, out if r else '')
+mod = ET.fromstring(read('ReliveWar.modinfo')); listed = {f.text for f in mod.find('Files')}; used = {f.text for a in mod.find('InGameActions') for f in a.findall('File')}
+disk = {os.path.relpath(os.path.join(d, f), ROOT).replace(os.sep, '/') for d, _, fs in os.walk(ROOT) for f in fs} - {'ReliveWar.modinfo'}
+show('the modinfo lists exactly the files that exist', listed != disk or used != listed)
+print('PROBLEMS' if bad else 'ALL CHECKS PASSED'); sys.exit(bool(bad))

@@ -1,0 +1,107 @@
+-- Connects the rules to the game: watches wars, fights and cities, takes the players' choices, and carries out what a conference decides.
+include "ReliveWarRules"
+include "ReliveWarEngine"
+local SAVE = "RWAR_STATE"
+local function Log(...) local t = { ... } for i = 1, select("#", ...) do t[i] = tostring(t[i]) end print("RWAR|" .. Game.GetCurrentGameTurn() .. "|" .. table.concat(t, "|")) end
+local function Safe(what, f, ...)
+	local ok, v = pcall(f, ...)
+	if ok then return v end
+	Log("ERROR", what, v)
+end
+
+local saved = Game:GetProperty(SAVE)
+local S = saved and Safe("load", War.Unpack, saved) or War.New()
+local function Save() Game:SetProperty(SAVE, War.Pack(S)) end
+
+local world = {
+	Turn = function() return Game.GetCurrentGameTurn() end,
+	Majors = function() local ids = PlayerManager.GetAliveMajorIDs(); table.sort(ids); return ids end,
+	Team = function(p) return Players[p]:GetTeam() end,
+	Human = function(p) return Players[p]:IsHuman() end,
+	Alive = function(p) return Players[p]:IsAlive() end,
+	Civ = function(p) return PlayerConfigurations[p]:GetCivilizationTypeName() end,
+	Distance = function(a, b, c, d) return Map.GetPlotDistance(a, b, c, d) end,
+	CityOwner = function(x, y) local c = CityManager.GetCityAt(x, y); return c and c:GetOwner() or nil end,
+	Capital = function(p) local c = Players[p]:GetCities():GetCapitalCity(); return c and (c:GetX() .. ":" .. c:GetY()) or nil end,
+	Cities = function(p)
+		local out = {}
+		for _, c in Players[p]:GetCities():Members() do table.insert(out, { x = c:GetX(), y = c:GetY() }) end
+		table.sort(out, function(a, b) if a.x ~= b.x then return a.x < b.x end return a.y < b.y end)
+		return out
+	end,
+}
+local major = {}
+local function IsMajor(p) if p == nil or p < 0 then return false end if major[p] == nil then major[p] = Players[p] ~= nil and Players[p]:IsMajor() end return major[p] end
+
+local function EachPair(teamA, teamB, f)
+	for _, a in ipairs(world.Majors()) do for _, b in ipairs(world.Majors()) do if world.Team(a) == teamA and world.Team(b) == teamB then f(a, b) end end end
+end
+-- Civ 6 has no known event that says who declared war. A new war is noticed when a country's turn ends, and counts as that country's.
+local function Watch(actor)
+	local ids = world.Majors()
+	for _, a in ipairs(ids) do for _, b in ipairs(ids) do
+		if a < b and world.Team(a) ~= world.Team(b) and Players[a]:GetDiplomacy():IsAtWarWith(b) and not War.Between(S, world, a, b) then
+			local attacker, defender = a, b
+			if actor and world.Team(actor) == world.Team(b) then attacker, defender = b, a end
+			local w = War.Begin(S, world, attacker, defender)
+			Log("WAR", w.id, world.Civ(attacker), world.Civ(defender), "goals so far " .. #w.goals)
+			EachPair(w.teams[1], w.teams[2], function(x, y) Safe("block peace", WarEngine.BlockPeace, x, y) end)
+		end
+	end end
+	local left = {}
+	for _, w in ipairs(S.wars) do
+		local on = false
+		EachPair(w.teams[1], w.teams[2], function(x, y) on = on or Players[x]:GetDiplomacy():IsAtWarWith(y) end)
+		if on then table.insert(left, w) else Log("ENDED", w.id, "without a conference") end
+	end
+	S.wars = left
+end
+local DO = {
+	PEACE = function(a) EachPair(a.a, a.b, function(x, y) Log("PEACE", world.Civ(x), world.Civ(y), Safe("peace", WarEngine.MakePeace, x, y)) end) end,
+	GIVE = function(a) Log("GIVE", a.x .. ":" .. a.y, world.Civ(a.to), Safe("give", WarEngine.GiveCity, a.x, a.y, a.to)) end,
+	GOLD = function(a) Safe("gold", WarEngine.PayGold, a.from, a.to, a.amount) end,
+	RESULT = function(a) Log("RESULT", a.war, a.key, a.result, world.Civ(a.by), "against " .. world.Civ(a.from)) end,
+	OVER = function(a) Log("OVER", a.war) end,
+}
+local function OnTurn()
+	Watch(nil)
+	for _, a in ipairs(War.Turn(S, world)) do DO[a.act](a) end
+	for _, w in ipairs(S.wars) do
+		local text = {}
+		for _, p in ipairs(War.Keys(w.points)) do table.insert(text, world.Civ(p) .. " " .. w.points[p] .. " points, fatigue " .. (S.fat[p] or 0)) end
+		Log("STATE", w.id, "since " .. w.start, table.concat(text, "; "), w.conference and "conference open" or "")
+	end
+	Save()
+end
+local function OnTurnEnded(p) if IsMajor(p) then Watch(p); Save() end end
+
+local function Dead(p, unit) local u = unit and unit >= 0 and Players[p]:GetUnits():FindID(unit); return u and (u:IsDead() or u:IsDelayedDeath()) end
+local function OnCombat(attacker, attackerUnit, defender, defenderUnit)
+	if not IsMajor(attacker) or not IsMajor(defender) then return end
+	local a, d = Dead(attacker, attackerUnit), Dead(defender, defenderUnit)
+	if a then War.Kill(S, world, defender, attacker) end
+	if d then War.Kill(S, world, attacker, defender) end
+	if a or d then Save() end
+end
+local function OnCity(new, old, _, x, y) if IsMajor(new) and IsMajor(old) then War.CityTaken(S, world, new, old, x, y); Save() end end
+
+-- The players' choices. They come from the screen through the game's own synced command, so every computer runs them in the same order.
+local COMMANDS = {
+	GOAL = function(p, k) return War.AddGoal(S, world, p, k.War, k.Kind, k.Target, k.X, k.Y) end,
+	NOGOAL = function(p, k) return War.RemoveGoal(S, world, p, k.War, k.Index) end,
+	ASK = function(p, k) return War.Ask(S, world, p, k.War, k.Free == 1) end,
+	ANSWER = function(p, k) return War.Answer(S, world, p, k.War, k.Yes == 1) end,
+	VOTE = function(p, k) return War.Vote(S, world, p, k.War, k.Key, k.More == 1) end,
+	KEEP = function(p, k) return War.Keep(S, world, p, k.War, k.Key, k.Keep == 1) end,
+}
+local function OnCommand(p, k)
+	local f = k and COMMANDS[k.Do]
+	Log("COMMAND", world.Civ(p), k and k.Do, f and f(p, k) or false)
+	Save()
+end
+
+GameEvents.OnGameTurnStarted.Add(function() Safe("turn", OnTurn) end)
+GameEvents.OnPlayerTurnEnded.Add(function(p) Safe("turn ended", OnTurnEnded, p) end)
+GameEvents.OnCombatOccurred.Add(function(...) Safe("combat", OnCombat, ...) end)
+GameEvents.CityConquered.Add(function(...) Safe("city", OnCity, ...) end)
+GameEvents.RWAR_Command.Add(function(p, k) Safe("command", OnCommand, p, k) end)

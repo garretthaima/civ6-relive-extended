@@ -1,12 +1,12 @@
 # War system: plan, draft 2 (2026-12-26)
-Draft 1 was approved in general; draft 2 adds rising vote costs and lower tension for returned cities. Not built yet. All numbers are first guesses to be tuned by playing. With them, a country that is losing badly is worn out after about 25 turns, an even war after about 80, and in an ordinary war Britain and France join after about 8 turns and America after about 37.
+Draft 1 was approved in general; draft 2 adds rising vote costs and lower tension for returned cities. The rules (step 1) are written and checked offline; there is no screen yet and nothing has run in Civ 6. All numbers are first guesses to be tuned by playing. With them, a country that is losing badly is worn out after about 25 turns, an even war after about 80, and in an ordinary war Britain and France join after about 8 turns and America after about 37.
 
 ## The idea in short
 You declare war with goals. Goals and fighting earn points. The war ends in one peace conference, where both sides buy votes with their points in secret, as in the World Congress. Unlike Hearts of Iron, the loser has a hand to play too.
 
 ## 1. War goals
 - Whoever declares war picks 1 to 5 goals. The country attacked may then pick up to 2 goals of its own, so a defender can win something too.
-- A goal is worth points when you complete it. The other side gets a quarter of that at once, just because you set it. Many goals you never finish therefore arm your enemy.
+- A goal is worth points when you complete it. The other side gets a quarter of that at once, just because you set it. Goals can be chosen and changed for 3 turns; then they are fixed and the enemy gets its share. Many goals you never finish therefore arm your enemy.
 
 | Goal | You get | Enemy gets at once |
 |---|---|---|
@@ -30,7 +30,8 @@ Each country at war has a fatigue bar from 0 to 100.
 | Destroying an enemy unit | -1 |
 | Capturing a city | -5 |
 
-- No conference in the first 10 turns. After that a player can ask for one at any time.
+- In peace, fatigue falls by 2 a turn.
+- No conference in the first 10 turns. After that a player can ask for one. After a refusal every country has to wait 10 turns before asking again, so nobody can collect points by asking over and over.
 - A computer country asks only from 50 fatigue, at most once every 10 turns. The request waits in our war screen: no pop-up, and only one open request for each country.
 - A computer country below 50 fatigue refuses unless it is offered peace with no demands.
 - Refusing costs something: the side that asked gets 3 points.
@@ -39,10 +40,10 @@ Each country at war has a fatigue bar from 0 to 100.
 
 ## 3. The peace conference
 1. It opens at the start of a turn and closes at the start of the next one. The cities held when it opens are what counts.
-2. Each side buys votes for its demands: a captured city, gold for 30 turns, or a resource for 30 turns.
+2. Each side buys votes for its demands: a captured city, or 10 gold a turn for 30 turns. (Resources come later.)
 3. Each side also buys votes against the other side's demands. Nobody sees the other side's votes before it closes. Points not spent are lost.
 4. On each demand the first vote costs 10 points, the second 20 more, the third 30 more, and so on. A demand passes if it has more votes for than against; a tie fails. A capital starts with one vote against.
-5. For every captured city that was not won, the holder chooses: **give it back**, and tension drops by 5, or **keep it**, and tension jumps.
+5. For every captured city that was not won, the holder chooses: **give it back**, and tension drops by 5, or **keep it**, and tension jumps. Until a player chooses, the city is kept.
 6. Peace holds for at least 10 turns.
 
 **Example.** Germany sets three goals against France: Lille, Nancy, and destroying 8 units.
@@ -83,6 +84,7 @@ If tension falls, countries that already joined stay in their war until it ends;
 This replaces the map's fixed turns (5, 10, 15, 25). The map's own script stands down when this add-on is on. Human players always decide for themselves.
 
 ## 6. Computer players
+- They start with real claims on this map: France the city nearest Alsace-Lorraine, Italy Trieste, Germany the Polish corridor, Poland Silesia, Russia Constantinople. Otherwise they want the nearest enemy city.
 - They send armies toward their goal cities, if the test shows that this works.
 - At a conference they protect or demand the most valuable city first. They never look at a player's secret votes.
 - Everything is worked out the same way on both computers, with no hidden dice, so that a multiplayer game stays in step.
@@ -96,7 +98,7 @@ Later, if wanted: switching sides, puppet states, more kinds of demands.
 
 ## What could still change the plan
 None of this has been tried in Civ 6 with Relive. The test add-on (`tools/war-test`) must first show that
-- a script can hand over a city, in peace and in war (without this there is no conference),
+- a script can hand over a city, in peace and in war (without this, cities cannot be given back),
 - the game's own peace can be blocked and then made by script,
 - a choice on our screen reaches the game script,
 - an army goes where it is sent (without this, step 3 is dropped).
