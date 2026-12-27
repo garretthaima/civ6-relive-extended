@@ -101,9 +101,36 @@ local function Cities(when)
 	end
 end
 
+-- What really stands in each city (districts with their neighbour bonus, buildings), gold, and which countries the game lets build each wonder.
+local function Works(when)
+	for _, id in ipairs(PlayerManager.GetAliveMajorIDs()) do
+		local p, name = Players[id], PlayerConfigurations[id]:GetCivilizationTypeName():gsub("CIVILIZATION_", "")
+		print("RATL_GOLD|" .. when .. "|" .. name .. "|" .. tostring(p:GetTreasury():GetGoldBalance()) .. "|per turn " .. tostring(p:GetTreasury():GetGoldYield() - p:GetTreasury():GetTotalMaintenance()) .. "|science " .. tostring(p:GetTechs():GetScienceYield()))
+		for _, c in p:GetCities():Members() do
+			local ds, bs = {}, {}
+			for _, d in c:GetDistricts():Members() do
+				local r, a = GameInfo.Districts[d:GetType()], {}
+				for y in GameInfo.Yields() do local v = d:GetAdjacencyYield(y.Index); if v and v > 0 then table.insert(a, "+" .. v .. " " .. y.YieldType:gsub("YIELD_", "")) end end
+				table.insert(ds, r.DistrictType:gsub("DISTRICT_", "") .. "@" .. d:GetX() .. ":" .. d:GetY() .. (d:IsComplete() and "" or " UNFINISHED") .. " " .. table.concat(a, " "))
+			end
+			for b in GameInfo.Buildings() do if c:GetBuildings():HasBuilding(b.Index) then table.insert(bs, (b.BuildingType:gsub("BUILDING_", ""))) end end
+			print("RATL_WORKS|" .. when .. "|" .. name .. "|" .. Locale.Lookup(c:GetName()) .. "|" .. table.concat(ds, ", ") .. "|" .. table.concat(bs, " "))
+		end
+	end
+	for b in GameInfo.Buildings() do if b.IsWonder then
+		local can = {}
+		for _, id in ipairs(PlayerManager.GetAliveMajorIDs()) do
+			for _, c in Players[id]:GetCities():Members() do if c:GetBuildQueue():CanProduce(b.Hash, true) then table.insert(can, (PlayerConfigurations[id]:GetCivilizationTypeName():gsub("CIVILIZATION_", ""))) break end end
+		end
+		print("RATL_WONDER|" .. when .. "|" .. b.BuildingType:gsub("BUILDING_", "") .. "|" .. table.concat(can, " "))
+	end end
+end
+local function TryWorks(when) local ok, err = pcall(Works, when); if not ok then print("RATL_ERROR|works|" .. tostring(err)) end end
+
 local function Start()
 	if Game.GetLocalPlayer() < 0 or MapConfiguration.GetValue("MapName") ~= "ReliveAtlantic" then return end
 	local ok, err = pcall(function() Cities("start"); Probe(); Room(); Snapshot() end); if not ok then print("RATL_ERROR|probe|" .. tostring(err)) end
+	TryWorks("start")
 	print("RATL_AUTOPLAY|start, turn " .. Game.GetCurrentGameTurn() .. ", for " .. TURNS)
 	AutoplayManager.SetTurns(TURNS)
 	AutoplayManager.SetReturnAsPlayer(Game.GetLocalPlayer())
@@ -111,4 +138,4 @@ local function Start()
 	AutoplayManager.SetActive(true)
 end
 Events.LoadScreenClose.Add(Start)
-LuaEvents.AutoPlayEnd.Add(function() local ok, err = pcall(function() Cities("end"); Probe(); Room(); Snapshot() end); if not ok then print("RATL_ERROR|probe|" .. tostring(err)) end end)
+LuaEvents.AutoPlayEnd.Add(function() TryWorks("end") local ok, err = pcall(function() Cities("end"); Probe(); Room(); Snapshot() end); if not ok then print("RATL_ERROR|probe|" .. tostring(err)) end end)

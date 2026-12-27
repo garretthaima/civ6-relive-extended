@@ -36,7 +36,7 @@ local KITS = {
 	["London"] = { { "DISTRICT_COMMERCIAL_HUB", "trade", MARKET }, { "DISTRICT_CAMPUS", "campus", LIBRARY }, { "BUILDING_BIG_BEN", "river" }, { "BUILDING_RWW_UNDER", "centre" } },
 	["Liverpool"] = { { "DISTRICT_INDUSTRIAL_ZONE", "industry", WORKS, toward = { 74, 61 } }, { "DISTRICT_ROYAL_NAVY_DOCKYARD", "port", LIGHTHOUSE }, { "DISTRICT_CAMPUS", "campus", LIBRARY } },      -- Manchester
 	["Alexandria"] = { { "DISTRICT_ROYAL_NAVY_DOCKYARD", "port", LIGHTHOUSE } },
-	["Paris"] = { { "DISTRICT_COMMERCIAL_HUB", "trade", MARKET }, { "DISTRICT_CAMPUS", "campus", LIBRARY }, { "DISTRICT_THEATER", "town", MUSEUM }, { "BUILDING_EIFFEL_TOWER", "flat" } },
+	["Paris"] = { { "BUILDING_EIFFEL_TOWER", "flat" }, { "DISTRICT_COMMERCIAL_HUB", "trade", MARKET }, { "DISTRICT_CAMPUS", "campus", LIBRARY }, { "DISTRICT_THEATER", "town", MUSEUM } },
 	["Marseille"] = { { "DISTRICT_INDUSTRIAL_ZONE", "industry", WORKS }, { "DISTRICT_HARBOR", "port", LIGHTHOUSE } },
 	["Algiers"] = { { "DISTRICT_CAMPUS", "campus", LIBRARY } },
 	["St. Petersburg"] = { { "DISTRICT_INDUSTRIAL_ZONE", "industry", WORKS }, { "DISTRICT_CAMPUS", "campus", LIBRARY }, { "DISTRICT_THEATER", "town", { "BUILDING_RWW_ART_INSTITUTE" } }, { "BUILDING_HERMITAGE", "river" }, { "BUILDING_RWW_REGIMENT_CHURCH", "centre" } },

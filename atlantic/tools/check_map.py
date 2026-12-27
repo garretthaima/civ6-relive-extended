@@ -60,7 +60,7 @@ GenerateImportedMap=function(m,c,nw,w,h) local i=GetMapInitData(); assert(i.Widt
  for x=0,w-1 do for y=0,h-1 do plots[y*w+x]=setmetatable({{x=x,y=y,t=m[x][y][1],f=m[x][y][2]}},P) end end
  for x=0,w-1 do for y=0,h-1 do local t=m[x][y]; local r=t[4]
   out[#out+1]=table.concat({{x,y,t[1],t[2],tostring(t[3]),r[1][1],r[1][2],r[2][1],r[2][2],r[3][1],r[3][2],#t[6]}},",") end end end
-dofile({q(mod+"/Maps/ReliveAtlantic.lua")}); GenerateMap(); assert(north==42)
+dofile({q(mod+"/Maps/ReliveAtlantic.lua")}); local kept={{["5,1"]=7,["9,2"]=8}} ExposedMembers={{YnAMP={{RiverMap=kept}}}} GenerateMap(); assert(north==42) assert(next(kept)==nil and ExposedMembers.YnAMP.RiverMap==kept, "rivers of the last game not forgotten")
 local res={{}} for i=0,W*H-1 do local p=plots[i]; if p.r then res[#res+1]=p.x..","..p.y..","..p.r..","..(ResourceBuilder.CanHaveResource(p,p.r) and 1 or 0) end end
 return table.concat(out,"\\n").."#"..table.concat(res,"\\n").."#"..(warn or "")'''
 if L.luaL_loadstring(s, code.encode()) or L.lua_pcall(s, 0, 1, 0): sys.exit('map script: '+L.lua_tolstring(s, -1, None).decode())

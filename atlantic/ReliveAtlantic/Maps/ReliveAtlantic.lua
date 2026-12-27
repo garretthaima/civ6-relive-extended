@@ -104,6 +104,9 @@ end
 
 function GenerateMap()
 	print("Relive Atlantic: generating " .. WIDTH .. "x" .. HEIGHT)
+	-- YnAMP remembers the rivers it numbered. After "Restart" it would think they are all done and leave the map without rivers.
+	local rivers = ExposedMembers and ExposedMembers.YnAMP and ExposedMembers.YnAMP.RiverMap or {}
+	for node in pairs(rivers) do rivers[node] = nil end
 	GenerateImportedMap(GetMap(), GetCiv6DataToConvert(), GetNaturalWonders(), WIDTH, HEIGHT)
 	-- The Nile delta flows north.
 	for x = SHIFT + 71, SHIFT + 76 do
