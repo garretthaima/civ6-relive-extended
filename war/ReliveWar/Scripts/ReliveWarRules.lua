@@ -6,7 +6,7 @@ local R = {
 	GOALS_ATTACKER = 5, GOALS_DEFENDER = 2, GOAL_TURNS = 3,      -- how many goals, and how long there is to choose them
 	CITY = 25, CAPITAL = 40, UNITS = 16, UNITS_NEEDED = 8,      -- what a goal is worth
 	KILL = 1, RETAKE = 10, REFUSED = 3,      -- other points
-	FIRST_CONFERENCE = 10, ASK_AGAIN = 10, TIRED = 50, BROKEN = 100,
+	FIRST_CONFERENCE = 10, ASK_AGAIN = 10, TIRED = 50, BROKEN = 100, LAST_TURNS = 5,      -- LAST_TURNS: how long a war goes on once one side is worn out
 	FAT_TURN = 1, FAT_REST = -2, FAT_LOSS = 2, FAT_KILL = -1, FAT_CITY_LOST = 10, FAT_CAPITAL_LOST = 30, FAT_CITY_TAKEN = -5,
 	VOTE = 10,      -- the first vote on a demand; each further one costs this much more
 	GOLD = 10, GOLD_TURNS = 30,
@@ -138,7 +138,7 @@ end
 
 -- ===== Beginning, fighting
 function War.Begin(s, world, attacker, defender)
-	local w = { id = s.nextId, start = world.Turn(), teams = { world.Team(attacker), world.Team(defender) }, goals = {}, points = {}, lost = {}, taken = {}, asks = {}, set = false }
+	local w = { id = s.nextId, start = world.Turn(), teams = { world.Team(attacker), world.Team(defender) }, goals = {}, points = {}, lost = {}, taken = {}, asks = {}, broken = {}, set = false }
 	s.nextId = s.nextId + 1
 	table.insert(s.wars, w)
 	ComputerGoals(s, world, w)
@@ -190,8 +190,7 @@ function War.Keep(s, world, p, id, key, keep)      -- what to do with a city if 
 	return true
 end
 function War.Passes(d)
-	local against = War.Votes(d, 3 - d.side) + (d.capital and 1 or 0)
-	return War.Votes(d, d.side) > against
+	return War.Votes(d, d.side) > War.Votes(d, 3 - d.side) + d.against
 end
 local function ComputerVotes(s, world, w, p)      -- uses only its own points and what is at stake, never the votes already cast by the other side
 	local side, list = War.Side(w, world, p), {}
@@ -199,7 +198,7 @@ local function ComputerVotes(s, world, w, p)      -- uses only its own points an
 	table.sort(list, function(a, b) if a.worth ~= b.worth then return a.worth > b.worth end return a.i < b.i end)
 	local mood = (world.Turn() * 7 + w.id * 13 + p * 5) % 3      -- spread out, solid, or all on the best: not the same in every war
 	for pass = 1, 2 do for n, e in ipairs(list) do
-		local aim = (mood == 0 and 1 or mood == 1 and 2 or (n == 1 and 3 or 1)) + (e.d.capital and e.d.side == side and 1 or 0) + pass - 1
+		local aim = (mood == 0 and 1 or mood == 1 and 2 or (n == 1 and 3 or 1)) + (e.d.side == side and e.d.against or 0) + pass - 1
 		while War.Votes(e.d, side) < aim and War.Vote(s, world, p, w.id, e.d.key, true) do end
 	end end
 end
@@ -213,13 +212,14 @@ local function Open(s, world, w, noDemands)      -- noDemands: the side that ask
 		if side and world.Alive(t.from) and War.Side(w, world, t.from) == 3 - side then
 			local goal = false
 			for _, g in ipairs(w.goals) do if g.kind == "CITY" and g.x == t.x and g.y == t.y and g.side == side then goal = true end end
+			-- A capital, and a city that was not a war goal, each start with a vote against them.
 			-- Until a player chooses otherwise a city is kept; computer countries keep their goals and give the rest back.
-			table.insert(c.demands, { key = k, kind = "CITY", side = side, x = t.x, y = t.y, from = t.from, by = o, capital = t.capital, keep = world.Human(o) or goal, given = side == noDemands, votes = { {}, {} } })
+			table.insert(c.demands, { key = k, kind = "CITY", side = side, x = t.x, y = t.y, from = t.from, by = o, capital = t.capital, against = (t.capital and 1 or 0) + (goal and 0 or 1), keep = world.Human(o) or goal, given = side == noDemands, votes = { {}, {} } })
 		end
 	end
 	for side = 1, 2 do
 		local to, from = Members(world, w.teams[side])[1], Members(world, w.teams[3 - side])[1]
-		if to and from and side ~= noDemands then table.insert(c.demands, { key = "GOLD" .. side, kind = "GOLD", side = side, from = from, by = to, votes = { {}, {} } }) end
+		if to and from and side ~= noDemands then table.insert(c.demands, { key = "GOLD" .. side, kind = "GOLD", side = side, from = from, by = to, against = 0, votes = { {}, {} } }) end
 	end
 	w.conference, w.asks = c, {}
 	for side = 1, 2 do for _, p in ipairs(Members(world, w.teams[side])) do if not world.Human(p) then ComputerVotes(s, world, w, p) end end end
@@ -288,6 +288,11 @@ function War.Turn(s, world)
 		end
 	end
 	s.wars = left
+	for _, w in ipairs(s.wars) do      -- a worn out side ends the war whether the winner wants it or not; recovering does not stop the clock
+		for side = 1, 2 do if not w.broken[side] and Worst(s, world, w.teams[side]) >= R.BROKEN then w.broken[side] = world.Turn() end end
+		local since = math.min(w.broken[1] or 9999, w.broken[2] or 9999)
+		if not w.conference and world.Turn() - since >= R.LAST_TURNS and world.Turn() - w.start >= R.FIRST_CONFERENCE then Open(s, world, w) end
+	end
 	for _, w in ipairs(s.wars) do
 		for side = 1, 2 do
 			local ask = w.asks[3 - side]

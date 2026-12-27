@@ -1,5 +1,5 @@
-# War system: plan, draft 2 (2026-12-26)
-Draft 1 was approved in general; draft 2 adds rising vote costs and lower tension for returned cities. The rules (step 1) are written and checked offline; there is no screen yet and nothing has run in Civ 6. All numbers are first guesses to be tuned by playing. With them, a country that is losing badly is worn out after about 25 turns, an even war after about 80, and in an ordinary war Britain and France join after about 8 turns and America after about 37.
+# War system: plan, draft 3 (2026-12-26)
+Draft 1 was approved in general; draft 2 added rising vote costs and lower tension for returned cities; draft 3 stops the winner from dragging a war on, makes cities that were no war goal harder to win, and says exactly how tension counts. The rules (step 1) are written and checked offline; there is no screen yet and nothing has run in Civ 6. All numbers are first guesses to be tuned by playing. With them, a country that is losing badly is worn out after about 25 turns, an even war after about 80, and in an ordinary war Britain and France join after about 8 turns and America after about 37, or after 20 to 30 if their joining brings much more fighting.
 
 ## The idea in short
 You declare war with goals. Goals and fighting earn points. The war ends in one peace conference, where both sides buy votes with their points in secret, as in the World Congress. Unlike Hearts of Iron, the loser has a hand to play too.
@@ -36,13 +36,14 @@ Each country at war has a fatigue bar from 0 to 100.
 - A computer country below 50 fatigue refuses unless it is offered peace with no demands.
 - Refusing costs something: the side that asked gets 3 points.
 - At 100 fatigue a country can no longer refuse.
+- Once a country has reached 100, the other side has 5 turns left to finish what it is doing. Then the conference opens by itself, whether the winner wants it or not. Recovering a little does not stop that clock.
 - The game's own peace offers are switched off, so this is the only way out. A conference always ends that war.
 
 ## 3. The peace conference
 1. It opens at the start of a turn and closes at the start of the next one. The cities held when it opens are what counts.
 2. Each side buys votes for its demands: a captured city, or 10 gold a turn for 30 turns. (Resources come later.)
 3. Each side also buys votes against the other side's demands. Nobody sees the other side's votes before it closes. Points not spent are lost.
-4. On each demand the first vote costs 10 points, the second 20 more, the third 30 more, and so on. A demand passes if it has more votes for than against; a tie fails. A capital starts with one vote against.
+4. On each demand the first vote costs 10 points, the second 20 more, the third 30 more, and so on. A demand passes if it has more votes for than against; a tie fails. A capital starts with one vote against, and so does a captured city that was not one of your war goals (a capital that was no goal has two).
 5. For every captured city that was not won, the holder chooses: **give it back**, and tension drops by 5, or **keep it**, and tension jumps. Until a player chooses, the city is kept.
 6. Peace holds for at least 10 turns.
 
@@ -60,12 +61,12 @@ Each country at war has a fatigue bar from 0 to 100.
 - Teams have not been tested yet.
 
 ## 5. World tension: who joins
-One number for the whole world, 0 to 100.
+One number for the whole world, 0 to 100. The +1 a turn counts once for the whole world, however many wars there are.
 
 | Event | Change |
 |---|---|
 | Declaring war on a major country | +5 |
-| Each turn of war between major countries | +1 |
+| Each turn with any war between major countries | +1 in all, not for each war |
 | A unit destroyed | +0.5 |
 | A city captured | +5 |
 | Keeping a city not won at the conference | +8 |

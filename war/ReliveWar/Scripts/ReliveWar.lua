@@ -69,7 +69,7 @@ local function OnTurn()
 	for _, w in ipairs(S.wars) do
 		local text = {}
 		for _, p in ipairs(War.Keys(w.points)) do table.insert(text, world.Civ(p) .. " " .. w.points[p] .. " points, fatigue " .. (S.fat[p] or 0)) end
-		Log("STATE", w.id, "since " .. w.start, table.concat(text, "; "), w.conference and "conference open" or "")
+		Log("STATE", w.id, "since " .. w.start, table.concat(text, "; "), w.conference and "conference open" or (w.broken[1] or w.broken[2]) and "one side is worn out" or "")
 	end
 	Save()
 end

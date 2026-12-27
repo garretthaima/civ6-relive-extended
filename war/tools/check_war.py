@@ -50,12 +50,15 @@ rule_tests = {
  'no conference in the first 10 turns': 'War.Begin(S,world,0,2) S.fat[2]=60 turn(9) eq(War.Ask(S,world,0,1),false) turn(1) eq(War.Ask(S,world,0,1),true)',
  'a fresh computer country refuses, and asking cannot be repeated for points': 'w=War.Begin(S,world,0,2) turn(10) p=w.points[0] or 0 eq(War.Ask(S,world,0,1),true) eq(w.conference,nil) eq(w.points[0]-p,3) for i=1,9 do turn() eq(War.Ask(S,world,0,1),false) end turn() eq(War.Ask(S,world,1,1),true)',
  'peace without demands is always accepted, and the captured cities can go back': 'w=War.Begin(S,world,0,2) take(0,84,46) turn(10) eq(War.Ask(S,world,0,1,true),true) assert(w.conference) eq(War.FindDemand(w,"GOLD1"),nil) turn() eq(at(84,46).p,2)',
- 'a computer country waits quietly: one request, 10 turns after a no': 'w=War.Begin(S,world,2,0) S.fat[2]=45 turn(12) a=w.asks[1] assert(a and not a.answer) t=a.turn turn(20) eq(w.asks[1].turn,t) War.Answer(S,world,0,1,false) eq(w.points[2]>=3,true) n=0 for i=1,40 do turn() if w.asks[1].turn~=t and not w.conference then n=n+1 t=w.asks[1].turn War.Answer(S,world,1,1,false) end end assert(n<=4,n)',
+ 'a computer country waits quietly: one request, 10 turns after a no': 'w=War.Begin(S,world,2,0) S.fat[2]=45 turn(12) a=w.asks[1] assert(a and not a.answer) t=a.turn turn(20) eq(w.asks[1].turn,t) War.Answer(S,world,0,1,false) eq(w.points[2]>=3,true) n=0 for i=1,40 do S.fat[2]=60 S.fat[0]=0 S.fat[1]=0 turn() if w.asks[1].turn~=t and not w.conference then n=n+1 t=w.asks[1].turn War.Answer(S,world,1,1,false) end end assert(n>=3 and n<=4,n)',
  'either team player can accept for both': 'w=War.Begin(S,world,2,0) S.fat[2]=60 turn(11) eq(War.Answer(S,world,1,1,true),true) assert(w.conference)',
  'a worn out country cannot refuse': 'w=War.Begin(S,world,0,2) turn(10) HUM[2]=true S.fat[2]=100 eq(War.Ask(S,world,0,1),true) assert(w.conference)',
  'a worn out player cannot refuse either': 'w=War.Begin(S,world,2,0) S.fat[2]=60 turn(11) S.fat[1]=100 War.Answer(S,world,0,1,false) assert(w.conference)',
  'votes cost 10, 20, 30, also within a team': 'w=War.Begin(S,world,0,2) take(0,84,46) turn(10) S.fat[2]=60 w.points={[0]=100,[1]=100,[2]=0} War.Ask(S,world,0,1) w.points={[0]=100,[1]=100} eq(votes(0,1,"84:46",1),1) eq(w.points[0],90) War.Vote(S,world,1,1,"84:46",true) eq(w.points[1],80) War.Vote(S,world,0,1,"84:46",true) eq(w.points[0],60) eq(War.Vote(S,world,1,1,"84:46",false),false) eq(War.Vote(S,world,0,1,"84:46",false),true) eq(w.points[0],90)',
- 'a capital has one vote against it': 'd={side=1,capital=true,votes={{0},{}}} eq(War.Passes(d),false) d.votes[1]={0,0} eq(War.Passes(d),true) eq(War.Passes({side=1,votes={{0},{2}}}),false)',
+ 'a capital has one vote against it': 'd={side=1,against=1,votes={{0},{}}} eq(War.Passes(d),false) d.votes[1]={0,0} eq(War.Passes(d),true) eq(War.Passes({side=1,against=0,votes={{0},{2}}}),false)',
+ 'a city that was no war goal starts with a vote against it, a capital with one more': 'w=War.Begin(S,world,0,2) w.goals={} War.AddGoal(S,world,0,1,"CITY",2,84,46) take(0,84,46) take(0,82,50) take(0,79,48) turn(10) War.Ask(S,world,0,1) eq(War.FindDemand(w,"84:46").against,0) eq(War.FindDemand(w,"82:50").against,1) eq(War.FindDemand(w,"79:48").against,2)',
+ 'the winner cannot drag a war on: 5 turns after the enemy is worn out the conference opens': 'w=War.Begin(S,world,0,2) turn(20) S.fat[2]=99 turn() eq(w.broken[2],T) n=0 while not w.conference do turn() n=n+1 for _,k in ipairs({1,2}) do if w.asks[k] and not w.asks[k].answer then War.Answer(S,world,0,1,false) end end end eq(n,5)',
+ 'winning fights does not stop that clock, and it never beats the first 10 turns': 'w=War.Begin(S,world,0,2) S.fat[2]=100 turn() kill(2,0,30) turn(8) eq(w.conference,nil) turn() assert(w.conference)',
  'keeping a city that was not won': 'w=War.Begin(S,world,0,2) take(0,84,46) turn(10) S.fat[2]=60 War.Ask(S,world,0,1) turn() eq(find("RESULT","84:46").result,"KEPT") eq(at(84,46).p,0)',
  'a retaken city is worth 10 and no longer on the table': 'w=War.Begin(S,world,0,2) take(0,84,46) n=w.points[2] or 0 take(2,84,46) eq(w.points[2],n+10) eq(next(w.taken),nil)',
  'gold is paid for 30 turns, and stops with a new war': 'w=War.Begin(S,world,0,2) turn(10) S.fat[2]=60 w.points[0]=200 War.Ask(S,world,0,1) w.points[0]=200 votes(0,1,"GOLD1",5) turn(20) n=0 for _,a in ipairs(ACTS) do if a.act=="GOLD" then n=n+1 end end eq(n,20) turn(20) n=0 for _,a in ipairs(ACTS) do if a.act=="GOLD" then n=n+1 end end eq(n,30)',
@@ -67,7 +70,7 @@ rule_tests = {
 FUZZ = r'''
 local r=SEED; local function rnd(n) r=(r*1103515245%2147483648+12345)%2147483648 return math.floor(r/65536)%n end
 LONG=0; local function check()
- for _,w in ipairs(S.wars) do for p,n in pairs(w.points) do assert(n>=0 and n==math.floor(n),"points "..n) end LONG=math.max(LONG,T-w.start) end
+ for _,w in ipairs(S.wars) do for p,n in pairs(w.points) do assert(n>=0 and n==math.floor(n),"points "..n) end local b=math.min(w.broken[1] or 9999,w.broken[2] or 9999) assert(w.conference or T-b<5 or T-w.start<10,"dragged on") LONG=math.max(LONG,T-w.start) end
  for p,f in pairs(S.fat) do assert(f>=0 and f<=100) end
  local t=War.Pack(S) S=War.Unpack(t) assert(War.Pack(S)==t) TRACE[#TRACE+1]=t end
 TRACE={}; ENDED=0; HUM={}; for p=0,4 do HUM[p]=rnd(3)==0 end
