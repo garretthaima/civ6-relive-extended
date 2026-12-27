@@ -1,0 +1,1 @@
+-- Crises and revenge: claims on cities, demands without a war, protection, and what losers do later. See war/PARTS.md.

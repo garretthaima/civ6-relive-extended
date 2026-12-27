@@ -6,7 +6,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'ReliveWar
 read = lambda *p: open(os.path.join(ROOT, *p), encoding='utf-8').read()
 import re
 from concurrent.futures import ThreadPoolExecutor
-rules, engine, main = (read('Scripts', f) for f in ('ReliveWarRules.lua', 'ReliveWarEngine.lua', 'ReliveWar.lua')); rules = 'do ' + rules + '\nend'      # each file keeps its private names, as in the game
+rules, engine, main = (read('Scripts', f) for f in ('ReliveWarRules.lua', 'ReliveWarEngine.lua', 'ReliveWar.lua')); rules = '\n'.join('do ' + t + '\nend' for t in [rules] + [read('Scripts', 'ReliveWar%s.lua' % f) for f in ('World', 'Crisis', 'Home')])      # each file keeps its private names, as in the game
 view, panel = (read('UI', f) for f in ('ReliveWarView.lua', 'ReliveWarPanel.lua'))
 
 # ===== A small world for the rules alone: 0 Germany and 1 Italy (one team), 2 France, 3 Britain, 4 Poland
@@ -142,7 +142,7 @@ local function ev() return setmetatable({},{__index=function(t,k) local e={f={}}
 GameEvents=ev() function fire(n,...) for _,f in ipairs(GameEvents[n].f) do f(...) end end
 include=function() end
 Game={GetProperty=function(_,k) return PROP[k] end,SetProperty=function(_,k,v) assert(type(v)=="string" or type(v)=="number") PROP[k]=v end,GetCurrentGameTurn=function() return T end}
-WarTypes={FORMAL_WAR=1} MapConfiguration={GetValue=function(k) assert(k=="ReliveAtlanticEntry") return OPTION end} ATWAR={} NEVER={} GOLD={} local function k(a,b) return math.min(a,b)*10+math.max(a,b) end
+SWITCH={} GameConfiguration={GetValue=function(k) return SWITCH[k] end} WarTypes={FORMAL_WAR=1} MapConfiguration={GetValue=function(k) assert(k=="ReliveAtlanticEntry") return OPTION end} ATWAR={} NEVER={} GOLD={} local function k(a,b) return math.min(a,b)*10+math.max(a,b) end
 local function iter(l) local i=0 return function() i=i+1 if l[i] then return i,l[i] end end end
 CityTransferTypes={BY_GIFT=1}
 CityManager={GetCityAt=function(x,y) local c=at(x,y) return c and {GetOwner=function() return c.p end,GetX=function() return x end,GetY=function() return y end,ChangeLoyalty=function(_,n) c.loyal=math.min(100,(c.loyal or 0)+n) end,c=c} or nil end,TransferCity=function(o,to,how) assert(how==1) if NOGIFT then error("no such call") end o.c.p=to end}
@@ -293,7 +293,7 @@ for name, code in screen_tests.items(): r, out = run(rules, WORLD, GAME, load, P
 if len(sys.argv) > 2:      # what the screen says, for a preview picture
     for n, code in (('goals', screen_tests['voting, taking back and giving back by clicking'] + ' return GOALS'), ('votes', screen_tests['voting, taking back and giving back by clicking'] + ' return VOTES')): open(os.path.join(sys.argv[2], n + '.txt'), 'w', encoding='utf-8').write(run(rules, WORLD, GAME, load, PARTS, SCREEN, screen, code)[1])
 show('every control the screen uses exists', not set(re.findall(r'Controls\.(\w+)', panel)) <= {e.get('ID') for e in tree.iter()})
-mod = ET.fromstring(read('ReliveWar.modinfo')); listed = {f.text for f in mod.find('Files')}; used = {f.text for a in mod.find('InGameActions') for f in a.findall('File')}
+mod = ET.fromstring(read('ReliveWar.modinfo')); listed = {f.text for f in mod.find('Files')}; used = {f.text for part in ('FrontEndActions', 'InGameActions') for a in mod.find(part) for f in a.findall('File')}
 disk = {os.path.relpath(os.path.join(d, f), ROOT).replace(os.sep, '/') for d, _, fs in os.walk(ROOT) for f in fs} - {'ReliveWar.modinfo'}
 used |= {f[:-4] + '.lua' for f in used if f.endswith('.xml')}      # a window brings its own script
 show('the modinfo lists exactly the files that exist', listed != disk or used != listed)

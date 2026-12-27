@@ -1,5 +1,8 @@
 -- Connects the rules to the game: watches wars, fights and cities, takes the players' choices, and carries out what a conference decides.
 include "ReliveWarRules"
+include "ReliveWarWorld"
+include "ReliveWarCrisis"
+include "ReliveWarHome"
 include "ReliveWarEngine"
 local SAVE = "RWAR_STATE"
 local function Log(...) local t = { ... } for i = 1, select("#", ...) do t[i] = tostring(t[i]) end print("RWAR|" .. Game.GetCurrentGameTurn() .. "|" .. table.concat(t, "|")) end
@@ -9,8 +12,15 @@ local function Safe(what, f, ...)
 	Log("ERROR", what, v)
 end
 
+local function Switches(s)      -- only in a new game: a save from before these parts existed keeps them off
+	for _, part in ipairs({ "crisis", "home", "ambition", "revenge" }) do
+		local v = GameConfiguration.GetValue("RWAR_" .. part:upper())
+		if v == 1 or v == true then s.on = s.on or {}; s.on[part] = true end
+	end
+	return s
+end
 local saved = Game:GetProperty(SAVE)
-local S = saved and Safe("load", War.Unpack, saved) or War.New()
+local S = saved and Safe("load", War.Unpack, saved) or Switches(War.New())
 local function Save() Game:SetProperty(SAVE, War.Pack(S)); Game:SetProperty("RWAR_ACTIVE", 1) end      -- RWAR_ACTIVE tells the map's script that joining is handled here
 
 local world = {
@@ -30,6 +40,7 @@ local world = {
 		return out
 	end,
 }
+War.AddFacts(world)
 local major = {}
 local function IsMajor(p) if p == nil or p < 0 then return false end if major[p] == nil then major[p] = Players[p] ~= nil and Players[p]:IsMajor() end return major[p] end
 
@@ -107,7 +118,22 @@ local DO = {
 		return true
 	end,
 	OVER = function(a) Log("OVER", a.war) end,
+	-- From the parts that can be switched on
+	ATTACK = function(a)      -- a country starts a war of its own: after a refused demand
+		if War.Between(S, world, a.by, a.against) then return end
+		local against = Declare({ by = a.by, team = world.Team(a.against) })
+		if not against then Log("ATTACK", world.Civ(a.by), "refused by the game")
+		elseif not War.Between(S, world, a.by, against) then Start(a.by, against, false, War.FriendAgainst(S, world, a.by, against)) end
+	end,
+	CEDE = function(a)
+		local ok = Safe("cede", WarEngine.GiveCity, a.x, a.y, a.to)
+		Log("CEDE", a.x .. ":" .. a.y, world.Civ(a.from), world.Civ(a.to), ok)
+		if ok then War.Ceded(S, world, a.to, a.from, a.x, a.y) end
+	end,
+	CHARGE = function(a) Safe("charge", WarEngine.GiveGold, a.from, -a.amount) end,
+	PAY = function(a) Log("PAY", world.Civ(a.to), a.amount); Safe("pay", WarEngine.GiveGold, a.to, a.amount) end,
 }
+local function Bonus() if War.On(S, "home") then for _, p in ipairs(world.Majors()) do Safe("bonus", WarEngine.SetBonus, p, War.Strong(S, p)) end end end
 local function OnTurn()
 	local on = MapConfiguration.GetValue("ReliveAtlanticEntry")      -- the map's own checkbox for countries joining a war
 	S.joining = on ~= false and on ~= 0
@@ -119,6 +145,7 @@ local function OnTurn()
 	for _, a in ipairs(acts) do Safe(a.act, DO[a.act], a) end
 	War.Returned(S, world)      -- a city that a conference has just given back lowers tension at once
 	Loyal()
+	Bonus()
 	Log("TENSION", War.Tension(S), #S.wars .. " wars")
 	for _, w in ipairs(S.wars) do
 		local text = {}
@@ -151,9 +178,23 @@ local COMMANDS = {
 	HELP = function(p, k) local a = War.Help(S, world, p, k.War); return a ~= nil and DO.HELP(a) end,
 	KEEP = function(p, k) return War.Keep(S, world, p, k.War, k.Key, k.Keep == 1) end,
 }
+local function PartCommand(p, k)
+	local c = k and War.Commands[k.Do]
+	if not c or not War.On(S, c.part) then return false end
+	local before = War.Pack(S)
+	local done, ok, acts = pcall(c.f, S, world, p, k)
+	if not done or not ok then      -- all or nothing
+		if not done then Log("ERROR", k.Do, ok) end
+		S = War.Unpack(before)
+		return false
+	end
+	for _, a in ipairs(acts or {}) do Safe(a.act, DO[a.act], a) end
+	Loyal(); Bonus()
+	return true
+end
 local function OnCommand(p, k)
-	local f = k and COMMANDS[k.Do]
-	Log("COMMAND", world.Civ(p), k and k.Do, f and f(p, k) or false)
+	local f = k and COMMANDS[k.Do] or PartCommand
+	Log("COMMAND", world.Civ(p), k and k.Do, f(p, k) or false)
 	Save()
 end
 

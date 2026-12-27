@@ -20,6 +20,17 @@ end
 function WarEngine.MakeLoyal(x, y)      -- the game stops at the most a city can have
 	CityManager.GetCityAt(x, y):ChangeLoyalty(100)
 end
+-- For the parts that can be switched on. The strength bonus is an ability from ReliveWar.sql that every fighting unit can have; it is off until it is counted up here.
+function WarEngine.SetBonus(p, on)      -- also for units built or given since the last time
+	local want = on and 1 or 0
+	for _, u in Players[p]:GetUnits():Members() do
+		local ability = GameInfo.Units[u:GetType()].Combat > 0 and u:GetAbility()
+		if ability then
+			local has = ability:GetAbilityCount("ABILITY_RWAR_PUSH")
+			if has ~= want then ability:ChangeAbilityCount("ABILITY_RWAR_PUSH", want - has) end
+		end
+	end
+end
 function WarEngine.GiveGold(to, amount) Players[to]:GetTreasury():ChangeGoldBalance(amount) end
 function WarEngine.PayGold(from, to, amount)      -- never more than there is
 	local n = math.floor(math.min(amount, Players[from]:GetTreasury():GetGoldBalance()))

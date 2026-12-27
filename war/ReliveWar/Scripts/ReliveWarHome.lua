@@ -1,0 +1,1 @@
+-- The home front and ambitions. See war/PARTS.md.
