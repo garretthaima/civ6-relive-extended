@@ -42,20 +42,32 @@ local function Start(attacker, defender, joined, helped)
 	EachPair(w.teams[1], w.teams[2], function(x, y) Safe("block peace", WarEngine.BlockPeace, x, y) end)
 end
 -- No signal tells a script who declared war. A human's own screen reports it (DECLARED below). The rest are noticed when the next country's turn starts
--- and count as the previous one's; when all turns run at once, a war with a human that no human reported counts as the computer's.
+-- and count as the previous one's. If that one is in neither side (the map's own script declares wars between turns, or all turns run at once), a war
+-- with a human that no human reported counts as the computer's, and whoever is in more of the new wars counts as the one that started them.
 local function HasHuman(p) for _, q in ipairs(world.Majors()) do if world.Team(q) == world.Team(p) and world.Human(q) then return true end end return false end
 local function Watch(actor, only)      -- only: look just at wars of the actor with this team
-	local ids = world.Majors()
+	local ids, fresh, count = world.Majors(), {}, {}
 	for _, a in ipairs(ids) do for _, b in ipairs(ids) do
 		local ta, tb = world.Team(a), world.Team(b)
 		local wanted = not only or ta == only and tb == world.Team(actor) or tb == only and ta == world.Team(actor)
 		if a < b and wanted and ta ~= tb and Players[a]:GetDiplomacy():IsAtWarWith(b) and not War.Between(S, world, a, b) then
-			local attacker, defender = a, b
-			local turn = actor and actor >= 0 and Players[actor] and world.Team(actor)
-			if turn == world.Team(b) or turn ~= world.Team(a) and HasHuman(a) and not HasHuman(b) then attacker, defender = b, a end
-			Start(attacker, defender)
+			table.insert(fresh, { a, b })
+			count[ta], count[tb] = (count[ta] or 0) + 1, (count[tb] or 0) + 1
 		end
 	end end
+	local turn = actor and actor >= 0 and Players[actor] and world.Team(actor)
+	for _, pair in ipairs(fresh) do
+		local a, b = pair[1], pair[2]
+		local ta, tb = world.Team(a), world.Team(b)
+		if not War.Between(S, world, a, b) then      -- a teammate's pair may have started it just now
+			local swap = turn == tb
+			if turn ~= ta and turn ~= tb then
+				if HasHuman(a) ~= HasHuman(b) then swap = HasHuman(a) else swap = count[tb] > count[ta] end
+			end
+			if swap then a, b = b, a end
+			Start(a, b, false, War.FriendAgainst(S, world, a, b))
+		end
+	end
 	local left, alive = {}, {}
 	for _, p in ipairs(ids) do alive[world.Team(p)] = true end
 	for _, w in ipairs(S.wars) do
@@ -147,6 +159,7 @@ end
 
 GameEvents.OnGameTurnStarted.Add(function() Safe("turn", OnTurn) end)
 GameEvents.PlayerTurnStarted.Add(function(p) Safe("player", OnPlayer, p) end)      -- OnPlayerTurnEnded exists too, but never comes
+GameEvents.PlayerTurnStartComplete.Add(function(p) if IsMajor(p) then Safe("loyal", Loyal) end end)      -- the game takes loyalty away while a country's turn begins, so it is filled up again after that
 GameEvents.OnCombatOccurred.Add(function(...) Safe("combat", OnCombat, ...) end)
 GameEvents.CityConquered.Add(function(...) Safe("city", OnCity, ...) end)
 GameEvents.RWAR_Command.Add(function(p, k) Safe("command", OnCommand, p, k) end)

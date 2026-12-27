@@ -107,8 +107,11 @@ end
 -- Contribution: what a country did in a war. Unlike points it is never spent. When several fight together, each gets gold for its own at the peace.
 local function Did(w, p, n) w.did = w.did or {}; w.did[p] = (w.did[p] or 0) + n end
 function War.Spoils(w, p) return math.min(R.SPOILS_MOST, ((w.did or {})[p] or 0) * R.SPOILS) end
-function War.Joint(w, world, side)      -- a team of two, a friend that came to help, or one that was helped
-	return #Members(world, w.teams[side]) > 1 or w.helps ~= nil and side == 1 or w.helped == side
+function War.Joint(w, world, side) return #Members(world, w.teams[side]) > 1 or (w.together or {})[side] == true end      -- a team of two, or somebody else fought the same enemy at the same time
+local function Together(s)
+	for _, w in ipairs(s.wars) do for _, v in ipairs(s.wars) do for side = 1, 2 do for other = 1, 2 do
+		if w.teams[3 - side] == v.teams[3 - other] and w.teams[side] ~= v.teams[other] then w.together = w.together or {}; w.together[side] = true end
+	end end end end
 end
 local function Reward(s, world, w, acts)
 	for side = 1, 2 do if War.Joint(w, world, side) then for _, p in ipairs(Members(world, w.teams[side])) do
@@ -188,12 +191,12 @@ end
 function War.Begin(s, world, attacker, defender, joined, helped)      -- joined: drawn in by world tension. That does not raise tension again, or one stage would set off the next. helped: the war of a friend, which already raised it.
 	local w = { id = s.nextId, start = world.Turn(), teams = { world.Team(attacker), world.Team(defender) }, goals = {}, points = {}, lost = {}, taken = {}, retaken = {}, asks = {}, broken = {}, set = false, joined = joined and true or false, who = { attacker, defender } }
 	if helped then
-		helped.helped = helped.teams[2] == w.teams[2] and 1 or 2      -- the side that got help
-		w.helps, w.defends = helped.id, not War.Aggressor(helped, helped.teams[helped.helped])
+		w.helps, w.defends = helped.id, not War.Aggressor(helped, helped.teams[2] == w.teams[2] and helped.teams[1] or helped.teams[2])
 	end
 	s.nextId = s.nextId + 1
 	table.insert(s.wars, w)
 	if joined or helped then Tell(s, { turn = world.Turn(), result = "JOINED", by = attacker, b = w.teams[2] }) else Heat(s, R.HEAT_WAR) end
+	Together(s)
 	ComputerGoals(s, world, w)
 	return w
 end
@@ -420,6 +423,13 @@ function War.CanHelp(s, world, w, h)      -- returns the friend and the enemy te
 		end
 	end
 end
+function War.FriendAgainst(s, world, h, enemy)      -- the war that a friend of h already has with this enemy: declaring war on it the game's own way is help too
+	if not AXIS[world.Civ(h)] then return end
+	for _, w in ipairs(s.wars) do for _, f in ipairs(world.Majors()) do
+		local side = not w.helps and not w.conference and world.Team(f) ~= world.Team(h) and AXIS[world.Civ(f)] and War.Side(w, world, f)
+		if side and w.teams[3 - side] == world.Team(enemy) then return w end
+	end end
+end
 function War.Help(s, world, p, id)      -- p comes to help, or calls a friend that is a computer country; a human friend decides alone
 	local w = War.Get(s, id)
 	if not w then return end
@@ -465,6 +475,7 @@ end
 -- ===== Once a turn. Returns what the game has to do, in order.
 function War.Turn(s, world)
 	local acts, atWar, left = {}, {}, {}
+	Together(s)      -- for saves from before this rule
 	for _, w in ipairs(s.wars) do for side = 1, 2 do for _, p in ipairs(Members(world, w.teams[side])) do atWar[p] = true end end end
 	for _, p in ipairs(world.Majors()) do
 		Tire(s, p, atWar[p] and R.FAT_TURN or R.FAT_REST)

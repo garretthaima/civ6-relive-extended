@@ -74,7 +74,7 @@ Each country at war has a fatigue bar from 0 to 100.
 
 **War contribution**
 - Every country's own part in a war is counted: 1 for each enemy unit destroyed, 5 for each city captured (each city once). It is separate from the points and is never spent.
-- At the peace, everybody who fought together gets 10 gold for each point of it, at most 300. This also holds for the one who was helped, and without winning any demand. The gold comes from nobody's treasury. A country that fought alone gets none.
+- At the peace, everybody who fought together gets 10 gold for each point of it, at most 300, also without winning any demand. Together means a team of two, or several countries that fought the same enemy at the same time. This holds for computer countries too. The gold comes from nobody's treasury. A country that fought alone gets none.
 
 ## 6. World tension: who joins
 One number for the whole world, 0 to 100. The +1 a turn counts once for the whole world, however many wars there are.
