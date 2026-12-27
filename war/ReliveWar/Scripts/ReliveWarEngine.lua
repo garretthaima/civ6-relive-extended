@@ -5,7 +5,7 @@ function WarEngine.BlockPeace(a, b)      -- no more peace offers from computer c
 	Players[b]:GetDiplomacy():NeverMakePeaceWith(a)
 end
 function WarEngine.MakePeace(a, b)      -- works in Civ 6 in spite of the block, but not in a war's first 10 turns (DIPLOMACY_WAR_MIN_TURNS)
-	Players[a]:GetDiplomacy():MakePeaceWith(b)
+	if Players[a]:GetDiplomacy():IsAtWarWith(b) then Players[a]:GetDiplomacy():MakePeaceWith(b) end
 	return not Players[a]:GetDiplomacy():IsAtWarWith(b)
 end
 function WarEngine.DeclareWar(a, b)

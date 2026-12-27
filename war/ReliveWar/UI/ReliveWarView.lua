@@ -24,12 +24,12 @@ local function Points(rows, S, world, w, me, side)
 end
 local function Goals(rows, S, world, w, me, side)
 	local enemies, used, chosen = {}, 0, {}
-	for i, g in ipairs(w.goals) do
+	for _, g in ipairs(w.goals) do
 		if g.side == side then
 			used = used + 1
 			chosen[g.kind == "UNITS" and "U" .. g.target or g.x .. ":" .. g.y] = true
 			local progress = War.Done(w, world, g) and "  (done)" or g.kind == "UNITS" and "  (" .. (w.lost[g.target] or 0) .. " so far)" or ""
-			table.insert(rows, { text = "Goal: " .. Goal(world, g) .. ", worth " .. g.worth .. progress, buttons = not w.set and g.by == me and { { "Remove", { Do = "NOGOAL", War = w.id, Index = i } } } or nil })
+			table.insert(rows, { text = "Goal: " .. Goal(world, g) .. ", worth " .. g.worth .. progress, buttons = not w.set and g.by == me and { { "Remove", { Do = "NOGOAL", War = w.id, Kind = g.kind, Target = g.target, X = g.x, Y = g.y } } } or nil })
 		else table.insert(enemies, Goal(world, g)) end
 	end
 	if #enemies > 0 then table.insert(rows, { text = "The enemy wants to " .. table.concat(enemies, ", ") .. "." }) end
@@ -39,7 +39,7 @@ local function Goals(rows, S, world, w, me, side)
 	if used >= most then return end
 	for _, p in ipairs(world.Majors()) do if world.Team(p) == w.teams[3 - side] then
 		if not chosen["U" .. p] then table.insert(rows, { text = "Destroy " .. R.UNITS_NEEDED .. " units of " .. world.Name(p) .. ", worth " .. R.UNITS, buttons = { { "Add goal", { Do = "GOAL", War = w.id, Kind = "UNITS", Target = p } } } }) end
-		for _, c in ipairs(world.Cities(p)) do if world.Seen(c.x, c.y) and not chosen[c.x .. ":" .. c.y] then
+		for _, c in ipairs(world.Cities(p)) do if world.Seen(c.x, c.y) and not chosen[c.x .. ":" .. c.y] and not War.Lost(w, world, side, c.x, c.y) then
 			local capital = S.caps[p] == c.x .. ":" .. c.y
 			table.insert(rows, { text = "Capture " .. world.CityName(c.x, c.y) .. (capital and " (capital)" or "") .. ", worth " .. (capital and R.CAPITAL or R.CITY), buttons = { { "Add goal", { Do = "GOAL", War = w.id, Kind = "CITY", Target = p, X = c.x, Y = c.y } } } })
 		end end
@@ -47,20 +47,28 @@ local function Goals(rows, S, world, w, me, side)
 end
 local function Peace(rows, S, world, w, me, side)
 	local theirs, ours, now = w.asks[3 - side], w.asks[side], world.Turn()
+	if w.agreed then table.insert(rows, { text = "Peace talks are agreed. The conference opens at the start of the next turn." .. (w.agreed.free and (w.agreed.free == side and " You demand nothing." or " The enemy demands nothing.") or "") }) return end
 	if theirs and not theirs.answer then
-		table.insert(rows, { text = world.Name(theirs.by) .. " asks for a peace conference" .. (theirs.free and " and demands nothing" or "") .. ". If you refuse, it gets " .. Plural(R.REFUSED, "point") .. ".", buttons = { { "Accept", { Do = "ANSWER", War = w.id, Yes = 1 } }, { "Refuse", { Do = "ANSWER", War = w.id, Yes = 0 } } } })
+		table.insert(rows, { text = world.Name(theirs.by) .. " asks for a peace conference" .. (theirs.free and " and demands nothing" or "") .. ". If you refuse, it gets " .. Plural(R.REFUSED, "point") .. ". No answer for " .. R.PATIENCE .. " turns counts as refusing.", buttons = { { "Accept", { Do = "ANSWER", War = w.id, Yes = 1 } }, { "Refuse", { Do = "ANSWER", War = w.id, Yes = 0 } } } })
 	end
 	for s = 1, 2 do if w.broken[s] then
 		table.insert(rows, { text = (s == side and "Your side is" or "The enemy is") .. " worn out. The conference opens by itself in " .. Plural(math.max(1, w.broken[s] + R.LAST_TURNS - now, w.start + R.FIRST_CONFERENCE - now), "turn") .. " at the latest." })
 	end end
 	if War.CanAsk(S, world, me, w.id) then
-		table.insert(rows, { text = "Ask for a peace conference. A computer country agrees from " .. R.TIRED .. " fatigue, or if you demand nothing.", buttons = { { "Ask", { Do = "ASK", War = w.id, Free = 0 } }, { "Demand nothing", { Do = "ASK", War = w.id, Free = 1 } } } })
+		table.insert(rows, { text = "Ask for a peace conference. A computer country agrees from " .. R.TIRED .. " fatigue.", buttons = { { "Ask", { Do = "ASK", War = w.id, Free = 0 } } } })
+		local cities = {}
+		for _, k in ipairs(War.Keys(w.taken)) do
+			local t = w.taken[k]
+			local o = world.CityOwner(t.x, t.y)
+			if o and o >= 0 and War.Side(w, world, o) == side then table.insert(cities, world.CityName(t.x, t.y)) end
+		end
+		table.insert(rows, { text = "Or offer peace and demand nothing. A computer country always agrees. " .. (#cities > 0 and "You give back " .. Join(cities) .. "." or "You have no captured city to give back."), buttons = { { "Offer peace", { Do = "ASK", War = w.id, Free = 1 } } } })
 	elseif now - w.start < R.FIRST_CONFERENCE then table.insert(rows, { text = "A peace conference is possible in " .. Plural(R.FIRST_CONFERENCE - (now - w.start), "turn") .. "." })
 	elseif ours and not ours.answer then table.insert(rows, { text = "You have asked for a peace conference and are waiting for the answer." })
 	elseif ours then table.insert(rows, { text = "Your request was refused. You can ask again in " .. Plural(R.ASK_AGAIN - (now - ours.turn), "turn") .. "." }) end
 end
 local function Conference(rows, S, world, w, me, side)
-	table.insert(rows, { text = "The peace conference is open until the end of this turn. The enemy's votes stay secret, and points you do not spend are lost. You have " .. Plural(w.points[me] or 0, "point") .. "." })
+	table.insert(rows, { text = "The peace conference is open until the end of this turn. The enemy's votes stay secret, and points you do not spend are lost. A demand needs more votes for it than against it; a tie fails. You have " .. Plural(w.points[me] or 0, "point") .. "." })
 	for _, d in ipairs(w.conference.demands) do
 		local mine = d.side == side
 		local what = d.kind == "CITY" and world.CityName(d.x, d.y) or R.GOLD .. " gold a turn for " .. R.GOLD_TURNS .. " turns"
@@ -69,28 +77,35 @@ local function Conference(rows, S, world, w, me, side)
 		if d.given and mine then table.insert(rows, { text = what .. " goes back: you offered peace without demands." })
 		else
 			local n, cost = War.Votes(d, side), War.NextCost(d, side)
-			local buttons = { (w.points[me] or 0) >= cost and { "Vote (" .. cost .. ")", { Do = "VOTE", War = w.id, Key = d.key, More = 1 } } or { "Vote (" .. cost .. ")", off = true } }
-			if d.votes[side][n] == me then table.insert(buttons, { "Take back", { Do = "VOTE", War = w.id, Key = d.key, More = 0 } }) end
+			local buttons = { (w.points[me] or 0) >= cost and { "Vote (" .. cost .. ")", { Do = "VOTE", War = w.id, Key = d.key, More = 1, Votes = n } } or { "Vote (" .. cost .. ")", off = true } }
+			if d.votes[side][n] == me then table.insert(buttons, { "Take back", { Do = "VOTE", War = w.id, Key = d.key, More = 0, Votes = n } }) end
 			table.insert(rows, { text = text .. ". Your side's votes " .. (mine and "for" or "against") .. ": " .. n, buttons = buttons })
 			if mine and d.kind == "CITY" then
-				table.insert(rows, { text = "If you do not win " .. what .. ", you " .. (d.keep and "keep it, and world tension rises by " .. R.HEAT_KEPT / 2 .. "." or "give it back, and world tension drops by " .. -R.HEAT_BACK / 2 .. "."), buttons = { d.keep and { "Give back", { Do = "KEEP", War = w.id, Key = d.key, Keep = 0 } } or { "Keep it", { Do = "KEEP", War = w.id, Key = d.key, Keep = 1 } } } })
+				local you = d.by == me
+				local text = "If you do not win " .. what .. ", " .. (you and "you " or world.Name(d.by) .. " ") .. (d.keep and (you and "keep" or "keeps") .. " it, and world tension rises by " .. R.HEAT_KEPT / 2 .. "." or (you and "give" or "gives") .. " it back to " .. world.Name(d.back) .. ", and world tension drops by " .. -R.HEAT_BACK / 2 .. ".")
+				table.insert(rows, { text = text, buttons = you and { d.keep and { "Give back", { Do = "KEEP", War = w.id, Key = d.key, Keep = 0 } } or { "Keep it", { Do = "KEEP", War = w.id, Key = d.key, Keep = 1 } } } or nil })
+			elseif d.kind == "CITY" then
+				table.insert(rows, { text = "If you block this, " .. world.Name(d.by) .. " can still keep " .. what .. ", but world tension rises by " .. R.HEAT_KEPT / 2 .. "." })
 			end
 		end
 	end
 end
-local RESULTS = { WON = "%s won %s from %s", KEPT = "%s kept %s although %s blocked it", BACK = "%s gave %s back to %s" }
-local function News(rows, S, world, me)
-	if not S.news or #S.news == 0 then return end
-	table.insert(rows, { text = "What happened", title = true })
+local RESULTS = { WON = "%s won %s from %s", KEPT = "%s kept %s without winning it from %s", BACK = "%s gave %s back to %s" }
+local function News(rows, S, world, me, title, fresh)      -- fresh: only what this turn brought; otherwise only the older things
+	local first = true
 	local function Who(p) return p == me and "you" or world.Name(p) end
-	for _, n in ipairs(S.news) do
+	for _, n in ipairs(S.news or {}) do if (n.turn == world.Turn()) == fresh then
+		if first then table.insert(rows, { text = title, title = true }); first = false end
+		local count = n.votes and not n.given and " (" .. n.votes .. " votes to " .. n.against .. ")" or ""
 		local text
 		if n.result == "PEACE" then text = "Peace between " .. Team(world, n.a, me) .. " and " .. Team(world, n.b, me)
+		elseif n.result == "OVER" then text = "The enemy of " .. Team(world, n.a, me) .. " is destroyed, so that war ends without a conference"
 		elseif n.result == "JOINED" then text = Who(n.by) .. " joined the war against " .. Team(world, n.b, me)
-		elseif n.result == "GOLD" then text = Who(n.from) .. (n.from == me and " pay" or " pays") .. " gold to " .. Who(n.by)
-		else text = RESULTS[n.result]:format(Who(n.by), world.CityName(n.x, n.y), Who(n.from)) end
+		elseif n.result == "GOLD" then text = Who(n.from) .. (n.from == me and " pay" or " pays") .. " gold to " .. Who(n.by) .. count
+		elseif n.result == "NOGOLD" then text = Who(n.by) .. " did not win gold from " .. Who(n.from) .. count
+		else text = RESULTS[n.result]:format(Who(n.by), world.CityName(n.x, n.y), Who(n.from)) .. count end
 		table.insert(rows, { text = "Turn " .. n.turn .. ": " .. text:sub(1, 1):upper() .. text:sub(2) .. "." })
-	end
+	end end
 end
 local function Tension(rows, S, world, me)
 	local text = "World tension: " .. War.Tension(S) .. " of " .. R.HEAT_MOST / 2 .. "."
@@ -108,7 +123,12 @@ end
 function View.Rows(S, world, me)
 	local rows, any = {}, false
 	Tension(rows, S, world, me)
-	for _, w in ipairs(S.wars) do
+	News(rows, S, world, me, "This turn", true)
+	local function Rank(w) return w.conference and 1 or w.asks[3 - (War.Side(w, world, me) or 1)] and not w.asks[3 - (War.Side(w, world, me) or 1)].answer and 2 or not w.set and 3 or 4 end
+	local wars = {}
+	for _, w in ipairs(S.wars) do table.insert(wars, w) end
+	table.sort(wars, function(a, b) local x, y = Rank(a), Rank(b) if x ~= y then return x < y end return a.id < b.id end)      -- what needs a decision comes first
+	for _, w in ipairs(wars) do
 		local side = War.Side(w, world, me)
 		if side then
 			any = true
@@ -119,10 +139,11 @@ function View.Rows(S, world, me)
 		end
 	end
 	if not any then table.insert(rows, { text = "You are not at war. Your war fatigue is " .. (S.fat[me] or 0) .. " of " .. R.BROKEN .. "." }) end
-	News(rows, S, world, me)
+	News(rows, S, world, me, "What happened before", false)
 	return rows
 end
--- How many things wait for this player, and the open conferences (the window opens by itself for a new one, because it lasts only one turn).
+-- How many things wait for this player, and the open conferences and news about this player's own wars
+-- (the window opens by itself once for each: a conference lasts one turn, and a new enemy leaves three turns to choose goals).
 function View.Waiting(S, world, me)
 	local n, open = 0, {}
 	for _, w in ipairs(S.wars) do
@@ -136,6 +157,10 @@ function View.Waiting(S, world, me)
 				if not w.set and goals == 0 then n = n + 1 end
 			end
 		end
+	end
+	for _, item in ipairs(S.news or {}) do
+		local mine = world.Team(me)
+		if item.turn == world.Turn() and (item.result == "JOINED" and item.b == mine or item.result == "PEACE" and (item.a == mine or item.b == mine)) then table.insert(open, "news" .. item.turn) break end
 	end
 	return n, open
 end

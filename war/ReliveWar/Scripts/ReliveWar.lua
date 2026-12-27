@@ -44,10 +44,12 @@ end
 -- No signal tells a script who declared war. A human's own screen reports it (DECLARED below). The rest are noticed when the next country's turn starts
 -- and count as the previous one's; when all turns run at once, a war with a human that no human reported counts as the computer's.
 local function HasHuman(p) for _, q in ipairs(world.Majors()) do if world.Team(q) == world.Team(p) and world.Human(q) then return true end end return false end
-local function Watch(actor)
+local function Watch(actor, only)      -- only: look just at wars of the actor with this team
 	local ids = world.Majors()
 	for _, a in ipairs(ids) do for _, b in ipairs(ids) do
-		if a < b and world.Team(a) ~= world.Team(b) and Players[a]:GetDiplomacy():IsAtWarWith(b) and not War.Between(S, world, a, b) then
+		local ta, tb = world.Team(a), world.Team(b)
+		local wanted = not only or ta == only and tb == world.Team(actor) or tb == only and ta == world.Team(actor)
+		if a < b and wanted and ta ~= tb and Players[a]:GetDiplomacy():IsAtWarWith(b) and not War.Between(S, world, a, b) then
 			local attacker, defender = a, b
 			local turn = actor and actor >= 0 and Players[actor] and world.Team(actor)
 			if turn == world.Team(b) or turn ~= world.Team(a) and HasHuman(a) and not HasHuman(b) then attacker, defender = b, a end
@@ -58,12 +60,18 @@ local function Watch(actor)
 	for _, w in ipairs(S.wars) do
 		local on = false
 		EachPair(w.teams[1], w.teams[2], function(x, y) on = on or Players[x]:GetDiplomacy():IsAtWarWith(y) end)
-		if on then table.insert(left, w) else Log("ENDED", w.id, "without a conference") end
+		if on or w.conference then table.insert(left, w)      -- an open conference is always settled, even if the peace is there already
+		else Log("ENDED", w.id, "without a conference") end
 	end
 	S.wars = left
 end
+world.Peace = function(teamA, teamB)      -- the rules settle a conference only after the game has really made the peace
+	local done = true
+	EachPair(teamA, teamB, function(x, y) local ok = Safe("peace", WarEngine.MakePeace, x, y); Log("PEACE", world.Civ(x), world.Civ(y), ok); done = done and ok == true end)
+	return done
+end
 local DO = {
-	PEACE = function(a) EachPair(a.a, a.b, function(x, y) Log("PEACE", world.Civ(x), world.Civ(y), Safe("peace", WarEngine.MakePeace, x, y)) end) end,
+	PEACE = function() end,      -- made already, see above
 	GIVE = function(a) Log("GIVE", a.x .. ":" .. a.y, world.Civ(a.to), Safe("give", WarEngine.GiveCity, a.x, a.y, a.to)) end,
 	GOLD = function(a) Safe("gold", WarEngine.PayGold, a.from, a.to, a.amount) end,
 	RESULT = function(a) Log("RESULT", a.war, a.key, a.result, world.Civ(a.by), "against " .. world.Civ(a.from)) end,
@@ -80,7 +88,10 @@ local function OnTurn()
 	S.joining = on ~= false and on ~= 0
 	Watch(S.actor)
 	S.actor = nil
-	for _, a in ipairs(War.Turn(S, world)) do DO[a.act](a) end
+	local before = War.Pack(S)
+	local acts = Safe("rules", War.Turn, S, world)
+	if not acts then S, acts = War.Unpack(before), {} end      -- never go on with a half finished turn
+	for _, a in ipairs(acts) do Safe(a.act, DO[a.act], a) end
 	War.Returned(S, world)      -- a city that a conference has just given back lowers tension at once
 	Log("TENSION", War.Tension(S), #S.wars .. " wars")
 	for _, w in ipairs(S.wars) do
@@ -95,22 +106,22 @@ local function OnPlayer(p) Watch(S.actor); S.actor = p; Save() end
 local function Dead(p, unit) local u = unit and unit >= 0 and Players[p]:GetUnits():FindID(unit); return u and (u:IsDead() or u:IsDelayedDeath()) end
 local function OnCombat(attacker, attackerUnit, defender, defenderUnit)
 	if not IsMajor(attacker) or not IsMajor(defender) then return end
-	if not War.Between(S, world, attacker, defender) then Watch(attacker) end      -- war can be declared and fought in the same turn
+	if not War.Between(S, world, attacker, defender) then Watch(attacker); Save() end      -- war can be declared and fought in the same turn; saved at once for a player who joins now
 	local a, d = Dead(attacker, attackerUnit), Dead(defender, defenderUnit)
 	if a then War.Kill(S, world, defender, attacker) end
 	if d then War.Kill(S, world, attacker, defender) end
 	if a or d then Save() end
 end
-local function OnCity(new, old, _, x, y) if IsMajor(new) and IsMajor(old) then if not War.Between(S, world, new, old) then Watch(new) end War.CityTaken(S, world, new, old, x, y); Save() end end
+local function OnCity(new, old, _, x, y) if IsMajor(new) and IsMajor(old) then if not War.Between(S, world, new, old) then Watch(new) end War.CityTaken(S, world, new, old, x, y); War.Returned(S, world); Save() end end
 
 -- The players' choices. They come from the screen through the game's own synced command, so every computer runs them in the same order.
 local COMMANDS = {
-	DECLARED = function(p, k) Watch(p); return true end,
+	DECLARED = function(p, k) if not IsMajor(k.Against) then return false end Watch(p, world.Team(k.Against)); return true end,
 	GOAL = function(p, k) return War.AddGoal(S, world, p, k.War, k.Kind, k.Target, k.X, k.Y) end,
-	NOGOAL = function(p, k) return War.RemoveGoal(S, world, p, k.War, k.Index) end,
+	NOGOAL = function(p, k) return War.RemoveGoal(S, world, p, k.War, k.Kind, k.Target, k.X, k.Y) end,
 	ASK = function(p, k) return War.Ask(S, world, p, k.War, k.Free == 1) end,
 	ANSWER = function(p, k) return War.Answer(S, world, p, k.War, k.Yes == 1) end,
-	VOTE = function(p, k) return War.Vote(S, world, p, k.War, k.Key, k.More == 1) end,
+	VOTE = function(p, k) return War.Vote(S, world, p, k.War, k.Key, k.More == 1, k.Votes) end,
 	KEEP = function(p, k) return War.Keep(S, world, p, k.War, k.Key, k.Keep == 1) end,
 }
 local function OnCommand(p, k)

@@ -27,6 +27,7 @@ local function Send(command)
 	UI.RequestPlayerOperation(Game.GetLocalPlayer(), PlayerOperations.EXECUTE_SCRIPT, p)
 end
 local function Draw(S, me)
+	local at = Controls.Scroll:GetScrollValue()      -- a click redraws the list; stay where the player was reading
 	Controls.Rows:DestroyAllChildren()
 	for _, row in ipairs(View.Rows(S, world, me)) do
 		local c = {}
@@ -41,6 +42,7 @@ local function Draw(S, me)
 	end
 	Controls.Rows:CalculateSize()
 	Controls.Scroll:CalculateSize()
+	Controls.Scroll:SetScrollValue(at)
 end
 local function Look()
 	local me = Game.GetLocalPlayer()
@@ -53,7 +55,7 @@ local function Look()
 	local n, open = View.Waiting(S, world, me)
 	Controls.OpenButton:SetHide(hidden)
 	Controls.OpenButton:SetText(n > 0 and "War (" .. n .. ")" or "War")
-	for _, id in ipairs(open) do if not seen[id] then seen[id] = true; Controls.Window:SetHide(false) end end
+	for _, id in ipairs(open) do local key = me .. ":" .. id if not seen[key] then seen[key] = true; Controls.Window:SetHide(false); Controls.Scroll:SetScrollValue(0) end end
 	Draw(S, me)
 end
 local function OnUpdate(dt)
@@ -74,7 +76,7 @@ ContextPtr:SetHide(false)      -- the game loads added windows hidden, and a hid
 ContextPtr:SetInputHandler(OnInput)
 ContextPtr:SetUpdate(OnUpdate)
 Events.DiplomacyDeclareWar.Add(function(by, against)      -- the script cannot see who declared a war, so the one who did it reports it
-	if by == Game.GetLocalPlayer() and Players[against]:IsMajor() then Send({ Do = "DECLARED" }) end
+	if by == Game.GetLocalPlayer() and Players[against]:IsMajor() then Send({ Do = "DECLARED", Against = against }) end
 end)
 LuaEvents.DiplomacyActionView_HideIngameUI.Add(function() hidden = true; Controls.OpenButton:SetHide(true); Close() end)
 LuaEvents.DiplomacyActionView_ShowIngameUI.Add(function() hidden = false; shown = nil end)

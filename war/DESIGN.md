@@ -14,7 +14,7 @@ You declare war with goals. Goals and fighting earn points. The war ends in one 
 | Capture the capital | 40 | 10 |
 | Destroy 8 units of one country | 16 | 4 |
 
-- Both sides also get 1 point for each enemy unit destroyed, and 10 for retaking a city of their own.
+- Both sides also get 1 point for each enemy unit destroyed, and 10 for retaking a city of their own, once for each city.
 - A goal city must still be yours when the conference opens.
 - Computer countries pick goals from a list of real claims: France wants Alsace-Lorraine, Italy wants Trieste, Germany wants the Polish corridor. Players choose freely.
 
@@ -31,7 +31,7 @@ Each country at war has a fatigue bar from 0 to 100.
 | Capturing a city | -5 |
 
 - In peace, fatigue falls by 2 a turn.
-- No conference in the first 10 turns. After that a player can ask for one. After a refusal every country has to wait 10 turns before asking again, so nobody can collect points by asking over and over.
+- No conference in the first 10 turns. After that a player can ask for one. After a refusal the one who asked has to wait 10 turns before asking again, so nobody can collect points by asking over and over. A request nobody answers for 3 turns counts as refused.
 - A computer country asks only from 50 fatigue, at most once every 10 turns. The request waits in our war screen: no pop-up, and only one open request for each country.
 - A computer country below 50 fatigue refuses unless it is offered peace with no demands.
 - Refusing costs something: the side that asked gets 3 points.
@@ -40,11 +40,11 @@ Each country at war has a fatigue bar from 0 to 100.
 - The game's own peace offers are switched off, so this is the only way out. A conference always ends that war.
 
 ## 3. The peace conference
-1. It opens at the start of a turn and closes at the start of the next one. The cities held when it opens are what counts.
+1. It opens at the start of a turn and closes at the start of the next one. The cities held when it opens are what counts: a city taken during that turn goes back, and fighting in it earns no points.
 2. Each side buys votes for its demands: a captured city, or 10 gold a turn for 30 turns. (Resources come later.)
 3. Each side also buys votes against the other side's demands. Nobody sees the other side's votes before it closes. Points not spent are lost.
 4. On each demand the first vote costs 10 points, the second 20 more, the third 30 more, and so on. A demand passes if it has more votes for than against; a tie fails. A capital starts with one vote against, and so does a captured city that was not one of your war goals (a capital that was no goal has two).
-5. For every captured city that was not won, the holder chooses: **give it back**, and tension drops by 5, or **keep it**, and tension jumps. Until a player chooses, the city is kept.
+5. For every captured city that was not won, the holder chooses: **give it back**, and tension drops by 5, or **keep it**, and tension jumps. Until a player chooses, the city is kept. A city freed from an occupier goes back to its own country. Afterwards the screen shows the votes of both sides.
 6. Peace holds for at least 10 turns.
 
 **Example.** Germany sets three goals against France: Lille, Nancy, and destroying 8 units.
@@ -57,7 +57,7 @@ Each country at war has a fatigue bar from 0 to 100.
 
 ## 4. Playing as a team
 - Germany and Italy share war and peace. Each earns and spends its own points, and either may help pay for the other's demands. Votes on one demand get dearer for the team as a whole, so two players do not each get the cheap first vote.
-- Either player can start or accept a conference for both. The other one sees it at once and still has the full turn to spend points.
+- Either player can start or accept a conference for both. The other one sees it at once. The conference opens at the start of the next turn, so both have a full turn to spend points. Only the one who holds a city decides whether it is kept.
 - Teams have not been tested yet.
 
 ## 5. World tension: who joins
