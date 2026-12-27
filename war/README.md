@@ -1,11 +1,12 @@
 # War add-on for Relive Atlantic (unfinished)
-The plan is in `DESIGN.md`. `ReliveWar/` is the add-on: `ReliveWarRules.lua` holds all the rules and never calls Civ 6, `ReliveWarEngine.lua` holds the few calls that change the game, and `ReliveWar.lua` connects the two. `UI/ReliveWarView.lua` decides what the war screen says and offers, and `UI/ReliveWarPanel` draws it. It works in a single-player test game; it has not been tried with two players or with teams, so do not start a real game with it yet. `Data/` takes the game's own Make Peace choice away between countries, so that a war ends at our conference.
+The plan is in `DESIGN.md`. `ReliveWar/` is the add-on: `ReliveWarRules.lua` holds all the rules and never calls Civ 6, `ReliveWarEngine.lua` holds the few calls that change the game, and `ReliveWar.lua` connects the two. `UI/ReliveWarView.lua` decides what the war screen says and offers, and `UI/ReliveWarPanel` draws it. The four parts that can be switched off in Advanced Setup (crises, revenge, home front, ambitions) are described in `PARTS.md`; their rules are in `ReliveWarCrisis.lua` and `ReliveWarHome.lua`, and `UI/ReliveWarViewParts.lua` writes their part of the screen. With all four off, the rules play exactly as they did before. Wars work in single-player test games, also with Germany and Italy in one team. The four parts have only been checked outside Civ 6 so far, and nothing has been tried by two players, so do not start a real game with it yet. `Data/` takes the game's own Make Peace choice away between countries, so that a war ends at our conference.
 
 Two test helpers, not part of the add-on: `tools/war-test` asks Civ 6 whether the script calls a war system needs really work with Relive loaded, and `tools/war-play` (copy it as `ReliveWarPlay`) starts some wars and plays turns by itself while the add-on runs.
 
 ## Offline check
 `python -I war/tools/check_test.py <64-bit lua51.dll>` plays the test against a pretend game, also with each call failing. It checks our logic, not Civ 6.
 `python -I war/tools/check_war.py <64-bit lua51.dll>` does the same for the add-on itself: every rule, 300 made-up wars, saving and loading, and the screen by clicking its buttons. With a folder as second argument it also writes what the screen says there.
+`check_crisis.py` and `check_home.py` (same argument) check the rules of the four parts in a pretend world with the map's real cities (`pretend.py`), `balance.py` plays whole pretend games and compares them with the targets of the plan. They can run side by side.
 
 ## Running it in Civ 6
 1. Copy `tools/war-test` to the Mods folder as `ReliveWarTest` and enable it with Relive World Wars, YnAMP and Relive Atlantic. Do not enable the Relive Atlantic autoplay test as well.

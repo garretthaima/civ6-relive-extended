@@ -1,6 +1,6 @@
 -- Crises and revenge: claims on cities, demands without a war, protection, and what losers do later. See war/PARTS.md.
 -- s.crisis: began, nextId, list (running crises), claims (built), asked[team], lost[p], off["team/x:y"], favour["p/team"] (points promised after backing down),
---   guards (who protects whom), calls (protected countries under attack), got and saved. s.revenge: claims["x:y"], was["p:team"] (made peace in this round of wars).
+--   truce["low:high"] (after a crisis, by team), alarm[team] (until when Britain and France are alarmed), guards (who protects whom), calls (protected countries under attack), got and saved. s.revenge: claims["x:y"], was["p:team"] (made peace in this round of wars).
 -- "ends" is the first turn on which something no longer holds ("until" is a reserved word in Lua).
 -- For the ambitions, newest first and never changed later:
 --   s.crisis.got = { { by, from, x, y, turn } }: by got the city through a crisis. It is written before the "ceded" event reaches ReliveWarHome.lua, and only crises cause that event.
@@ -10,11 +10,11 @@
 local R = War.R
 local N = {
 	WORTH = 35, WANT = -50,      -- a claimed city as a war goal; WANT: how much a computer wants it (see "want" in PARTS.md): after the claims it starts with, before everything else
-	BUILD = 10, BUILT = 30, REACH = 6, REVENGE = 50,      -- turns to build a claim and how long it lasts; how far from an own city; how long a revenge claim lasts
+	BUILD = 10, BUILT = 30, REACH = 5, REVENGE = 50,      -- turns to build a claim and how long it lasts; how far from an own city; how long a revenge claim lasts
 	EARLY = 15, AGAIN = 20, LOST = 20, MOST = 2,      -- first turn with demands; turns between two demands of a side; how long an owner is left alone after losing a city; crises at a time
 	ANSWER = 3, TRIES = 10,      -- turns to answer and to decide; how long something the game refuses is tried before the crisis ends without result, or it would block the others forever
 	OFF = 30, FAVOUR = 10, FAVOUR_TURNS = 30, TRUCE = 10, GUARD = 30,
-	HEAT_ASK = 4, HEAT_CEDED = 16,      -- in halves
+	HEAT_ASK = 4, HEAT_CEDED = 16, HEAT_BROKEN = 16,      -- in halves; BROKEN: attacking in spite of the truce after a crisis, on top of the war itself
 	REFUSE = 150, GIVE = 250, DARE = 130, DARE_REVENGE = 100,      -- strength in percent of the owner's side
 	DAYS = 12, STEP = 5,      -- a computer country looks for a demand once in 12 turns, each on another turn
 	RICH = 3, BUILD_AGAIN = 40,      -- a computer builds a claim if it has three times the price, and 40 turns after the last one
@@ -42,7 +42,7 @@ local function Any(list, f) for _, v in ipairs(list) do if f(v) then return true
 local function Keep(list, f) local out = {} for _, v in ipairs(list) do if f(v) then table.insert(out, v) end end return out end
 local function Note(list, item) table.insert(list, 1, item) while #list > N.HISTORY do table.remove(list) end end
 local function State(s, world)
-	s.crisis = s.crisis or { began = world.Turn(), nextId = 1, list = {}, claims = {}, built = {}, asked = {}, lost = {}, off = {}, favour = {}, guards = {}, calls = {}, got = {}, saved = {} }
+	s.crisis = s.crisis or { began = world.Turn(), nextId = 1, list = {}, claims = {}, built = {}, asked = {}, lost = {}, off = {}, favour = {}, truce = {}, alarm = {}, guards = {}, calls = {}, got = {}, saved = {} }
 	return s.crisis
 end
 local function Grudges(s) s.revenge = s.revenge or { claims = {}, was = {} } return s.revenge end
@@ -129,7 +129,7 @@ end
 
 -- ===== Protection and strength
 local function StaysOut(s, world, by, team)      -- the reasons for which a protector does not come
-	return HasHuman(world, world.Team(by)) or world.Turn() < War.TruceEnd(s, world, by, team) or Any(Members(world, team), function(q) return world.Allied(by, q) end)
+	return HasHuman(world, world.Team(by)) or Any(Members(world, team), function(q) return world.Allied(by, q) end)
 end
 function War.Protected(s, world)      -- { by = protector, of = protected country, team = against this team, ends }
 	local out = {}
@@ -142,7 +142,7 @@ local function Strengths(s, world, team, owner)      -- the side that demands, a
 	local mine, theirs, power = 0, 0, s.power or {}
 	for _, p in ipairs(Members(world, team)) do mine = mine + (power[p] or 0) end
 	for _, p in ipairs(Members(world, world.Team(owner))) do theirs = theirs + (power[p] or 0) end
-	for _, g in ipairs(War.Protected(s, world)) do if g.of == owner and g.team == team and not StaysOut(s, world, g.by, team) then theirs = theirs + (power[g.by] or 0) end end
+	for _, g in ipairs(War.Protected(s, world)) do if g.of == owner and g.team == team and not StaysOut(s, world, g.by, team) and world.Turn() >= War.TruceEnd(s, world, g.by, team) then theirs = theirs + (power[g.by] or 0) end end
 	return mine, theirs
 end
 local function Enough(s, world, team, owner, percent) local a, b = Strengths(s, world, team, owner) return a > 0 and a * 100 >= b * percent end
@@ -150,9 +150,8 @@ local function Holds(world, of, held)      -- does this country's side still hav
 	return Any(held, function() return true end) and not Any(held, function(c) local o = Holder(world, c.x, c.y) return not o or world.Team(o) ~= world.Team(of) end)
 end
 local function Saved(s, world, g, how) Note(s.crisis.saved, { by = g.by, of = g.of, team = g.team, turn = world.Turn(), how = how }) end
-local function Protect(s, world, winner)      -- after Germany or Italy got a city through a crisis
-	if not AXIS[world.Civ(winner)] or not s.joining then return end
-	local c, team, owners, held = State(s, world), world.Team(winner), {}, {}
+local function Watch(s, world, team)      -- protects everybody who holds a city this team has a claim on, until the alarm is over. Asked again every turn, because claims can come later. Returns the first protector.
+	local c, owners, held = State(s, world), {}, {}
 	for _, m in ipairs(Members(world, team)) do for _, claim in ipairs(War.Claims(s, world, m)) do
 		local o = claim.owner
 		if not held[o] then held[o] = {}; table.insert(owners, o) end
@@ -161,11 +160,17 @@ local function Protect(s, world, winner)      -- after Germany or Italy got a ci
 	table.sort(owners)
 	local first
 	for _, by in ipairs(world.Majors()) do if PROTECTORS[world.Civ(by)] and world.Team(by) ~= team then for _, of in ipairs(owners) do if world.Team(of) ~= world.Team(by) then
-		c.guards = Keep(c.guards, function(g) return g.by ~= by or g.of ~= of or g.team ~= team end)      -- a newer promise takes the place of an older one
+		c.guards = Keep(c.guards, function(g) return g.by ~= by or g.of ~= of or g.team ~= team or g.ends > c.alarm[team] end)
 		local list = {} for _, h in ipairs(held[of]) do table.insert(list, { x = h.x, y = h.y }) end
-		table.insert(c.guards, { by = by, of = of, team = team, ends = world.Turn() + N.GUARD, held = list })
+		if not Any(c.guards, function(g) return g.by == by and g.of == of and g.team == team end) then table.insert(c.guards, { by = by, of = of, team = team, ends = c.alarm[team], held = list }) end
 		first = first or by
 	end end end end
+	return first
+end
+local function Protect(s, world, winner)      -- after Germany or Italy got a city through a crisis
+	if not AXIS[world.Civ(winner)] or not s.joining then return end
+	State(s, world).alarm[world.Team(winner)] = world.Turn() + N.GUARD
+	local first = Watch(s, world, world.Team(winner))
 	if first then News(s, world, "PROTECTS", first, winner) end      -- one line for all of them; War.Protected has the details
 end
 
@@ -215,8 +220,8 @@ local function Breaking(c)      -- the hidden breaking point between the two lim
 end
 local function Drop(s, c) s.crisis.list = Keep(s.crisis.list, function(e) return e.id ~= c.id end) end
 local function Over(s, world, c) Drop(s, c); News(s, world, "CRISIS_OVER", c.by, c.owner, c.x, c.y) end      -- without result
-local function Void(s, world, c)
-	return not Lives(world, c.by) or not Lives(world, c.owner) or world.CityOwner(c.x, c.y) ~= c.owner or Against(s, world, world.Team(c.by), world.Team(c.owner))
+local function Void(s, world, c)      -- passing the city to a teammate is no way out: the crisis goes with it
+	return not Lives(world, c.by) or not Lives(world, c.owner) or not Holder(world, c.x, c.y) or world.Team(world.CityOwner(c.x, c.y)) ~= world.Team(c.owner) or Against(s, world, world.Team(c.by), world.Team(c.owner))
 end
 local function Reply(s, world, c, yes)
 	c.state, c.since = yes and "YIELDED" or "REFUSED", world.Turn()
@@ -282,7 +287,7 @@ local function Guards(s, world)
 end
 local function Tidy(s, world)
 	local c, now = s.crisis, world.Turn()
-	for _, t in ipairs({ c.off, c.favour }) do for _, k in ipairs(War.Keys(t)) do if now >= t[k] then t[k] = nil end end end
+	for _, t in ipairs({ c.off, c.favour, c.truce }) do for _, k in ipairs(War.Keys(t)) do if now >= t[k] then t[k] = nil end end end
 	c.claims = Keep(c.claims, function(e)
 		if now >= e.ends or not Lives(world, e.by) or not world.CityOwner(e.x, e.y) then return false end
 		if now == e.ready then News(s, world, "CLAIM_READY", e.by, Holder(world, e.x, e.y), e.x, e.y) end
@@ -314,9 +319,12 @@ local function Computer(s, world, p, acts)      -- one demand or one claim
 end
 War.Hook("crisis", "turn", function(s, world, acts)
 	local now = world.Turn()
-	State(s, world); Tidy(s, world); Calls(s, world); Guards(s, world)
+	local c = State(s, world)
+	Tidy(s, world); Calls(s, world); Guards(s, world)
+	if s.joining then for _, team in ipairs(War.Keys(c.alarm)) do if now < c.alarm[team] then Watch(s, world, team) else c.alarm[team] = nil end end end
 	for _, e in ipairs(s.crisis.list) do      -- a crisis that ends is taken out of a new list, so this one stays whole
 		local waited, team = now - e.since, world.Team(e.by)
+		if not Void(s, world, e) then e.owner = world.CityOwner(e.x, e.y) end
 		if Void(s, world, e) or (e.state == "YIELDED" or e.state == "WAR") and waited >= N.TRIES then Over(s, world, e)
 		elseif e.state == "ASKED" then
 			if not HasHuman(world, world.Team(e.owner)) then Judge(s, world, e) elseif waited >= N.ANSWER then Reply(s, world, e, false) end      -- the first: its player left the game
@@ -346,6 +354,7 @@ War.Hook("crisis", "ceded", function(s, world, new, old, x, y)
 		local pair = math.min(a, b) .. ":" .. math.max(a, b)
 		Drop(s, e)
 		s.truce[pair] = math.max(s.truce[pair] or 0, now + N.TRUCE)
+		c.truce[pair] = now + N.TRUCE
 		c.lost[old] = now
 		Note(c.got, { by = new, from = old, x = x, y = y, turn = now })
 		War.Heat(s, N.HEAT_CEDED)
@@ -360,6 +369,14 @@ War.Hook("crisis", "begin", function(s, world, w)
 		if by == a and owner == b and not w.joined and (e.state == "WAR" or e.state == "REFUSED") then Drop(s, e); News(s, world, "CRISIS_WAR", e.by, e.owner, e.x, e.y)      -- REFUSED: declared with the game's own button
 		elseif by == a and owner == b or by == b and owner == a then Over(s, world, e) end
 	end
+	local pair = math.min(a, b) .. ":" .. math.max(a, b)
+	if not w.joined and now < (c.truce[pair] or 0) then      -- the game can't stop a player from attacking the country that has just given in, so it costs something
+		War.Heat(s, N.HEAT_BROKEN)
+		local p = Lives(world, w.who[2]) and w.who[2] or Members(world, b)[1]
+		if p then War.Earn(w, p, N.FAVOUR) end
+		News(s, world, "TRUCE_BROKEN", w.who[1], w.who[2])
+	end
+	c.truce[pair] = nil
 	for side = 1, 2 do for _, p in ipairs(Members(world, w.teams[side])) do      -- what somebody who backed down owes
 		local k = p .. "/" .. w.teams[3 - side]
 		if c.favour[k] then if now < c.favour[k] then War.Earn(w, p, N.FAVOUR) end c.favour[k] = nil end
@@ -376,8 +393,8 @@ War.Hook("crisis", "join", function(s, world, acts)
 	for _, c in ipairs(State(s, world).calls) do
 		local w, own = War.Get(s, c.war), world.Team(c.by)
 		if w and not c.fought and not c.stays and not w.conference and not w.agreed and not HasHuman(world, own) then
-			if StaysOut(s, world, c.by, c.team) or Against(s, world, own, world.Team(c.of)) then c.stays = true      -- for this war; a truce that ends later does not call it in
-			elseif War.MayDeclare(s, world, c.by) and not Planned(world, acts, own, c.team) then table.insert(acts, { act = "JOIN", by = c.by, team = c.team, promise = true }) end      -- again next turn if the game refuses
+			if StaysOut(s, world, c.by, c.team) or Against(s, world, own, world.Team(c.of)) then c.stays = true      -- for this war
+			elseif world.Turn() >= War.TruceEnd(s, world, c.by, c.team) and War.MayDeclare(s, world, c.by) and not Planned(world, acts, own, c.team) then table.insert(acts, { act = "JOIN", by = c.by, team = c.team, promise = true }) end      -- again next turn if the game refuses
 		end
 	end
 end)

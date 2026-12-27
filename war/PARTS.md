@@ -9,20 +9,20 @@ What each part does, and how it connects to the rules. All numbers live in a tab
 **Claims.** Only a claimed city can be demanded. A claimed city is worth 35 as a war goal instead of 25 (a capital stays 40), with or without a crisis.
 - Historic, by place: Germany and Russia (also the USSR) Krakow 101:46; Italy Trieste 92:37; France (also Free France) Munich 89:45; Austria-Hungary Milan 86:40; Ottomans Alexandria 117:6. No claim while the country's own side holds the city.
 - Revenge: see below.
-- Built: costs `world.ClaimPrice(p)` gold and takes 10 turns, one at a time per country, on a city within 6 tiles of one of p's cities; then lasts 30 turns.
+- Built: costs `world.ClaimPrice(p)` gold and takes 10 turns, one at a time per country, on a city within 5 tiles of one of p's cities; then lasts 30 turns.
 
 **No demand** if the city is a capital or its country's last city; the owner is a teammate, `world.Friends`, not `world.Met`, or there is a truce between the sides; either side is at war with a major country (exception: a revenge claim can be pressed while the holder is at war, but not while the one who demands is at war with the holder); the owner lost a city in a peace or crisis in the last 20 turns; it is before turn 15 (turns since the game began); your side made a demand in the last 20 turns; the city is off limits to your side after backing down; 2 crises are running, or it is a computer's demand and a computer's crisis is running already.
 
 **Course.** The demand: +2 tension; the owner has 3 turns.
-- Gives in: at the start of the next turn the city changes hands and stays loyal. Tension +8, a 10-turn truce, and (with `revenge` on) a revenge claim for the city's first owner.
+- Gives in: at the start of the next turn the city changes hands and stays loyal. Tension +8, a 10-turn truce (attacking in spite of it is possible, but costs +8 tension and gives the owner 10 points), and (with `revenge` on) a revenge claim for the city's first owner.
 - Refuses, or a human does not answer in time: the one who demanded has 3 turns to declare war or back down. Either teammate may decide.
 - Backs down, or waits too long: the city is off limits to that side for 30 turns, and the owner gets 10 points in its next war with that side if it begins within 30 turns.
 - War: a normal war with the usual +5 tension.
-- The crisis ends without result if the city changes hands, one of the two is gone, or their sides are at war for another reason.
+- The crisis ends without result if the city leaves the owner's side (a teammate who gets it takes over the crisis), one of the two is gone, or their sides are at war for another reason.
 
 **Will the owner give in?** Strength is the whole side's `s.power`, plus the protectors of the owner. A computer refuses below 1.5 times, gives in from 2.5 times; in between each country has a fixed hidden breaking point. The screen says "will refuse", "could go either way" or "will give in".
 
-**Protection.** When Germany or Italy gets a city through a crisis, Britain and France (also Free France) protect for 30 turns every country that holds a city the winner's side has a claim on, against that side only. If that side attacks a protected country, the protectors join on the next turn whatever the tension, and are tried again if the game refuses. If one of the two is the owner, the other can protect it. A protector stays out if it is allied to the attacker, has a truce with it, or is human (a human protector gets a message and decides alone). Their joining does not bring in anybody else. A protector whose protected country keeps its city after a demand that was dropped or a war has "protected" it, for its ambition.
+**Protection.** When Germany or Italy gets a city through a crisis, Britain and France (also Free France) protect for 30 turns every country that holds a city the winner's side has a claim on, against that side only. If that side attacks a protected country, the protectors join on the next turn whatever the tension, and are tried again if the game refuses. If one of the two is the owner, the other can protect it. Claims that come later in those 30 turns are covered as well. A protector with a truce comes when it ends. It stays out if it is allied to the attacker or is human (a human protector gets a message and decides alone). Their joining does not bring in anybody else. A protector whose protected country keeps its city after a demand that was dropped or a war has "protected" it, for its ambition.
 
 **Computer countries** demand if their side is at least 1.3 times as strong as the owner's (1.0 for a revenge claim), and after a refusal declare war if that is still true, else back down. They also build claims now and then if they are rich. They never demand anything while tired of war.
 
@@ -40,22 +40,22 @@ Available from 25 fatigue or after 15 turns of war with a major country.
 | Measure | Good | Bad |
 |---|---|---|
 | Ration, 10 turns | all fatigue gained is halved | 5 gold for each city each turn; stops if the country can't pay |
-| Push for victory, 10 turns | own units +3 strength | the country and its teammates get 1 more fatigue each turn |
+| Push for victory, 10 turns | own units +2 strength | the country and its teammates get 5 more fatigue each turn |
 | Seek peace | fatigue -15 now | every enemy fought for at least 10 turns gets a request for talks, and a refusal brings no points; for 10 turns this side can't refuse talks or start or join a war |
 
 - Each once per war period (until the country is at peace with every major country), one at a time. Each country chooses for itself.
 - At 100 fatigue no measure stops the countdown.
 - The game cannot stop a player from declaring war with its own button. If a side that seeks peace does it anyway, whoever sought peace gets the 15 fatigue back and the measure ends.
-- Computers ration from 25 fatigue if they can pay for 10 turns, push while they are winning and below 50, and seek peace from 75.
+- Computers ration from 25 fatigue if they can pay for 10 turns, push while they are winning and below 35, and seek peace from 75.
 
 ## Rules: ambitions (`ambition`, in ReliveWarHome.lua)
 
-Offered: up to three that are still possible, always the same ones for the same state. One at a time; after finishing one the next can be chosen; an unfinished one can be swapped after 20 turns. Each can be finished once per game by each country. Small: 150 gold. Big: 300 gold and 10 points in the country's next war (it begins with them).
+Offered: up to three that are still possible, always the same ones for the same state, at least one of them small if there is any; a city that is held already is not offered. One at a time; after finishing one the next can be chosen; an unfinished one can be swapped after 20 turns. Each can be finished once per game by each country. Small: 150 gold. Big: 300 gold and 10 points in the country's next war (it begins with them).
 
 | Key | Ambition | Who | Size |
 |---|---|---|---|
-| HISTORIC | Hold your historic claim through 10 turns of peace | countries with one | big |
-| ALGIERS | Hold Algiers (69:23) through 10 turns of peace | Italy | big |
+| HISTORIC | Hold your historic claim through 15 turns of peace | countries with one | big |
+| ALGIERS | Hold Algiers (69:23) through 15 turns of peace | Italy | big |
 | WEST | Win a city from Britain or France at a conference before America joins | Germany | big |
 | TWO | Win at least two cities at one conference and lose no vote you paid for | anyone | big |
 | CRISIS | Get a city through a crisis | anyone, only with `crisis` on | small |

@@ -215,6 +215,9 @@ game_tests = {
  'when the friend has peace, the helper gets out too': FRIENDS + 'act(0,4) cmd(0,{Do="HELP",War=1}) go(11) cmd(0,{Do="ASK",War=1,Free=1}) go(2) eq(war(0,4),false) eq(war(1,4),true) go(3) eq(war(1,4),false) assert(not logged("ERROR"))',
  'a country is wiped out: the script lets the rules settle it': 'go(1) act(0,4) local h for _,k in ipairs({{104,50},{101,46}}) do at(k[1],k[2]).p=0 fire("CityConquered",0,4,9,k[1],k[2]) end DEAD[4]=true h=state().heat fire("PlayerTurnStarted",2) go(1) assert(logged("|OVER|")) eq(state().heat,h+32-2) assert(not logged("ERROR"))',
 }
+# The strength of a push is written twice: for the game in the SQL, for the screen in Lua.
+_sql = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'ReliveWar', 'Data', 'ReliveWar.sql'), encoding='utf-8').read()
+assert re.findall(r"'Amount', '(\d+)'", _sql) == re.findall(r'PUSH_STRENGTH = (\d+)', read('Scripts', 'ReliveWarHome.lua')), 'the push has two different strengths'
 # ===== The parts that can be switched on, in the same pretend game. army(p, n): n units of strength 40
 PARTS_ON = '''SWITCH={RWAR_CRISIS=1,RWAR_HOME=1,RWAR_AMBITION=true,RWAR_REVENGE=1} for p=0,4 do GOLD[p]=1000 end
 function army(p,n) ARMY[p]={} for i=1,n do local a=0 ARMY[p][i]={GetType=function() return 1 end,GetDamage=function() return 0 end,bonus=function() return a end,GetAbility=function() return {GetAbilityCount=function(_,k) assert(k=="ABILITY_RWAR_PUSH") return a end,ChangeAbilityCount=function(_,_,n) a=a+n end} end} end end

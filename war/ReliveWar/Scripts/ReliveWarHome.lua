@@ -4,11 +4,11 @@ local H = {
 	FATIGUE = 25, WAR_TURNS = 15,      -- measures are open from this fatigue, or after this many turns of war without a peace in between
 	TURNS = 10,      -- how long each measure lasts
 	CITY_GOLD = 5,      -- rationing: for each city, each turn
-	PUSH_FATIGUE = 1,      -- a push for victory: extra fatigue each turn for the country and its teammates
+	PUSH_FATIGUE = 5, PUSH_STRENGTH = 2,      -- a push for victory: extra fatigue each turn for the country and its teammates. The strength itself is in ReliveWar.sql; here only for the screen.
 	RELIEF = 15, FOUGHT = 10,      -- seeking peace: fatigue lost at once, and how long an enemy must have been fought to get a request
-	AI_RATION = 25, AI_PUSH = 50, AI_PEACE = 75, AI_WINNING = 5,      -- computers: ration from, push below, seek peace from; winning is being this many points ahead: 1 for a destroyed unit, 5 for a city
+	AI_RATION = 25, AI_PUSH = 35, AI_PEACE = 75, AI_WINNING = 5,      -- computers: ration from, push below, seek peace from; winning is being this many points ahead: 1 for a destroyed unit, 5 for a city
 	-- Ambitions
-	OFFERS = 3, SWAP = 20, HOLD = 10, UNITS = 15, CITIES = 2,
+	OFFERS = 3, SWAP = 20, HOLD = 15, UNITS = 15, CITIES = 2,
 	SMALL = 150, BIG = 300, POINTS = 10,      -- gold for a small and a big one; points a big one gives in the next war
 	GUARD = 30,      -- how long Britain and France protect others after Germany or Italy got a city in a crisis
 }
@@ -19,7 +19,7 @@ War.AMBITIONS = {
 	{ key = "HISTORIC", big = true, own = true }, { key = "ALGIERS", big = true, own = true }, { key = "WEST", big = true, own = true }, { key = "TWO", big = true },
 	{ key = "CRISIS" }, { key = "BACK", own = true }, { key = "PROTECT" }, { key = "FIFTEEN" },
 }
-local INFO = {} for _, a in ipairs(War.AMBITIONS) do INFO[a.key] = a end
+local INFO, RANK = {}, {} for i, a in ipairs(War.AMBITIONS) do INFO[a.key], RANK[a.key] = a, i end
 local HISTORIC = {      -- the same places as in ReliveWarCrisis.lua, which may be switched off
 	CIVILIZATION_GERMANY = { 101, 46 }, CIVILIZATION_RUSSIA = { 101, 46 }, CIVILIZATION_RWW_USSR = { 101, 46 }, CIVILIZATION_ROME = { 92, 37 },
 	CIVILIZATION_FRANCE = { 89, 45 }, CIVILIZATION_RWW_FREE_FRANCE = { 89, 45 }, CIVILIZATION_RWW_AUSTRIA_HUNGARY = { 86, 40 }, CIVILIZATION_OTTOMAN = { 117, 6 },
@@ -250,10 +250,14 @@ function War.AmbitionPoints(s, p) return LookAt(s, p).bonus or 0 end      -- wai
 function War.AmbitionOffers(s, world, p)
 	local out, r = {}, LookAt(s, p)
 	if not War.On(s, "ambition") or not Playing(world, p) then return out end
-	for _, a in ipairs(War.AMBITIONS) do if #out < H.OFFERS and a.key ~= r.key and not r.done[a.key] and Possible(s, world, p, a.key) then
+	local big, small = {}, {}
+	for _, a in ipairs(War.AMBITIONS) do if a.key ~= r.key and not r.done[a.key] and Possible(s, world, p, a.key) and not ((a.key == "HISTORIC" or a.key == "ALGIERS") and Holds(s, world, p, a.key)) then      -- nothing for a city that is there already
 		local x, y = Place(s, world, p, a.key)
-		table.insert(out, { key = a.key, big = a.big or false, own = a.own or false, gold = a.big and H.BIG or H.SMALL, points = a.big and H.POINTS or 0, x = x, y = y })
+		table.insert(a.big and big or small, { key = a.key, big = a.big or false, own = a.own or false, gold = a.big and H.BIG or H.SMALL, points = a.big and H.POINTS or 0, x = x, y = y })
 	end end
+	table.sort(small, function(a, b) if a.own ~= b.own then return a.own end return RANK[a.key] < RANK[b.key] end)      -- a lost city first
+	for n = 1, #big do if #out < H.OFFERS - math.min(1, #small) then table.insert(out, big[n]) end end      -- always a small one too, if there is any
+	for n = 1, #small do if #out < H.OFFERS then table.insert(out, small[n]) end end
 	return out
 end
 function War.AmbitionProgress(s, world, p)      -- nil without an ambition

@@ -58,7 +58,7 @@ def run(*parts):
     out = (L.lua_tolstring(s, -1, None) or b'').decode(); L.lua_close(s)
     return (out or 'error') if r else None, '' if r else out
 def many(jobs):
-    with ThreadPoolExecutor(4) as pool: return list(pool.map(lambda j: run(*j), jobs))
+    with ThreadPoolExecutor(6) as pool: return list(pool.map(lambda j: run(*j), jobs))
 def report(tests):
     """tests: {name: Lua code}. Prints one line for each and returns the number that failed."""
     bad = 0

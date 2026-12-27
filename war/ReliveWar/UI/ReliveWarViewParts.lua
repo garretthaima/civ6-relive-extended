@@ -124,7 +124,7 @@ end
 -- ===== The home front
 local MEASURE = {
 	{ "RATION", "Ration", function(world, me) return "all fatigue you gain is halved for " .. H.TURNS .. " turns. Costs " .. War.RationPrice(world, me) .. " gold each turn and stops if you can't pay" end },
-	{ "PUSH", "Push for victory", function() return "your units get +3 strength for " .. H.TURNS .. " turns. You and your teammate each get " .. H.PUSH_FATIGUE .. " more fatigue a turn" end },
+	{ "PUSH", "Push for victory", function() return "your units get +" .. H.PUSH_STRENGTH .. " strength for " .. H.TURNS .. " turns. You and your teammate each get " .. H.PUSH_FATIGUE .. " more fatigue a turn" end },
 	{ "PEACE", "Seek peace", function() return H.RELIEF .. " less fatigue now. Every enemy you have fought for " .. H.FOUGHT .. " turns is asked for talks. For " .. H.TURNS .. " turns your side can't refuse talks or declare war; if you declare war anyway, the fatigue comes back" end },
 }
 local NAMES = {} for _, m in ipairs(MEASURE) do NAMES[m[1]] = m[2] end
@@ -196,6 +196,7 @@ View.NEWS = {
 	CRISIS_WAR = function(n, by, from, world) return by .. " went to war with " .. from .. " over " .. City(world, n) end,
 	CRISIS_OVER = function(n, _, _, world) return "the crisis over " .. City(world, n) .. " ended without a result" end,
 	CRISIS_CEDED = function(n, by, from, world) return by .. " got " .. City(world, n) .. " from " .. from .. " without a war" end,
+	TRUCE_BROKEN = function(_, by, from) return by .. " broke the truce with " .. from .. ", which raises tension by " .. N.HEAT_BROKEN / 2 .. " and gives " .. from .. " " .. N.FAVOUR .. " points" end,
 	CLAIM_READY = function(n, by, _, world, me) return by .. Has(n.by, me, " has", " have") .. " finished a claim on " .. City(world, n) end,
 	PROTECTS = function(n, _, _, world, me) return "Britain and France are alarmed and now protect countries that " .. Team(world, world.Team(n.from), me) .. " may want cities from" end,
 	PROTECT_CALL = function(n, by, from, world, me) return from .. " attacked " .. Who(world, n.of, me) .. ", which " .. by .. " promised to protect" end,
