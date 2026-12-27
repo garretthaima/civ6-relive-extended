@@ -3,7 +3,7 @@
   <Properties>
     <Name>Relive War (unfinished)</Name>
     <Teaser>War goals, war points and peace conferences for Relive World Wars.</Teaser>
-    <Description>Unfinished: the screen and the peace conference have not been tried in Civ 6 yet. Do not use it in a real game.</Description>
+    <Description>Unfinished: works in a single-player test, but has not been tried by two players yet.</Description>
     <Authors>Private</Authors>
     <CompatibleVersions>2.0</CompatibleVersions>
     <AffectsSavedGames>1</AffectsSavedGames>
@@ -19,6 +19,10 @@
       <File>Scripts/ReliveWarEngine.lua</File>
       <File>UI/ReliveWarView.lua</File>
     </ImportFiles>
+    <UpdateDatabase id="RWAR_DATA">
+      <Properties><LoadOrder>10000001</LoadOrder></Properties>
+      <File>Data/ReliveWar.sql</File>
+    </UpdateDatabase>
     <AddGameplayScripts id="RWAR_SCRIPT">
       <Properties><LoadOrder>10000001</LoadOrder></Properties>
       <File>Scripts/ReliveWar.lua</File>
@@ -29,6 +33,7 @@
     </AddUserInterfaces>
   </InGameActions>
   <Files>
+    <File>Data/ReliveWar.sql</File>
     <File>Scripts/ReliveWar.lua</File>
     <File>Scripts/ReliveWarEngine.lua</File>
     <File>Scripts/ReliveWarRules.lua</File>
