@@ -1,4 +1,4 @@
--- "Historical starting cities": each country below starts with these cities on turn 1 and one settler instead of three. After that the game is open.
+-- "Historical starting cities": each country below starts with these cities, their districts and one settler instead of three. After that the game is open.
 -- Countries that are not listed start as usual. { x, y, people, name }, capital first and on the country's own start.
 local CITIES = {
 	CIVILIZATION_AMERICA = { { 17, 31, 5, "Washington" }, { 21, 35, 9, "New York" }, { 6, 36, 7, "Chicago" } },
@@ -10,8 +10,49 @@ local CITIES = {
 	CIVILIZATION_FRANCE = { { 79, 48, 8, "Paris" }, { 78, 36, 4, "Marseille" }, { 69, 23, 3, "Algiers" } },
 	CIVILIZATION_RUSSIA = { { 110, 67, 7, "St. Petersburg" }, { 123, 58, 6, "Moscow" }, { 117, 40, 4, "Odessa" } },
 	CIVILIZATION_SPAIN = { { 63, 34, 5, "Madrid" }, { 67, 31, 4, "Valencia" } },
-	CIVILIZATION_NORWAY = { { 92, 69, 4, "Kristiania" }, { 87, 70, 3, "Bergen" } },
+	CIVILIZATION_NORWAY = { { 92, 69, 4, "Kristiania" }, { 87, 70, 4, "Bergen" } },
+	CIVILIZATION_RWW_POLAND = { { 104, 50, 7, "Warsaw" }, { 101, 46, 4, "Krakow" } },
+	CIVILIZATION_RWW_FINLAND = { { 106, 71, 5, "Helsinki" }, { 107, 78, 3, "Oulu" } },
 }
+-- What stands in those cities already: { district, site, buildings, toward = the real place to lean to }, or { wonder, site }.
+-- Every city also gets a sewer, a water mill if it is on a river, and every capital gets walls.
+local WORKS = { "BUILDING_WORKSHOP", "BUILDING_FACTORY" }
+local LIBRARY, LIGHTHOUSE, MARKET, MUSEUM, BARRACKS = { "BUILDING_LIBRARY" }, { "BUILDING_LIGHTHOUSE" }, { "BUILDING_MARKET" }, { "BUILDING_MUSEUM_ART" }, { "BUILDING_BARRACKS" }
+local KITS = {
+	["Washington"] = { { "DISTRICT_INDUSTRIAL_ZONE", "industry", WORKS, toward = { 13, 37 } }, { "DISTRICT_ENCAMPMENT", "any", { "BUILDING_RWW_QUONSET" } } },      -- Pittsburgh
+	["New York"] = { { "DISTRICT_CAMPUS", "campus", LIBRARY }, { "DISTRICT_HARBOR", "port", LIGHTHOUSE }, { "BUILDING_STATUE_LIBERTY", "bay" } },
+	["Chicago"] = { { "DISTRICT_INDUSTRIAL_ZONE", "industry", { "BUILDING_WORKSHOP" } } },
+	["Berlin"] = { { "DISTRICT_HANSA", "industry", WORKS } },
+	["Hamburg"] = { { "DISTRICT_HANSA", "ruhr", {}, toward = { 85, 52 } }, { "DISTRICT_HARBOR", "port", LIGHTHOUSE } },      -- the Ruhr; the works there are for the player to build
+	["Munich"] = { { "DISTRICT_CAMPUS", "campus", LIBRARY }, { "BUILDING_NEUSCHWANSTEIN", "alps" } },
+	["Rome"] = { { "DISTRICT_INDUSTRIAL_ZONE", "industry", WORKS }, { "DISTRICT_THEATER", "town", MUSEUM } },
+	["Milan"] = { { "DISTRICT_CAMPUS", "campus", LIBRARY } },
+	["Naples"] = { { "DISTRICT_HARBOR", "port", LIGHTHOUSE } },
+	["Vienna"] = { { "DISTRICT_IMPERIAL_COUNCIL", "town", {} }, { "DISTRICT_CAMPUS", "campus", LIBRARY }, { "DISTRICT_INDUSTRIAL_ZONE", "industry", WORKS }, { "DISTRICT_ENCAMPMENT", "any", { "BUILDING_RWW_ARSENAL" } } },
+	["Budapest"] = { { "DISTRICT_INDUSTRIAL_ZONE", "industry", { "BUILDING_WORKSHOP" } }, { "BUILDING_ORSZAGHAZ", "river" } },
+	["Trieste"] = { { "DISTRICT_HARBOR", "port", LIGHTHOUSE } },
+	["Constantinople"] = { { "DISTRICT_COMMERCIAL_HUB", "trade", { "BUILDING_MARKET", "BUILDING_GRAND_BAZAAR" } }, { "DISTRICT_CAMPUS", "campus", LIBRARY }, { "DISTRICT_INDUSTRIAL_ZONE", "industry", WORKS } },
+	["Smyrna"] = { { "DISTRICT_HARBOR", "port", LIGHTHOUSE } },
+	["London"] = { { "DISTRICT_COMMERCIAL_HUB", "trade", MARKET }, { "DISTRICT_CAMPUS", "campus", LIBRARY }, { "BUILDING_BIG_BEN", "river" }, { "BUILDING_RWW_UNDER", "centre" } },
+	["Liverpool"] = { { "DISTRICT_INDUSTRIAL_ZONE", "industry", WORKS, toward = { 74, 61 } }, { "DISTRICT_ROYAL_NAVY_DOCKYARD", "port", LIGHTHOUSE }, { "DISTRICT_CAMPUS", "campus", LIBRARY } },      -- Manchester
+	["Alexandria"] = { { "DISTRICT_ROYAL_NAVY_DOCKYARD", "port", LIGHTHOUSE } },
+	["Paris"] = { { "DISTRICT_COMMERCIAL_HUB", "trade", MARKET }, { "DISTRICT_CAMPUS", "campus", LIBRARY }, { "DISTRICT_THEATER", "town", MUSEUM }, { "BUILDING_EIFFEL_TOWER", "flat" } },
+	["Marseille"] = { { "DISTRICT_INDUSTRIAL_ZONE", "industry", WORKS }, { "DISTRICT_HARBOR", "port", LIGHTHOUSE } },
+	["Algiers"] = { { "DISTRICT_CAMPUS", "campus", LIBRARY } },
+	["St. Petersburg"] = { { "DISTRICT_INDUSTRIAL_ZONE", "industry", WORKS }, { "DISTRICT_CAMPUS", "campus", LIBRARY }, { "DISTRICT_THEATER", "town", { "BUILDING_RWW_ART_INSTITUTE" } }, { "BUILDING_HERMITAGE", "river" }, { "BUILDING_RWW_REGIMENT_CHURCH", "centre" } },
+	["Moscow"] = { { "DISTRICT_COMMERCIAL_HUB", "trade", MARKET }, { "DISTRICT_CAMPUS", "campus", LIBRARY } },
+	["Odessa"] = { { "DISTRICT_HARBOR", "port", LIGHTHOUSE } },
+	["Madrid"] = { { "DISTRICT_INDUSTRIAL_ZONE", "industry", WORKS }, { "DISTRICT_ENTERTAINMENT_COMPLEX", "any", { "BUILDING_RWW_BULL_RING" } } },
+	["Valencia"] = { { "DISTRICT_CAMPUS", "campus", LIBRARY }, { "DISTRICT_HARBOR", "port", LIGHTHOUSE } },
+	["Kristiania"] = { { "DISTRICT_CAMPUS", "campus", LIBRARY }, { "DISTRICT_INDUSTRIAL_ZONE", "industry", WORKS } },
+	["Bergen"] = { { "DISTRICT_HARBOR", "port", LIGHTHOUSE }, { "DISTRICT_ENCAMPMENT", "any", BARRACKS } },
+	["Warsaw"] = { { "DISTRICT_CAMPUS", "campus", LIBRARY }, { "DISTRICT_INDUSTRIAL_ZONE", "industry", WORKS }, { "DISTRICT_ENCAMPMENT", "any", BARRACKS } },
+	["Krakow"] = { { "DISTRICT_INDUSTRIAL_ZONE", "industry", { "BUILDING_WORKSHOP" }, toward = { 97, 47 } } },      -- Silesia
+	["Helsinki"] = { { "DISTRICT_CAMPUS", "campus", LIBRARY }, { "DISTRICT_INDUSTRIAL_ZONE", "industry", WORKS } },
+	["Oulu"] = { { "DISTRICT_HARBOR", "port", LIGHTHOUSE } },
+}
+local GOLD, GOLD_NO_WONDER = 100, 300      -- on top of the usual gold; the second for countries that start without a wonder
+local WONDER_OWNERS = { CIVILIZATION_AMERICA = true, CIVILIZATION_GERMANY = true, CIVILIZATION_RWW_AUSTRIA_HUNGARY = true, CIVILIZATION_ENGLAND = true, CIVILIZATION_FRANCE = true, CIVILIZATION_RUSSIA = true }
 local KEEP_SETTLERS = 1
 local MIN_DISTANCE = GlobalParameters.CITY_MIN_RANGE + 1
 local SETTLER = GameInfo.Units["UNIT_SETTLER"].Index
@@ -60,6 +101,167 @@ local function Place(player, c)
 	return true
 end
 
+-- Districts, wonders and buildings ---------------------------------------------------------------------------------------------
+local CENTRES, TODO = {}, {}      -- all placed cities; what is still missing in them
+
+local function Around(x, y, range)      -- always in the same order, so that both computers of a multiplayer game agree
+	local list = {}
+	for py = y - range, y + range do for px = x - range - 1, x + range + 1 do
+		local plot = Map.GetPlot(px, py)
+		if plot and Map.GetPlotDistance(x, y, px, py) <= range and not (px == x and py == y) then table.insert(list, plot) end
+	end end
+	return list
+end
+
+local function Resource(plot) return GameInfo.Resources[plot:GetResourceType()] end
+local function Feature(plot) local f = GameInfo.Features[plot:GetFeatureType()] return f and f.FeatureType or "" end
+local function Shore(plot) return plot:IsWater() and not plot:IsLake() and GameInfo.Terrains[plot:GetTerrainType()].TerrainType == "TERRAIN_COAST" end
+
+local function Free(plot, id, x, y)
+	if (plot:GetOwner() ~= -1 and plot:GetOwner() ~= id) or plot:IsMountain() or plot:IsNaturalWonder() or plot:IsCity() then return false end
+	if plot:GetDistrictType() ~= -1 or (plot.GetWonderType and plot:GetWonderType() ~= -1) or plot:GetResourceType() ~= -1 or Feature(plot):find("FLOODPLAINS") then return false end
+	local d = Map.GetPlotDistance(x, y, plot:GetX(), plot:GetY())
+	for _, c in ipairs(CENTRES) do if Map.GetPlotDistance(c[1], c[2], plot:GetX(), plot:GetY()) < d then return false end end
+	return true
+end
+
+-- How good a tile is for something, by Relive's own bonuses for neighbouring tiles. nil: not possible there.
+local function Worth(plot, site, german)
+	local n = { mountain = 0, nature = 0, jungle = 0, strategic = 0, any = 0, sea = 0, district = 0, centre = 0, harbor = 0, hub = 0, land = 0, river = 0 }
+	for _, p in ipairs(Around(plot:GetX(), plot:GetY(), 1)) do
+		local r, f, d = Resource(p), Feature(p), GameInfo.Districts[p:GetDistrictType()]
+		if p:IsMountain() then n.mountain = n.mountain + 1 end
+		if f == "FEATURE_REEF" or f == "FEATURE_GEOTHERMAL_FISSURE" or f == "FEATURE_PAMUKKALE" then n.nature = n.nature + 1 end
+		if f == "FEATURE_JUNGLE" then n.jungle = n.jungle + 1 end
+		if r then
+			n.any = n.any + 1
+			if r.ResourceClassType == "RESOURCECLASS_STRATEGIC" then n.strategic = n.strategic + 1 end
+			if p:IsWater() then n.sea = n.sea + 1 end
+		end
+		if d or p:IsCity() then n.district = n.district + 1 end
+		if p:IsCity() then n.centre = 1 end
+		if d and (d.DistrictType == "DISTRICT_HARBOR" or d.DistrictType == "DISTRICT_ROYAL_NAVY_DOCKYARD") then n.harbor = n.harbor + 1 end
+		if d and d.DistrictType == "DISTRICT_COMMERCIAL_HUB" then n.hub = 1 end
+		if not p:IsWater() then n.land = n.land + 1 end
+		if not p:IsWater() and not p:IsMountain() and p:IsRiver() and p:GetResourceType() == -1 then n.river = n.river + 1 end
+	end
+	local near = n.district * 0.5
+	if site == "port" then return Shore(plot) and n.land > 0 and n.centre * 2 + n.sea * 2 + near or nil end
+	if site == "bay" then return Shore(plot) and n.land > 0 and n.harbor * 3 or nil end
+	if plot:IsWater() then return nil end
+	if site == "campus" then return n.mountain + n.nature * 2 + math.floor(n.jungle / 2) + near end
+	if site == "industry" then return (german and n.any or n.strategic) + near end
+	if site == "ruhr" then return n.river > 0 and n.any + near + math.min(n.river, 2) * 0.2 or nil end      -- Ruhr Valley needs a river tile beside it
+	if site == "trade" then return (plot:IsRiver() and 2 or 0) + n.centre * 2 + n.harbor * 2 + near end
+	if site == "town" then return n.centre * 2 + near end
+	if site == "river" then return plot:IsRiver() and n.hub * 2 - n.any * 0.2 or nil end
+	if site == "alps" then return plot:IsHills() and n.mountain > 0 and n.mountain * 0.1 or nil end
+	if site == "flat" then return not plot:IsHills() and n.centre == 1 and 0 or nil end
+	return -n.any * 0.2 - n.mountain * 0.2      -- "any": leave the good tiles for something else
+end
+
+local function Sites(id, x, y, item)
+	local list = {}
+	for _, plot in ipairs(Around(x, y, 3)) do
+		local worth = Free(plot, id, x, y) and Worth(plot, item[2], Civ(id) == "CIVILIZATION_GERMANY")
+		if worth then
+			worth = worth - 0.6 * (Map.GetPlotDistance(x, y, plot:GetX(), plot:GetY()) - 1)
+			if item.toward then worth = worth - 0.15 * Map.GetPlotDistance(item.toward[1], item.toward[2], plot:GetX(), plot:GetY()) end
+			table.insert(list, { plot, worth, #list })
+		end
+	end
+	table.sort(list, function(a, b) if a[2] ~= b[2] then return a[2] > b[2] end return a[3] < b[3] end)
+	return list
+end
+
+local function Claim(plot, city)      -- the tile, and what lies between it and the city
+	local x, y = city:GetX(), city:GetY()
+	while plot and Map.GetPlotDistance(x, y, plot:GetX(), plot:GetY()) > 0 do
+		if plot:GetOwner() == -1 then WorldBuilder.CityManager():SetPlotOwner(plot:GetX(), plot:GetY(), city:GetOwner(), city:GetID()) end
+		local d, step = Map.GetPlotDistance(x, y, plot:GetX(), plot:GetY()), nil
+		for _, p in ipairs(Around(plot:GetX(), plot:GetY(), 1)) do
+			if Map.GetPlotDistance(x, y, p:GetX(), p:GetY()) < d and (p:GetOwner() == -1 or p:GetOwner() == city:GetOwner()) and (not step or p:GetOwner() == city:GetOwner()) then step = p end
+		end
+		plot = step
+	end
+end
+
+local function Clear(plot)
+	local f = Feature(plot)
+	if f == "FEATURE_FOREST" or f == "FEATURE_JUNGLE" or f == "FEATURE_MARSH" then TerrainBuilder.SetFeatureType(plot, -1) end
+end
+
+local function Build(city, building, plot)
+	local row = GameInfo.Buildings[building]
+	if not row then return false end
+	if city:GetBuildings():HasBuilding(row.Index) then return true end
+	pcall(function() city:GetBuildQueue():CreateIncompleteBuilding(row.Index, plot:GetIndex(), 100) end)
+	if not city:GetBuildings():HasBuilding(row.Index) then pcall(function() WorldBuilder.CityManager():CreateBuilding(city, row.Index, 100, plot:GetIndex()) end) end
+	return city:GetBuildings():HasBuilding(row.Index)
+end
+
+local function District(city, id, item)
+	local row = GameInfo.Districts[item[1]]
+	if not row then return nil end
+	for _, plot in ipairs(Around(city:GetX(), city:GetY(), 3)) do      -- already there from the first try
+		if plot:GetDistrictType() == row.Index and plot:GetOwner() == id then
+			local nearest = true
+			for _, c in ipairs(CENTRES) do
+				if Map.GetPlotDistance(c[1], c[2], plot:GetX(), plot:GetY()) < Map.GetPlotDistance(city:GetX(), city:GetY(), plot:GetX(), plot:GetY()) then nearest = false end
+			end
+			if nearest then return plot end
+		end
+	end
+	for i, s in ipairs(Sites(id, city:GetX(), city:GetY(), item)) do
+		if i > 8 then break end
+		local plot = s[1]
+		Claim(plot, city) Clear(plot)
+		pcall(function() WorldBuilder.CityManager():CreateDistrict(city, row.Index, 100, plot:GetIndex()) end)
+		if plot:GetDistrictType() ~= row.Index then pcall(function() city:GetBuildQueue():CreateIncompleteDistrict(row.Index, plot:GetIndex(), 100) end) end
+		if plot:GetDistrictType() == row.Index then return plot end
+	end
+end
+
+local function Finish(id, c, last)      -- true when nothing is missing any more
+	local city = CityManager.GetCityAt(c[1], c[2])
+	if not city or city:GetOwner() ~= id then return true end
+	local here, done, missing = Map.GetPlot(c[1], c[2]), {}, {}
+	local function Note(ok, what) table.insert(ok and done or missing, what) end
+	for _, item in ipairs(KITS[c[4]] or {}) do
+		if item[1]:find("^DISTRICT_") then
+			local plot = District(city, id, item)
+			Note(plot, item[1]:sub(10) .. (plot and "@" .. plot:GetX() .. ":" .. plot:GetY() or ""))
+			if plot then for _, b in ipairs(item[3]) do Note(Build(city, b, plot), b:sub(10)) end end
+		elseif item[2] == "centre" then Note(Build(city, item[1], here), item[1]:sub(10))
+		else
+			local ok, row = false, GameInfo.Buildings[item[1]]
+			if row and city:GetBuildings():HasBuilding(row.Index) then ok = true
+			else for i, s in ipairs(Sites(id, c[1], c[2], item)) do
+				if i > 8 or ok then break end
+				Claim(s[1], city) Clear(s[1])
+				ok = Build(city, item[1], s[1])
+			end end
+			Note(ok, item[1]:sub(10))
+		end
+	end
+	Note(Build(city, "BUILDING_SEWER", here), "SEWER")
+	if here:IsRiver() then Note(Build(city, "BUILDING_WATER_MILL", here), "WATER_MILL") end
+	if c.capital then Note(Build(city, "BUILDING_WALLS", here), "WALLS") end
+	print("RATL_BUILD|" .. c[4] .. "|" .. table.concat(done, " ") .. "|missing " .. table.concat(missing, " "))
+	if last and #missing > 0 then print("RATL_ERROR|buildings|" .. c[4] .. " lacks " .. table.concat(missing, " ")) end
+	return #missing == 0
+end
+
+local function FinishAll(last)
+	local rest = {}
+	for _, t in ipairs(TODO) do
+		local ok, result = pcall(Finish, t[1], t[2], last)
+		if not ok then print("RATL_ERROR|buildings|" .. t[2][4] .. "|" .. tostring(result)) end
+		if not (ok and result) then table.insert(rest, t) end
+	end
+	TODO = rest
+end
+
 local function Start()
 	local majors, planned = PlayerManager.GetAliveMajorIDs(), {}
 	for _, id in ipairs(majors) do
@@ -79,8 +281,12 @@ local function Start()
 		local id = c[5]
 		if capital[id] ~= false then      -- without its capital a country keeps its settlers and starts as usual
 			local ok = Place(Players[id], c)
-			if capital[id] == nil then capital[id] = ok end
-			if ok then placed[id] = (placed[id] or 0) + 1 else print("RATL_ERROR|cities|could not place " .. c[4]) end
+			c.capital = capital[id] == nil
+			if c.capital then capital[id] = ok end
+			if ok then
+				placed[id] = (placed[id] or 0) + 1
+				table.insert(CENTRES, c) table.insert(TODO, { id, c })
+			else print("RATL_ERROR|cities|could not place " .. c[4]) end
 		end
 	end
 	for _, id in ipairs(majors) do
@@ -88,8 +294,10 @@ local function Start()
 			local settlers = Units(Players[id], true)
 			for i = KEEP_SETTLERS + 1, #settlers do UnitManager.Kill(settlers[i]) end
 			print("RATL_CITY|" .. Civ(id) .. "|" .. placed[id] .. " cities|" .. math.min(#settlers, KEEP_SETTLERS) .. " settlers")
+			Players[id]:GetTreasury():ChangeGoldBalance(WONDER_OWNERS[Civ(id)] and GOLD or GOLD_NO_WONDER)
 		end
 	end
+	FinishAll(false)
 end
 
 -- YnAMP renames new cities a moment later, so the name is set once more after that. Later renaming by a player is left alone.
@@ -110,4 +318,6 @@ if MapConfiguration.GetValue("MapName") == "ReliveAtlantic" and on ~= false and 
 		if not ok then print("RATL_ERROR|cities|" .. tostring(err)) end
 	end)
 	Events.CityInitialized.Add(OnCityInitialized)
+	-- Anything the game did not accept while it was still starting is tried once more on the first turn.
+	GameEvents.OnGameTurnStarted.Add(function() if #TODO > 0 then FinishAll(true) TODO = {} end end)
 end

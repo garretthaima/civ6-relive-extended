@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Mod id="5b7f3c1e-2d64-4a8e-8c55-a71a171c0001" version="9">
+<Mod id="5b7f3c1e-2d64-4a8e-8c55-a71a171c0001" version="10">
   <Properties>
     <Name>Relive Atlantic Map</Name>
     <Teaser>America and Europe on one map, for Relive World Wars.</Teaser>
@@ -52,6 +52,7 @@
     <UpdateDatabase id="RATL_RIVALS" criteria="RATL_Cities">
       <Properties><LoadOrder>10000000</LoadOrder></Properties>
       <File>Data/Rivals.sql</File>
+      <File>Data/History.sql</File>
     </UpdateDatabase>
     <ImportFiles id="RATL_IMPORT">
       <Properties><LoadOrder>10000000</LoadOrder></Properties>
@@ -75,6 +76,7 @@
     <File>Scripts/ReliveAtlanticCities.lua</File>
     <File>Config/Config.sql</File>
     <File>Config/Text.xml</File>
+    <File>Data/History.sql</File>
     <File>Data/Leanings.sql</File>
     <File>Data/Positions.sql</File>
     <File>Data/Rivals.sql</File>

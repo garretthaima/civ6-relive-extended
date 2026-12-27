@@ -1,4 +1,4 @@
-Relive Atlantic Map 0.8
+Relive Atlantic Map 0.9
 
 1. In Steam, own Rise and Fall and Gathering Storm, and subscribe to:
    - Relive World Wars - GS - Official
@@ -42,14 +42,25 @@ Computer-played Britain, France and the Netherlands also settle near home first.
 - Britain: London, Liverpool, Alexandria     - France: Paris, Marseille, Algiers
 - Russia: St. Petersburg, Moscow, Odessa     - America: Washington, New York, Chicago
 - Spain: Madrid, Valencia                    - Norway: Kristiania, Bergen
+- Poland: Warsaw, Krakow                    - Finland: Helsinki, Oulu
 - plus one settler each. City-states that would start on top of a city are left out
   by themselves; any others you ticked stay in.
 - computer-played Russia and France build 35% more; Russia's land units +5 strength at home
-- any other country starts as usual, with three settlers, so for a fair game use these ten
+- any other country starts as usual, with three settlers, so for a fair game use these twelve
+- the cities already have districts, buildings and some wonders from before 1911; Hamburg
+  has an industrial zone but no workshop or factory, which Ruhr Valley needs
+- wonders already standing: Neuschwanstein, Big Ben, Eiffel Tower, Hermitage,
+  Statue of Liberty and the parliament in Budapest
+- wonders only their own country can build: Ruhr Valley (Germany), Tower Bridge and Oxford
+  University (Britain), Bolshoi Theatre (Russia), Broadway and Empire State Building (America)
+- off, because their real place is not on this map: Panama Canal, Golden Gate Bridge,
+  Cristo Redentor, Maracana, Amundsen-Scott Research Station
+- Germany's concentration camp district is off
+- World War I technologies cost 20% less; 100 extra gold, or 300 for countries without a wonder
 Suggested game: start era World War I (1911-1918), teams set in the multiplayer lobby
 - Team 1: Germany, Italy, Austria-Hungary, Ottomans
 - Team 2: Britain, France, Russia
-- No team: America, Spain, Norway
+- No team: America, Spain, Norway, Poland, Finland
 "Russia and the US join later": 15 turns after war starts between Germany or Italy and
 Britain, France, Russia, Poland or Norway, the USSR declares war on Germany and Italy; after 25, the US.
 For multiplayer, everyone needs exactly the same version of this folder.

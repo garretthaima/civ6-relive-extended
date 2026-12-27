@@ -7,6 +7,16 @@ c = mem(sys.argv[1]); q = lambda s, *a: c.execute(s, a).fetchall()
 if q("select 1 from Modifiers where ModifierId like 'RATL_%'"): sys.exit('this database already has our bonuses: use one from a game without them')
 fk = set(q('pragma foreign_key_check')); c.execute('pragma foreign_keys=on')
 c.executescript(open(here+'/Data/Leanings.sql', encoding='utf-8').read()); c.executescript(open(here+'/Data/Rivals.sql', encoding='utf-8').read())
+# Wonders and costs (History.sql)
+c.create_function('Make_Hash', 1, lambda t: hash(t) & 0x7fffffff); old = dict(q("select TechnologyType,Cost from Technologies where EraType='ERA_CLASSICAL'")); others = q("select TechnologyType,Cost from Technologies where EraType<>'ERA_CLASSICAL'")
+c.executescript(open(here+'/Data/History.sql', encoding='utf-8').read())
+bad += [('tech cost', t) for t, v in q("select TechnologyType,Cost from Technologies where EraType='ERA_CLASSICAL'") if abs(v-old[t]*.8) > .51]
+if others != q("select TechnologyType,Cost from Technologies where EraType<>'ERA_CLASSICAL'"): bad += ['other tech costs changed']
+print('wonders by owner:'); own = {}
+for b, t, v in q("select b.BuildingType,b.TraitType,ct.CivilizationType from Buildings b left join CivilizationTraits ct on ct.TraitType=b.TraitType where b.IsWonder=1"): own.setdefault((v or t or 'EVERYONE').replace('CIVILIZATION_', ''), []).append(b[9:])
+for k, v in own.items(): print('  ', k, ', '.join(v))
+if 'EVERYONE' in own or sum(map(len, own.values())) != 17 or len(own.get('TRAIT_RATL_NOBODY', [])) != 5: bad += ['wonder locks']
+if q("select 1 from LeaderTraits where TraitType like '%CONCENTRATION%' union select 1 from CivilizationTraits where TraitType like '%CONCENTRATION%'"): bad += ['camp district']
 bad += [('foreign key', x) for x in set(q('pragma foreign_key_check'))-fk]
 for m, t in q("select ModifierId, ModifierType from Modifiers where ModifierId like 'RATL_%'"):
     a = {x for x, in q('select Name from ModifierArguments where ModifierId=?', m)}

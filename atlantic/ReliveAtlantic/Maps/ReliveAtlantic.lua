@@ -98,6 +98,7 @@ function GetNaturalWonders()
 	return {
 		[GameInfo.Features["FEATURE_CLIFFS_DOVER"].Index] = { X = SHIFT + 30, Y = 59 - BOTTOM },
 		[GameInfo.Features["FEATURE_DEAD_SEA"].Index] = { X = SHIFT + 83, Y = 10 - BOTTOM },
+		[GameInfo.Features["FEATURE_MATTERHORN"].Index] = { X = SHIFT + 39, Y = 45 - BOTTOM },
 	}
 end
 
