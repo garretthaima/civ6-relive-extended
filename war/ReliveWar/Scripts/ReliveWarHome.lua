@@ -75,7 +75,10 @@ local function Seek(s, world, p, h)
 	for _, w in ipairs(s.wars) do
 		local side = War.Side(w, world, p)
 		if side then
-			local ask = w.asks[3 - side]
+			local ask, own = w.asks[3 - side], w.asks[side]
+			if own and world.Turn() - w.start >= H.FOUGHT then      -- an older request of its own must not get in the way
+				if own.answer == "NO" then w.asks[side] = nil elseif not own.answer then own.quiet = true end
+			end
 			if ask and not ask.answer then War.Answer(s, world, p, w.id, true)      -- a request that is waiting already cannot be refused any more either
 			elseif world.Turn() - w.start >= H.FOUGHT then War.Ask(s, world, p, w.id, false, true) end
 		end

@@ -175,6 +175,9 @@ local function Protect(s, world, winner)      -- after Germany or Italy got a ci
 end
 
 -- ===== Demands
+function War.Refused(s, world, a, b)      -- has b's side just refused a demand of a's side?
+	return s.crisis ~= nil and Any(s.crisis.list, function(c) return (c.state == "REFUSED" or c.state == "WAR") and world.Team(c.by) == world.Team(a) and world.Team(c.owner) == world.Team(b) end)
+end
 function War.Crises(s)      -- { id, by, owner, x, y, turn, state, since, ends }. state: ASKED (the owner has to answer), YIELDED, REFUSED (the one who demanded has to decide), WAR (declared, but the game has not started it yet); ends: when the time to answer or decide is over
 	local out = {}
 	for _, c in ipairs(Crisis(s) and s.crisis.list or {}) do
@@ -223,6 +226,8 @@ local function Over(s, world, c) Drop(s, c); News(s, world, "CRISIS_OVER", c.by,
 local function Void(s, world, c)      -- passing the city to a teammate is no way out: the crisis goes with it
 	return not Lives(world, c.by) or not Lives(world, c.owner) or not Holder(world, c.x, c.y) or world.Team(world.CityOwner(c.x, c.y)) ~= world.Team(c.owner) or Against(s, world, world.Team(c.by), world.Team(c.owner))
 end
+local function Core(world, c) return world.Capital(c.owner) == Key(c.x, c.y) or #world.Cities(c.owner) <= 1 end      -- it may have become the capital or the last city since the demand
+local function Voted(s, c) return Any(s.wars, function(w) return w.conference and Any(w.conference.demands, function(d) return d.key == Key(c.x, c.y) end) end) end
 local function Reply(s, world, c, yes)
 	c.state, c.since = yes and "YIELDED" or "REFUSED", world.Turn()
 	News(s, world, yes and "CRISIS_YIELDED" or "CRISIS_REFUSED", c.owner, c.by, c.x, c.y)
@@ -325,11 +330,11 @@ War.Hook("crisis", "turn", function(s, world, acts)
 	for _, e in ipairs(s.crisis.list) do      -- a crisis that ends is taken out of a new list, so this one stays whole
 		local waited, team = now - e.since, world.Team(e.by)
 		if not Void(s, world, e) then e.owner = world.CityOwner(e.x, e.y) end
-		if Void(s, world, e) or (e.state == "YIELDED" or e.state == "WAR") and waited >= N.TRIES then Over(s, world, e)
+		if Void(s, world, e) or (e.state == "ASKED" or e.state == "YIELDED") and Core(world, e) or (e.state == "YIELDED" or e.state == "WAR") and waited >= N.TRIES then Over(s, world, e)
 		elseif e.state == "ASKED" then
 			if not HasHuman(world, world.Team(e.owner)) then Judge(s, world, e) elseif waited >= N.ANSWER then Reply(s, world, e, false) end      -- the first: its player left the game
 		elseif e.state == "YIELDED" then
-			if not Moves(acts, e.x, e.y) then table.insert(acts, { act = "CEDE", x = e.x, y = e.y, from = e.owner, to = e.by }) end
+			if not Moves(acts, e.x, e.y) and not Voted(s, e) then table.insert(acts, { act = "CEDE", x = e.x, y = e.y, from = e.owner, to = e.by }) end
 		elseif e.state == "REFUSED" then
 			if HasHuman(world, team) then if waited >= N.ANSWER then BackDown(s, world, e) end
 			elseif waited > 0 then

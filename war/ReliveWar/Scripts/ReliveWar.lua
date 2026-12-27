@@ -76,7 +76,7 @@ local function Watch(actor, only)      -- only: look just at wars of the actor w
 				if HasHuman(a) ~= HasHuman(b) then swap = HasHuman(a) else swap = count[tb] > count[ta] end
 			end
 			if swap then a, b = b, a end
-			Start(a, b, false, War.FriendAgainst(S, world, a, b))
+			Start(a, b, false, not War.Refused(S, world, a, b) and War.FriendAgainst(S, world, a, b) or nil)      -- a war after a refused demand is its own
 		end
 	end
 	local left, alive = {}, {}
@@ -123,7 +123,7 @@ local DO = {
 		if War.Between(S, world, a.by, a.against) then return end
 		local against = Declare({ by = a.by, team = world.Team(a.against) })
 		if not against then Log("ATTACK", world.Civ(a.by), "refused by the game")
-		elseif not War.Between(S, world, a.by, against) then Start(a.by, against, false, War.FriendAgainst(S, world, a.by, against)) end
+		elseif not War.Between(S, world, a.by, against) then Start(a.by, against, false) end      -- its own war, also if a friend fights that country already
 	end,
 	CEDE = function(a)
 		local ok = Safe("cede", WarEngine.GiveCity, a.x, a.y, a.to)
@@ -200,7 +200,7 @@ end
 
 GameEvents.OnGameTurnStarted.Add(function() Safe("turn", OnTurn) end)
 GameEvents.PlayerTurnStarted.Add(function(p) Safe("player", OnPlayer, p) end)      -- OnPlayerTurnEnded exists too, but never comes
-GameEvents.PlayerTurnStartComplete.Add(function(p) if IsMajor(p) then Safe("loyal", Loyal) end end)      -- the game takes loyalty away while a country's turn begins, so it is filled up again after that
+GameEvents.PlayerTurnStartComplete.Add(function(p) if IsMajor(p) then Safe("loyal", Loyal); if War.On(S, "home") then Safe("bonus", WarEngine.SetBonus, p, War.Strong(S, p)) end end end)      -- the game takes loyalty away while a country's turn begins, so it is filled up again after that
 GameEvents.OnCombatOccurred.Add(function(...) Safe("combat", OnCombat, ...) end)
 GameEvents.CityConquered.Add(function(...) Safe("city", OnCity, ...) end)
 GameEvents.RWAR_Command.Add(function(p, k) Safe("command", OnCommand, p, k) end)

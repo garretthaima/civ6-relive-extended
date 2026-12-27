@@ -20,7 +20,7 @@ function View.Answers(S, world, me)
 			local ask, goals = w.asks[3 - side], 0
 			for _, g in ipairs(w.goals) do if g.side == side then goals = goals + 1 end end
 			if w.conference then Add(rows, "Peace conference with " .. foe .. ": vote below before you end this turn. Points you do not spend are lost.")
-			elseif ask and not ask.answer then
+			elseif ask and not ask.answer and not w.agreed then
 				local bound = War.Change("mustagree", false, S, world, w, side)
 				local text = world.Name(ask.by) .. " asks for a peace conference" .. (ask.free and " and demands nothing" or "") .. ". "
 				if bound then text = text .. "Your side seeks peace, so it can't refuse."
@@ -42,7 +42,7 @@ function View.Answers(S, world, me)
 			Add(rows, "The game has not let your war over " .. city .. " begin yet. It is tried again every turn.", { "Back down", { Do = "BACKDOWN", Id = c.id } })
 		end
 	end
-	if War.On(S, "ambition") and not War.Ambition(S, me) and #War.AmbitionOffers(S, world, me) > 0 then Add(rows, "Pick an ambition below. There is no deadline, but it only counts from the turn in which you pick it.") end
+	if War.On(S, "ambition") and not War.Ambition(S, me) and #War.AmbitionOffers(S, world, me) > 0 then Add(rows, "Pick an ambition below. There is no deadline, but only what happens after you pick it counts.") end
 	return rows
 end
 
@@ -102,13 +102,21 @@ function View.CrisisRows(rows, S, world, me)
 		end
 		local groups, order = {}, {}
 		for _, g in ipairs(War.Protected(S, world)) do
-			local k = g.of .. "/" .. g.team .. "/" .. g.ends
-			if not groups[k] then groups[k] = { g = g, by = {} }; table.insert(order, k) end
-			table.insert(groups[k].by, world.Name(g.by))
+			local allied, human = false, false      -- an ally of the attacker stays out, a player is asked nothing
+			for _, m in ipairs(world.Majors()) do
+				allied = allied or world.Team(m) == g.team and world.Allied(g.by, m)
+				human = human or Ours(world, m, g.by) and world.Human(m)
+			end
+			if not allied then
+				local k = g.of .. "/" .. g.team .. "/" .. g.ends .. (human and "/human" or "")
+				if not groups[k] then groups[k] = { g = g, by = {}, human = human }; table.insert(order, k) end
+				table.insert(groups[k].by, Who(world, g.by, me))
+			end
 		end
 		for _, k in ipairs(order) do
 			local g, by = groups[k].g, groups[k].by
-			Add(rows, Join(by) .. (#by == 1 and " protects " or " protect ") .. Who(world, g.of, me) .. " against " .. Team(world, g.team, me) .. " for " .. Left(world, g.ends) .. " more. " .. (#by == 1 and "It joins" or "They join") .. " at once if " .. (g.of == me and "you are" or world.Name(g.of) .. " is") .. " attacked.")
+			if groups[k].human then Add(rows, Big(Join(by)) .. " promised to protect " .. Who(world, g.of, me) .. " against " .. Team(world, g.team, me) .. " for " .. Left(world, g.ends) .. " more. A player decides alone whether to join.")
+			else Add(rows, Join(by) .. (#by == 1 and " protects " or " protect ") .. Who(world, g.of, me) .. " against " .. Team(world, g.team, me) .. " for " .. Left(world, g.ends) .. " more. " .. (#by == 1 and "It joins" or "They join") .. " at once if " .. (g.of == me and "you are" or world.Name(g.of) .. " is") .. " attacked.") end
 		end
 	end
 	if revenge then for _, p in ipairs(world.Majors()) do

@@ -29,6 +29,12 @@ local world = {
 	end,
 }
 War.AddFacts(world)
+local function State(a, b)      -- HasAllied and HasDeclaredFriendship exist in the game script only; the game's own screens ask this
+	local row = GameInfo.DiplomaticStates[Players[a]:GetDiplomaticAI():GetDiplomaticStateIndex(b)]
+	return row and row.StateType
+end
+world.Allied = function(a, b) return a ~= b and State(a, b) == "DIPLO_STATE_ALLIED" end
+world.Friends = function(a, b) return world.Allied(a, b) or a ~= b and State(a, b) == "DIPLO_STATE_DECLARED_FRIEND" end
 local function Send(command)
 	local p = { OnStart = "RWAR_Command" }
 	for k, v in pairs(command) do p[k] = v end

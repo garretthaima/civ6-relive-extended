@@ -1,4 +1,6 @@
 # War system: plan, draft 3 (2026-12-26)
+
+Crises, revenge, the home front and ambitions came later. They can be switched off one by one and are described in `PARTS.md`; this file is about the wars themselves.
 Draft 1 was approved in general; draft 2 added rising vote costs and lower tension for returned cities; draft 3 stops the winner from dragging a war on, makes cities that were no war goal harder to win, and says exactly how tension counts. Steps 1 and 2 (rules, war screen, world tension and joining) are built and work in a single-player test game with Relive; two players and teams are not tested yet. All numbers are first guesses to be tuned by playing. With them, a country that is losing badly is worn out after about 25 turns, an even war after about 80, and in an ordinary war Britain and France join after about 8 turns and America after about 37, or after 20 to 30 if their joining brings much more fighting.
 
 ## The idea in short

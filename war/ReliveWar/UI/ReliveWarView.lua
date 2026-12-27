@@ -10,6 +10,12 @@ local function Team(world, team, me)
 	return #out > 0 and Join(out) or "a country that is gone"
 end
 View.Join, View.Plural, View.Team = Join, Plural, Team      -- for ReliveWarViewParts.lua
+local BROKEN = "This part of the screen can't be shown. The rest still works."
+local function Part(f, ...)      -- an error in a newer part must never take the war goals and the peace off the screen
+	local ok, result = pcall(f, ...)
+	if ok then return result or true end
+	print("RWAR|ERROR|screen|" .. tostring(result))
+end
 local function Goal(world, g) return g.kind == "UNITS" and "destroy " .. R.UNITS_NEEDED .. " units of " .. world.Name(g.target) or "capture " .. world.CityName(g.x, g.y) end
 
 local function Points(rows, S, world, w, me, side)
@@ -174,7 +180,7 @@ function View.Rows(S, world, me)
 	local rows, any = {}, false
 	Tension(rows, S, world, me)
 	if S.on then
-		local answers = View.Answers(S, world, me)
+		local answers = Part(View.Answers, S, world, me) or { { text = BROKEN } }
 		if #answers > 0 then table.insert(rows, { text = "Needs your answer", title = true }) end
 		for _, row in ipairs(answers) do table.insert(rows, row) end
 	end
@@ -203,7 +209,7 @@ function View.Rows(S, world, me)
 		end
 	end
 	if not any then table.insert(rows, { text = "You are not at war. Your war fatigue is " .. (S.fat[me] or 0) .. " of " .. R.BROKEN .. "." }) end
-	if S.on then View.HomeRows(rows, S, world, me); View.CrisisRows(rows, S, world, me); View.AmbitionRows(rows, S, world, me) end
+	if S.on then for _, f in ipairs({ View.HomeRows, View.CrisisRows, View.AmbitionRows }) do if not Part(f, rows, S, world, me) then table.insert(rows, { text = BROKEN }) end end end
 	News(rows, S, world, me, "What happened before", false)
 	return rows
 end
@@ -228,7 +234,7 @@ function View.Waiting(S, world, me)
 		if item.turn == world.Turn() and (item.result == "JOINED" and item.b == mine or item.result == "PEACE" and (item.a == mine or item.b == mine)) then table.insert(open, "news" .. item.turn) break end
 	end
 	if S.on then
-		n = #View.Answers(S, world, me)
+		n = #(Part(View.Answers, S, world, me) or {})
 		for _, c in ipairs(War.Crises(S)) do if c.state == "ASKED" and world.Team(c.owner) == world.Team(me) then table.insert(open, "crisis" .. c.id) end end
 	end
 	return n, open
