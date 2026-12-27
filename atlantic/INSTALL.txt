@@ -1,4 +1,4 @@
-Relive Atlantic Map 0.10
+Relive Atlantic Map 0.11
 
 1. In Steam, own Rise and Fall and Gathering Storm, and subscribe to:
    - Relive World Wars - GS - Official
@@ -12,6 +12,14 @@ Relive Atlantic Map 0.10
 5. Single Player > Create Game > Map Type:
    "Relive Atlantic (America and Europe)".
    Leave Resources Placement on its default so Relive's resources appear.
+Multiplayer: the host sets everything, the guest only picks a leader.
+- Ruleset Gathering Storm, map "Relive Atlantic (America and Europe)"
+- Start era: World War I (1911-1918). The default, Ancient, starts in 1850.
+- Game speed: Standard. Multiplayer starts out on Online, which halves all costs.
+- The lobby opens with 8 places. Add places up to 12, set the 10 free ones to AI, then choose
+  their leaders and the teams (list below).
+- Both should run Civ 6 in the same language.
+- On turn 1 both screens should say 1911 and show the same cities.
 Choose the other countries yourself in Advanced Setup. Random ones can include
 Japan, China, Australia or Brazil, which are not on this map: they would start
 in some odd spot, such as eastern Europe.
@@ -22,6 +30,9 @@ Danzig, Denmark, Egypt, Estonia, Georgia, Greenland, Hail, Iceland, Iraq,
 Ireland, Kuban, Latvia, Lebanon, Liechtenstein, Luxembourg, Monaco,
 Montenegro, Morocco, Newfoundland, Rif, Romania, San Marino, Serbia, Sweden, Ukraine,
 Vatican, Yugoslavia.
+With the twelve countries below, seven of these make way for a starting city: Croatia, Egypt,
+Lebanon, Liechtenstein, Monaco, San Marino and Vatican. Untick them too and set the number of
+city-states to 28; it starts at 24, and the game then picks 24 of the ticked ones at random.
 In single player you can instead click "Load Database" at the top of Create Game,
 then create the game again and tick "Only Civilizations/CityStates with TSL"
 (YnAMP's checkbox, not offered in multiplayer).
@@ -29,10 +40,11 @@ If you have an older version, delete its ReliveAtlantic folder first.
 Five checkboxes in Advanced Setup, all on by default:
 "Terrain revealed at start" (for human players only), "Historical, fixed resources",
 "Country bonuses", "Russia and the US join later" and "Historical starting cities".
-"Historical, fixed resources": every resource is in the same place in every game: oil, coal,
+"Historical, fixed resources": every resource is in the same place in every game with
+  the same countries: oil, coal,
   iron and the like at their real sites, the rest in one recorded layout.
 The calendar starts at the real year of the start era (World War I: 1911). A turn is two months,
-so 1939 comes around turn 169 and the last turn, 291, is in 1959. Online speed: three months.
+so 1939 comes around turn 169 and the last turn, 291, is in 1959.
 Country bonuses, on top of what Relive gives:
 - Britain: ships built 40% faster
 - Germany: army units built 20% faster, submarines 50%; land units +3 strength in own territory
@@ -65,8 +77,10 @@ Computer-played Britain, France and the Netherlands also settle near home first.
 - World War I technologies cost 20% less; 100 extra gold, or 300 for countries without a wonder
 Suggested game: start era World War I (1911-1918), teams set in the multiplayer lobby
 - Team 1: Germany, Italy, Austria-Hungary, Ottomans
-- Team 2: Britain, France, Russia
-- No team: America, Spain, Norway, Poland, Finland
+- Team 2: Britain, France
+- No team: Russia, America, Spain, Norway, Poland, Finland
+  (put Russia on Team 2 if it should fight from the first day instead of joining later)
 "Russia and the US join later": 15 turns after war starts between Germany or Italy and
-Britain, France, Russia, Poland or Norway, the USSR declares war on Germany and Italy; after 25, the US.
+Britain, France, Russia, Poland or Norway, Russia (or the USSR) declares war on Germany and Italy;
+after 25, the US. Only if the computer plays them and they are on no team.
 For multiplayer, everyone needs exactly the same version of this folder.

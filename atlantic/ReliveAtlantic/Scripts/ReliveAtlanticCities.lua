@@ -3,7 +3,7 @@
 local CITIES = {
 	CIVILIZATION_AMERICA = { { 17, 31, 5, "Washington" }, { 21, 35, 9, "New York" }, { 6, 36, 7, "Chicago" } },
 	CIVILIZATION_GERMANY = { { 92, 54, 9, "Berlin" }, { 88, 57, 6, "Hamburg" }, { 89, 45, 5, "Munich" } },
-	CIVILIZATION_ROME = { { 89, 30, 5, "Rome" }, { 86, 40, 5, "Milan" }, { 92, 26, 5, "Naples" } },
+	CIVILIZATION_ROME = { { 89, 30, 5, "Rome" }, { 86, 40, 4, "Milan" }, { 92, 26, 5, "Naples" } },
 	CIVILIZATION_RWW_AUSTRIA_HUNGARY = { { 95, 42, 7, "Vienna" }, { 100, 40, 6, "Budapest" }, { 92, 37, 4, "Trieste" } },
 	CIVILIZATION_OTTOMAN = { { 114, 28, 7, "Constantinople" }, { 111, 21, 4, "Smyrna" }, { 129, 11, 2, "Damascus" } },
 	CIVILIZATION_ENGLAND = { { 75, 57, 9, "London" }, { 72, 61, 5, "Liverpool" }, { 117, 6, 3, "Alexandria" } },
@@ -39,7 +39,7 @@ local KITS = {
 	["Paris"] = { { "BUILDING_EIFFEL_TOWER", "flat" }, { "DISTRICT_COMMERCIAL_HUB", "trade", MARKET }, { "DISTRICT_CAMPUS", "campus", LIBRARY }, { "DISTRICT_THEATER", "town", MUSEUM } },
 	["Marseille"] = { { "DISTRICT_INDUSTRIAL_ZONE", "industry", WORKS }, { "DISTRICT_HARBOR", "port", LIGHTHOUSE } },
 	["Algiers"] = { { "DISTRICT_CAMPUS", "campus", LIBRARY } },
-	["St. Petersburg"] = { { "DISTRICT_INDUSTRIAL_ZONE", "industry", WORKS }, { "DISTRICT_CAMPUS", "campus", LIBRARY }, { "DISTRICT_THEATER", "town", { "BUILDING_RWW_ART_INSTITUTE" } }, { "BUILDING_HERMITAGE", "river" }, { "BUILDING_RWW_REGIMENT_CHURCH", "centre" } },
+	["St. Petersburg"] = { { "BUILDING_HERMITAGE", "river" }, { "DISTRICT_INDUSTRIAL_ZONE", "industry", WORKS }, { "DISTRICT_CAMPUS", "campus", LIBRARY }, { "DISTRICT_THEATER", "town", { "BUILDING_RWW_ART_INSTITUTE" } }, { "BUILDING_RWW_REGIMENT_CHURCH", "centre" } },
 	["Moscow"] = { { "DISTRICT_COMMERCIAL_HUB", "trade", MARKET }, { "DISTRICT_CAMPUS", "campus", LIBRARY } },
 	["Odessa"] = { { "DISTRICT_HARBOR", "port", LIGHTHOUSE } },
 	["Madrid"] = { { "DISTRICT_INDUSTRIAL_ZONE", "industry", WORKS }, { "DISTRICT_ENTERTAINMENT_COMPLEX", "any", { "BUILDING_RWW_BULL_RING" } } },

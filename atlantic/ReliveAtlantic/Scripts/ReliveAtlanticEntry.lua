@@ -1,8 +1,9 @@
 -- "Russia and the US join later": both start outside the teams. Once Germany or Italy has been at war with Britain, France, Russia, Poland
--- or Norway for some turns without a break, a computer-played USSR and then a computer-played US declare war on that side. Each does so once.
+-- or Norway for some turns without a break, a computer-played Russia or USSR and then a computer-played US
+-- declare war on that side. Each does so once. A Russia that is already in the war (on the Allied team) has nothing left to join.
 local AXIS = { CIVILIZATION_GERMANY = true, CIVILIZATION_ROME = true }
 local ALLIES = { CIVILIZATION_ENGLAND = true, CIVILIZATION_FRANCE = true, CIVILIZATION_RUSSIA = true, CIVILIZATION_RWW_POLAND = true, CIVILIZATION_NORWAY = true }
-local JOIN = { { civ = "CIVILIZATION_RWW_USSR", after = 15 }, { civ = "CIVILIZATION_AMERICA", after = 25 } }
+local JOIN = { { civ = "CIVILIZATION_RUSSIA", after = 15 }, { civ = "CIVILIZATION_RWW_USSR", after = 15 }, { civ = "CIVILIZATION_AMERICA", after = 25 } }
 
 local function Civ(id) return PlayerConfigurations[id]:GetCivilizationTypeName() end
 local function AtWar(a, b) return Players[a]:GetDiplomacy():IsAtWarWith(b) end

@@ -21,6 +21,8 @@ tests = {
  'they may make peace later and stay out': 'WAR(0,2) for t=1,40 do TURN(t) end W={} WAR(0,2) for t=41,99 do TURN(t) end assert(N==2)',
  'a human US decides for itself': 'HUMAN[5]=true WAR(0,2) for t=1,99 do TURN(t) end assert(N==1 and not at(5,0))',
  'USSR on the German team never attacks it': 'TEAM[4]=1 WAR(0,2) for t=1,99 do TURN(t) end assert(N==1 and not at(4,0))',
+  'Russia in the place of the USSR joins at 25': 'CIVS[4]="RUSSIA" for t=1,40 do if t==10 then WAR(0,3) end TURN(t); assert(at(4,0)==(t>=25),t) end assert(N==2)',
+ 'Russia on the Allied team is in from the start': 'CIVS[4]="RUSSIA" TEAM[4]=2 WAR(0,3) assert(at(4,0)) for t=1,40 do TURN(t) end assert(N==1)',
  'without teams both Axis countries at war are targets': 'TEAM[1]=9 TEAM[6]=8 WAR(0,2) WAR(1,2) for t=1,20 do TURN(t) end assert(at(4,0) and at(4,1) and not at(4,6))'}
 bad = 0
 for name, code in [*tests.items(), ('checkbox off: script stays out', 'assert(TURN==nil)'), ('checkbox off (0): script stays out', 'assert(TURN==nil)')]:

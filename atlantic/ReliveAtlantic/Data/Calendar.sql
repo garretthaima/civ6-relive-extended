@@ -2,6 +2,6 @@
 -- Config.sql chooses the calendar that begins with the start era; these are the real years. Turns stay 291.
 UPDATE StartEras SET Year = Year + 5850 WHERE Year < 0;
 DELETE FROM GameSpeed_Turns;
--- Two months a turn: from 1911, World War II begins around turn 169 and the last turn is in 1959.
+-- Two months a turn at every speed: from 1911, World War II begins around turn 169 and the last turn is in 1959.
 INSERT INTO GameSpeed_Turns (GameSpeedType, MonthIncrement, TurnsPerIncrement)
-	SELECT GameSpeedType, CASE GameSpeedType WHEN 'GAMESPEED_ONLINE' THEN 3 ELSE 2 END, 291 FROM GameSpeeds;
+	SELECT GameSpeedType, 2, 291 FROM GameSpeeds;

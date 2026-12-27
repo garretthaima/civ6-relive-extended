@@ -129,6 +129,13 @@ local function TryWorks(when) local ok, err = pcall(Works, when); if not ok then
 
 local function Start()
 	if Game.GetLocalPlayer() < 0 or MapConfiguration.GetValue("MapName") ~= "ReliveAtlantic" then return end
+	local out = {}      -- every resource once all scripts have run, for comparing two games
+	for i = 0, Map.GetPlotCount() - 1 do
+		local plot = Map.GetPlotByIndex(i)
+		local r = GameInfo.Resources[plot:GetResourceType()]
+		if r then table.insert(out, r.ResourceType:sub(10) .. "," .. plot:GetX() .. "," .. plot:GetY() .. (plot:IsWater() and "w" or "")) end
+		if #out == 60 or i == Map.GetPlotCount() - 1 then print("RATL_FINAL|" .. table.concat(out, ";")) out = {} end
+	end
 	local ok, err = pcall(function() Cities("start"); Probe(); Room(); Snapshot() end); if not ok then print("RATL_ERROR|probe|" .. tostring(err)) end
 	TryWorks("start")
 	print("RATL_AUTOPLAY|start, turn " .. Game.GetCurrentGameTurn() .. ", for " .. TURNS)
