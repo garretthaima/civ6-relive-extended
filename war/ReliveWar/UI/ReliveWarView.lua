@@ -73,7 +73,7 @@ local function Conference(rows, S, world, w, me, side)
 			if d.votes[side][n] == me then table.insert(buttons, { "Take back", { Do = "VOTE", War = w.id, Key = d.key, More = 0 } }) end
 			table.insert(rows, { text = text .. ". Your side's votes " .. (mine and "for" or "against") .. ": " .. n, buttons = buttons })
 			if mine and d.kind == "CITY" then
-				table.insert(rows, { text = "If you do not win " .. what .. ", you " .. (d.keep and "keep it, and world tension jumps." or "give it back."), buttons = { d.keep and { "Give back", { Do = "KEEP", War = w.id, Key = d.key, Keep = 0 } } or { "Keep it", { Do = "KEEP", War = w.id, Key = d.key, Keep = 1 } } } })
+				table.insert(rows, { text = "If you do not win " .. what .. ", you " .. (d.keep and "keep it, and world tension rises by " .. R.HEAT_KEPT / 2 .. "." or "give it back, and world tension drops by " .. -R.HEAT_BACK / 2 .. "."), buttons = { d.keep and { "Give back", { Do = "KEEP", War = w.id, Key = d.key, Keep = 0 } } or { "Keep it", { Do = "KEEP", War = w.id, Key = d.key, Keep = 1 } } } })
 			end
 		end
 	end
@@ -81,17 +81,32 @@ end
 local RESULTS = { WON = "%s won %s from %s", KEPT = "%s kept %s although %s blocked it", BACK = "%s gave %s back to %s" }
 local function News(rows, S, world, me)
 	if not S.news or #S.news == 0 then return end
-	table.insert(rows, { text = "Past peace conferences", title = true })
+	table.insert(rows, { text = "What happened", title = true })
 	for _, n in ipairs(S.news) do
 		local text
 		if n.result == "PEACE" then text = "Peace between " .. Team(world, n.a, me) .. " and " .. Team(world, n.b, me)
+		elseif n.result == "JOINED" then text = world.Name(n.by) .. " joined the war against " .. Team(world, n.b, me)
 		elseif n.result == "GOLD" then text = world.Name(n.from) .. " pays gold to " .. world.Name(n.by)
 		else text = RESULTS[n.result]:format(world.Name(n.by), world.CityName(n.x, n.y), world.Name(n.from)) end
 		table.insert(rows, { text = "Turn " .. n.turn .. ": " .. text .. "." })
 	end
 end
+local function Tension(rows, S, world, me)
+	local text = "World tension: " .. War.Tension(S) .. " of " .. R.HEAT_MOST / 2 .. "."
+	if S.joining then for i, stage in ipairs(War.STAGES) do if not S.stages[i] then      -- only the next stage that still has somebody in it
+		local names = {}
+		for _, p in ipairs(world.Majors()) do
+			local already = false
+			for k in pairs(S.joined) do if k:match("^%d+") == tostring(p) then already = true end end
+			if stage.civs[world.Civ(p)] and not world.Human(p) and not already then table.insert(names, world.Name(p)) end
+		end
+		if #names > 0 then text = text .. " At " .. stage.at .. ", " .. Join(names) .. (#names == 1 and " joins" or " join") .. " the war against Germany and Italy." break end
+	end end end
+	table.insert(rows, { text = text })
+end
 function View.Rows(S, world, me)
 	local rows, any = {}, false
+	Tension(rows, S, world, me)
 	for _, w in ipairs(S.wars) do
 		local side = War.Side(w, world, me)
 		if side then

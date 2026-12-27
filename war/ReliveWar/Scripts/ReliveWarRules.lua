@@ -1,4 +1,4 @@
--- The rules of the war system: goals, points, fatigue and the peace conference. See war/DESIGN.md.
+-- The rules of the war system: goals, points, fatigue, the peace conference and world tension. See war/DESIGN.md.
 -- Nothing in here calls Civ 6. The game is reached through "world" (facts) and through the list of actions that Turn returns, so tests can play it alone.
 -- Everything is worked out in a fixed order and without random numbers, so every computer in a multiplayer game gets the same result.
 War = {}
@@ -10,6 +10,9 @@ local R = {
 	FAT_TURN = 1, FAT_REST = -2, FAT_LOSS = 2, FAT_KILL = -1, FAT_CITY_LOST = 10, FAT_CAPITAL_LOST = 30, FAT_CITY_TAKEN = -5,
 	VOTE = 10,      -- the first vote on a demand; each further one costs this much more
 	GOLD = 10, GOLD_TURNS = 30,
+	-- World tension, counted in halves because a destroyed unit is worth half a point: 200 halves are 100.
+	HEAT_MOST = 200, HEAT_WAR = 10, HEAT_TURN = 2, HEAT_REST = -2, HEAT_KILL = 1, HEAT_CITY = 10, HEAT_KEPT = 16, HEAT_BACK = -10,
+	STAGE_GAP = 5, TRUCE = 10,      -- turns between two stages of joining, and after a conference before a country may join against the same side again
 	NEWS = 12,      -- how many results the screen can look back on
 }
 War.R = R
@@ -22,6 +25,14 @@ local CLAIMS = {
 	CIVILIZATION_RWW_POLAND = { { 97, 47 } },      -- Silesia
 }
 local CLAIM_DISTANCE = 6
+-- Who joins against Germany and Italy, and at what tension. It starts once one of them is at war with any country in this list.
+local AXIS = { CIVILIZATION_GERMANY = true, CIVILIZATION_ROME = true }
+War.STAGES = {
+	{ at = 20, civs = { CIVILIZATION_ENGLAND = true, CIVILIZATION_FRANCE = true } },
+	{ at = 40, civs = { CIVILIZATION_RWW_POLAND = true, CIVILIZATION_NORWAY = true } },
+	{ at = 60, civs = { CIVILIZATION_RUSSIA = true, CIVILIZATION_RWW_USSR = true } },
+	{ at = 80, civs = { CIVILIZATION_AMERICA = true } },
+}
 
 -- ===== Saving. The state is a plain table; it is stored in the game as text, always written in the same order.
 local function Order(a, b)
@@ -63,9 +74,11 @@ function War.Unpack(text)
 end
 
 -- ===== Small helpers
-function War.New() return { wars = {}, fat = {}, caps = {}, pay = {}, nextId = 1 } end
+function War.New() return { wars = {}, fat = {}, caps = {}, pay = {}, nextId = 1, heat = 0, first = {}, joined = {}, stages = {}, truce = {}, joining = true } end
 local function Key(x, y) return x .. ":" .. y end
 local function Tire(s, p, n) s.fat[p] = math.max(0, math.min(R.BROKEN, (s.fat[p] or 0) + n)) end
+local function Heat(s, n) s.heat = math.max(0, math.min(R.HEAT_MOST, s.heat + n)) end
+function War.Tension(s) return math.floor(s.heat / 2) end
 local function Earn(w, p, n) w.points[p] = (w.points[p] or 0) + n end
 function War.Side(w, world, p) local t = world.Team(p); return t == w.teams[1] and 1 or t == w.teams[2] and 2 or nil end
 function War.Between(s, world, a, b)
@@ -76,6 +89,12 @@ function War.Get(s, id) for _, w in ipairs(s.wars) do if w.id == id then return 
 local function Members(world, team) local out = {} for _, p in ipairs(world.Majors()) do if world.Team(p) == team then table.insert(out, p) end end return out end
 local function Worst(s, world, team) local f = 0 for _, p in ipairs(Members(world, team)) do f = math.max(f, s.fat[p] or 0) end return f end
 local function HasHuman(world, team) for _, p in ipairs(Members(world, team)) do if world.Human(p) then return true end end return false end
+
+local function Tell(s, item)
+	s.news = s.news or {}
+	table.insert(s.news, 1, item)
+	while #s.news > R.NEWS do table.remove(s.news) end
+end
 
 -- ===== War goals
 local function CountGoals(w, side) local n = 0 for _, g in ipairs(w.goals) do if g.side == side then n = n + 1 end end return n end
@@ -138,10 +157,11 @@ local function ComputerGoals(s, world, w)
 end
 
 -- ===== Beginning, fighting
-function War.Begin(s, world, attacker, defender)
+function War.Begin(s, world, attacker, defender, joined)      -- joined: drawn in by world tension. That does not raise tension again, or one stage would set off the next.
 	local w = { id = s.nextId, start = world.Turn(), teams = { world.Team(attacker), world.Team(defender) }, goals = {}, points = {}, lost = {}, taken = {}, asks = {}, broken = {}, set = false }
 	s.nextId = s.nextId + 1
 	table.insert(s.wars, w)
+	if joined then Tell(s, { turn = world.Turn(), result = "JOINED", by = attacker, b = w.teams[2] }) else Heat(s, R.HEAT_WAR) end
 	ComputerGoals(s, world, w)
 	return w
 end
@@ -150,6 +170,7 @@ function War.Kill(s, world, killer, victim)
 	if not w then return end
 	Earn(w, killer, R.KILL)
 	w.lost[victim] = (w.lost[victim] or 0) + 1
+	Heat(s, R.HEAT_KILL)
 	Tire(s, victim, R.FAT_LOSS); Tire(s, killer, R.FAT_KILL)
 end
 function War.CityTaken(s, world, new, old, x, y)
@@ -157,6 +178,8 @@ function War.CityTaken(s, world, new, old, x, y)
 	if not w then return end
 	local k = Key(x, y)
 	local was = w.taken[k]
+	if s.first[k] == nil then s.first[k] = old end
+	if world.Team(s.first[k]) ~= world.Team(new) then Heat(s, R.HEAT_CITY) end      -- going back to its first owner lowers tension instead, see Returned
 	if was and world.Team(was.from) == world.Team(new) then w.taken[k] = nil; Earn(w, new, R.RETAKE)
 	elseif not was then w.taken[k] = { x = x, y = y, from = old, capital = s.caps[old] == k } end
 	Tire(s, old, R.FAT_CITY_LOST + (s.caps[old] == k and R.FAT_CAPITAL_LOST or 0))
@@ -225,11 +248,7 @@ local function Open(s, world, w, noDemands)      -- noDemands: the side that ask
 	w.conference, w.asks = c, {}
 	for side = 1, 2 do for _, p in ipairs(Members(world, w.teams[side])) do if not world.Human(p) then ComputerVotes(s, world, w, p) end end end
 end
-local function Tell(s, item)
-	s.news = s.news or {}
-	table.insert(s.news, 1, item)
-	while #s.news > R.NEWS do table.remove(s.news) end
-end
+local function Pair(a, b) return math.min(a, b) .. ":" .. math.max(a, b) end
 local function Close(s, world, w)      -- what the game has to do now
 	local acts = { { act = "PEACE", a = w.teams[1], b = w.teams[2] } }
 	for _, d in ipairs(w.conference.demands) do
@@ -237,6 +256,7 @@ local function Close(s, world, w)      -- what the game has to do now
 		if d.kind == "CITY" then
 			local still = world.CityOwner(d.x, d.y) == d.by and world.Alive(d.from)
 			local result = won and "WON" or (d.keep and not d.given) and "KEPT" or "BACK"
+			if still and result == "KEPT" then Heat(s, R.HEAT_KEPT) end
 			if still and result == "BACK" then table.insert(acts, { act = "GIVE", x = d.x, y = d.y, to = d.from }) end
 			table.insert(acts, { act = "RESULT", war = w.id, key = d.key, result = result, by = d.by, from = d.from })
 			Tell(s, { turn = world.Turn(), result = result, x = d.x, y = d.y, by = d.by, from = d.from })
@@ -246,6 +266,7 @@ local function Close(s, world, w)      -- what the game has to do now
 			Tell(s, { turn = world.Turn(), result = "GOLD", by = d.by, from = d.from })
 		end
 	end
+	s.truce[Pair(w.teams[1], w.teams[2])] = world.Turn() + R.TRUCE
 	Tell(s, { turn = world.Turn(), result = "PEACE", a = w.teams[1], b = w.teams[2] })
 	return acts
 end
@@ -278,6 +299,52 @@ function War.Ask(s, world, p, id, noDemands)
 	if Worst(s, world, w.teams[other]) >= R.BROKEN then War.Answer(s, world, judge, id, true)
 	elseif not HasHuman(world, w.teams[other]) then War.Answer(s, world, judge, id, Agrees(s, world, w, other, noDemands)) end
 	return true
+end
+
+-- ===== World tension
+local function Returned(s, world)      -- a captured city that is back with its first owner, however that came about: retaken, freed by a friend, or given back
+	for _, k in ipairs(Keys(s.first)) do
+		local x, y = k:match("^(%-?%d+):(%-?%d+)$")
+		local o = world.CityOwner(tonumber(x), tonumber(y))
+		if not o then s.first[k] = nil      -- the city is gone
+		elseif o >= 0 and world.Team(o) == world.Team(s.first[k]) then s.first[k] = nil; Heat(s, R.HEAT_BACK) end
+	end
+end
+function War.Listed(civ) for i, stage in ipairs(War.STAGES) do if stage.civs[civ] then return i end end end
+local function Foes(s, world)      -- the teams of Germany and Italy that are at war with a country in the list
+	local out, seen = {}, {}
+	for _, a in ipairs(world.Majors()) do if AXIS[world.Civ(a)] and not seen[world.Team(a)] then
+		for _, b in ipairs(world.Majors()) do
+			if War.Listed(world.Civ(b)) and not seen[world.Team(a)] and War.Between(s, world, a, b) then seen[world.Team(a)] = true; table.insert(out, world.Team(a)) end
+		end
+	end end
+	return out
+end
+function War.CanJoin(s, world, p, team)      -- a computer country that is not in this war, was not in it before, and would not drag a player in
+	return world.Team(p) ~= team and not HasHuman(world, world.Team(p)) and not s.joined[p .. ":" .. team]
+end
+local function Join(s, world, acts)
+	local foes, now = Foes(s, world), world.Turn()
+	if #foes == 0 then s.joined, s.stages, s.lastStage = {}, {}, nil return end      -- peace with all of them: the next war starts from the first stage again
+	for _, team in ipairs(foes) do for _, p in ipairs(world.Majors()) do      -- whoever was in it and made peace stays out
+		for _, w in ipairs(s.wars) do local side = War.Side(w, world, p); if side and w.teams[3 - side] == team then s.joined[p .. ":" .. team] = true end end
+	end end
+	if not s.joining then return end
+	for i, stage in ipairs(War.STAGES) do
+		local due, asked = {}, {}
+		for _, team in ipairs(foes) do for _, p in ipairs(world.Majors()) do
+			if stage.civs[world.Civ(p)] and War.CanJoin(s, world, p, team) then table.insert(due, { act = "JOIN", by = p, team = team }) end
+		end end
+		if not s.stages[i] and War.Tension(s) >= stage.at then
+			if #due == 0 then s.stages[i] = now      -- nobody left to join: no reason to hold up the next stage
+			elseif not s.lastStage or now - s.lastStage >= R.STAGE_GAP then s.stages[i], s.lastStage = now, now end
+		end
+		if not s.stages[i] then break end
+		for _, a in ipairs(due) do      -- one the game refuses is tried again next turn, because it is still not at war then
+			local pair = Pair(world.Team(a.by), a.team)
+			if now >= (s.truce[pair] or 0) and not asked[pair] then asked[pair] = true; table.insert(acts, a) end
+		end
+	end
 end
 
 -- ===== Once a turn. Returns what the game has to do, in order.
@@ -319,5 +386,8 @@ function War.Turn(s, world)
 		end
 	end
 	s.pay = pay
+	Heat(s, #s.wars > 0 and R.HEAT_TURN or R.HEAT_REST)      -- once for the whole world, however many wars there are
+	Returned(s, world)
+	Join(s, world, acts)
 	return acts
 end

@@ -11,7 +11,7 @@ end
 
 local saved = Game:GetProperty(SAVE)
 local S = saved and Safe("load", War.Unpack, saved) or War.New()
-local function Save() Game:SetProperty(SAVE, War.Pack(S)) end
+local function Save() Game:SetProperty(SAVE, War.Pack(S)); Game:SetProperty("RWAR_ACTIVE", 1) end      -- RWAR_ACTIVE tells the map's script that joining is handled here
 
 local world = {
 	Turn = function() return Game.GetCurrentGameTurn() end,
@@ -36,6 +36,11 @@ local function IsMajor(p) if p == nil or p < 0 then return false end if major[p]
 local function EachPair(teamA, teamB, f)
 	for _, a in ipairs(world.Majors()) do for _, b in ipairs(world.Majors()) do if world.Team(a) == teamA and world.Team(b) == teamB then f(a, b) end end end
 end
+local function Start(attacker, defender, joined)
+	local w = War.Begin(S, world, attacker, defender, joined)
+	Log(joined and "JOINED" or "WAR", w.id, world.Civ(attacker), world.Civ(defender), "goals so far " .. #w.goals .. ", tension " .. War.Tension(S))
+	EachPair(w.teams[1], w.teams[2], function(x, y) Safe("block peace", WarEngine.BlockPeace, x, y) end)
+end
 -- Civ 6 has no known event that says who declared war. A new war is noticed when a country's turn ends, and counts as that country's.
 local function Watch(actor)
 	local ids = world.Majors()
@@ -43,9 +48,7 @@ local function Watch(actor)
 		if a < b and world.Team(a) ~= world.Team(b) and Players[a]:GetDiplomacy():IsAtWarWith(b) and not War.Between(S, world, a, b) then
 			local attacker, defender = a, b
 			if actor and world.Team(actor) == world.Team(b) then attacker, defender = b, a end
-			local w = War.Begin(S, world, attacker, defender)
-			Log("WAR", w.id, world.Civ(attacker), world.Civ(defender), "goals so far " .. #w.goals)
-			EachPair(w.teams[1], w.teams[2], function(x, y) Safe("block peace", WarEngine.BlockPeace, x, y) end)
+			Start(attacker, defender)
 		end
 	end end
 	local left = {}
@@ -61,11 +64,20 @@ local DO = {
 	GIVE = function(a) Log("GIVE", a.x .. ":" .. a.y, world.Civ(a.to), Safe("give", WarEngine.GiveCity, a.x, a.y, a.to)) end,
 	GOLD = function(a) Safe("gold", WarEngine.PayGold, a.from, a.to, a.amount) end,
 	RESULT = function(a) Log("RESULT", a.war, a.key, a.result, world.Civ(a.by), "against " .. world.Civ(a.from)) end,
+	JOIN = function(a)
+		local against
+		EachPair(world.Team(a.by), a.team, function(x, y) if Safe("declare", WarEngine.DeclareWar, x, y) and x == a.by then against = against or y end end)
+		if not against then Log("JOIN", world.Civ(a.by), "refused by the game, tried again next turn")
+		elseif not War.Between(S, world, a.by, against) then Start(a.by, against, true) end
+	end,
 	OVER = function(a) Log("OVER", a.war) end,
 }
 local function OnTurn()
+	local on = MapConfiguration.GetValue("ReliveAtlanticEntry")      -- the map's own checkbox for countries joining a war
+	S.joining = on ~= false and on ~= 0
 	Watch(nil)
 	for _, a in ipairs(War.Turn(S, world)) do DO[a.act](a) end
+	Log("TENSION", War.Tension(S), #S.wars .. " wars")
 	for _, w in ipairs(S.wars) do
 		local text = {}
 		for _, p in ipairs(War.Keys(w.points)) do table.insert(text, world.Civ(p) .. " " .. w.points[p] .. " points, fatigue " .. (S.fat[p] or 0)) end
@@ -78,12 +90,13 @@ local function OnTurnEnded(p) if IsMajor(p) then Watch(p); Save() end end
 local function Dead(p, unit) local u = unit and unit >= 0 and Players[p]:GetUnits():FindID(unit); return u and (u:IsDead() or u:IsDelayedDeath()) end
 local function OnCombat(attacker, attackerUnit, defender, defenderUnit)
 	if not IsMajor(attacker) or not IsMajor(defender) then return end
+	if not War.Between(S, world, attacker, defender) then Watch(attacker) end      -- war can be declared and fought in the same turn
 	local a, d = Dead(attacker, attackerUnit), Dead(defender, defenderUnit)
 	if a then War.Kill(S, world, defender, attacker) end
 	if d then War.Kill(S, world, attacker, defender) end
 	if a or d then Save() end
 end
-local function OnCity(new, old, _, x, y) if IsMajor(new) and IsMajor(old) then War.CityTaken(S, world, new, old, x, y); Save() end end
+local function OnCity(new, old, _, x, y) if IsMajor(new) and IsMajor(old) then if not War.Between(S, world, new, old) then Watch(new) end War.CityTaken(S, world, new, old, x, y); Save() end end
 
 -- The players' choices. They come from the screen through the game's own synced command, so every computer runs them in the same order.
 local COMMANDS = {

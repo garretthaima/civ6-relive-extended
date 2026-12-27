@@ -5,6 +5,7 @@ for f, a in (('luaL_openlibs', [vp]), ('luaL_loadstring', [vp, ctypes.c_char_p])
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'ReliveWar')
 read = lambda *p: open(os.path.join(ROOT, *p), encoding='utf-8').read()
 import re
+from concurrent.futures import ThreadPoolExecutor
 rules, engine, main = (read('Scripts', f) for f in ('ReliveWarRules.lua', 'ReliveWarEngine.lua', 'ReliveWar.lua')); rules = 'do ' + rules + '\nend'      # each file keeps its private names, as in the game
 view, panel = (read('UI', f) for f in ('ReliveWarView.lua', 'ReliveWarPanel.lua'))
 
@@ -37,7 +38,7 @@ HUM[2]=true eq(War.Ask(S,world,0,1),true) eq(War.Answer(S,world,2,1,true),true)
 eq(w.points[0],56,"Germany's points") eq(w.points[2],23,"France's points")
 eq(votes(0,1,"84:46",2),2) eq(votes(0,1,"82:50",2),1) eq(votes(2,1,"84:46",2),1) eq(votes(2,1,"82:50",2),1)
 War.Keep(S,world,0,1,"82:50",false) turn()
-eq(find("RESULT","84:46").result,"WON") eq(find("RESULT","82:50").result,"BACK") eq(at(82,50).p,2) eq(at(84,46).p,0) eq(#S.wars,0) eq(ACTS[1].act,"PEACE")
+eq(find("RESULT","84:46").result,"WON") eq(find("RESULT","82:50").result,"BACK") eq(at(82,50).p,2) eq(at(84,46).p,0) eq(#S.wars,0) assert(find("PEACE"))
 '''
 rule_tests = {
  "the plan's example comes out as written": EXAMPLE,
@@ -66,6 +67,18 @@ rule_tests = {
  'gold is paid for 30 turns, and stops with a new war': 'w=War.Begin(S,world,0,2) turn(10) S.fat[2]=60 w.points[0]=200 War.Ask(S,world,0,1) w.points[0]=200 votes(0,1,"GOLD1",5) turn(20) n=0 for _,a in ipairs(ACTS) do if a.act=="GOLD" then n=n+1 end end eq(n,20) turn(20) n=0 for _,a in ipairs(ACTS) do if a.act=="GOLD" then n=n+1 end end eq(n,30)',
  'a destroyed country ends the war': 'War.Begin(S,world,0,4) DEAD[4]=true for _,c in ipairs(C) do if c.p==4 then c.p=0 end end turn() eq(#S.wars,0) assert(find("OVER"))',
  'two wars at once stay apart': 'a=War.Begin(S,world,0,2) b=War.Begin(S,world,3,0) kill(0,3,2) eq(b.points[0],2) eq(a.points[0],nil) take(0,75,57) eq(next(a.taken),nil) assert(b.taken["75:57"].capital)',
+ 'tension follows the plan': 'War.Begin(S,world,0,4) eq(S.heat,10) kill(0,4,3) eq(S.heat,13) take(0,101,46) eq(S.heat,23) turn() eq(S.heat,25) take(4,101,46) eq(S.heat,25) turn() eq(S.heat,17)',
+ 'tension counts a turn once, however many wars there are, and falls in peace': 'War.Begin(S,world,2,0) War.Begin(S,world,3,4) War.Begin(S,world,4,2) h=S.heat turn() eq(S.heat,h+2) S.wars={} turn(5) eq(S.heat,h-8) turn(60) eq(S.heat,0)',
+ 'a city freed by a friend also lowers tension, once': 'War.Begin(S,world,0,2) War.Begin(S,world,3,0) take(0,84,46) take(3,84,46) turn() h=S.heat at(84,46).p=2 turn() eq(S.heat,h+2-10) turn() eq(S.heat,h+2-10+2)',
+ 'keeping raises tension by 8, giving back lowers it by 5': 'w=War.Begin(S,world,0,2) take(0,84,46) take(0,82,50) turn(10) S.fat[2]=60 War.Ask(S,world,0,1) War.Keep(S,world,0,1,"82:50",false) S.heat=100 S.joining=false turn() eq(S.heat,100+16-2) turn() eq(S.heat,114-2-10)',
+ 'an ordinary war against Poland: Britain joins at about turn 8, Russia 27, America 37': 'NAME[1]="CIVILIZATION_AMERICA" NAME[2]="CIVILIZATION_RUSSIA" TEAM[1]=9 HUM[1]=false table.insert(C,{x=60,y=60,p=5,cap=true}) War.Begin(S,world,0,4) S.fat={} on={} for i=1,45 do if not War.Between(S,world,0,4) then break end S.fat[4]=0 S.fat[0]=0 War.Get(S,1).asks={} S.heat=math.min(200,S.heat+1+(i%8==0 and 10 or 0)) local n=#ACTS turn() for j=n+1,#ACTS do if ACTS[j].act=="JOIN" then on[ACTS[j].by]=i War.Begin(S,world,ACTS[j].by,0,true) end end end assert(math.abs(on[3]-8)<=1,on[3]) assert(math.abs(on[2]-27)<=1,on[2]) assert(math.abs(on[1]-37)<=1,on[1])',
+ 'joining does not raise tension': 'War.Begin(S,world,0,4) h=S.heat War.Begin(S,world,3,0,true) eq(S.heat,h)',
+ 'joining needs a war of Germany or Italy with a country in the list': 'S.heat=200 War.Begin(S,world,2,4) turn(3) eq(find("JOIN"),nil)',
+ 'high tension: the stages still come 5 turns apart': 'NAME[2]="CIVILIZATION_AMERICA" S.heat=200 War.Begin(S,world,0,4) turn() eq(find("JOIN").by,3) War.Begin(S,world,3,0,true) ACTS={} turn(4) eq(find("JOIN"),nil) turn() eq(find("JOIN").by,2)',
+ 'a refused declaration is tried again, a player is never drawn in': 'S.heat=60 HUM[2]=true War.Begin(S,world,0,4) turn(3) n=0 for _,a in ipairs(ACTS) do if a.act=="JOIN" then eq(a.by,3) n=n+1 end end eq(n,3)',
+ 'a country that made peace stays out, until there is peace with all': 'S.heat=60 War.Begin(S,world,0,4) w=War.Begin(S,world,3,0,true) turn(2) table.remove(S.wars,2) ACTS={} turn(3) for _,a in ipairs(ACTS) do assert(a.act~="JOIN" or a.by==2) end S.wars={} turn() S.heat=60 War.Begin(S,world,0,4) ACTS={} turn() eq(find("JOIN").by,2) n=0 for _,a in ipairs(ACTS) do if a.act=="JOIN" then n=n+1 end end eq(n,2)',
+ 'nobody joins within 10 turns of a conference with the same side': 'w=War.Begin(S,world,0,3) turn(10) S.fat[3]=60 War.Ask(S,world,0,1) turn() eq(#S.wars,0) S.heat=60 turn() S.heat=60 War.Begin(S,world,0,4) ACTS={} turn(8) for _,a in ipairs(ACTS) do assert(a.act~="JOIN" or a.by==2) end t=T turn() for _,a in ipairs(ACTS) do if a.act=="JOIN" and a.by==3 then ok=true end end assert(ok)',
+ 'joining can be switched off': 'S.joining=false S.heat=200 War.Begin(S,world,0,4) turn(20) eq(find("JOIN"),nil)',
  'saving and loading changes nothing': EXAMPLE.split('War.Keep')[0] + 't=War.Pack(S) U=War.Unpack(t) eq(War.Pack(U),t) S=U w=S.wars[1] turn() eq(at(82,50).p,0) eq(#S.wars,0)',
 }
 # Made-up wars: every side fights at random (only here in the test), computers and players choose freely; saved and loaded every turn.
@@ -73,6 +86,7 @@ FUZZ = r'''
 local r=SEED; local function rnd(n) r=(r*1103515245%2147483648+12345)%2147483648 return math.floor(r/65536)%n end
 LONG=0; local function check()
  for _,w in ipairs(S.wars) do for p,n in pairs(w.points) do assert(n>=0 and n==math.floor(n),"points "..n) end local b=math.min(w.broken[1] or 9999,w.broken[2] or 9999) assert(w.conference or T-b<5 or T-w.start<10,"dragged on") LONG=math.max(LONG,T-w.start) end
+ assert(S.heat>=0 and S.heat<=200 and S.heat==math.floor(S.heat))
  for p,f in pairs(S.fat) do assert(f>=0 and f<=100) end
  local t=War.Pack(S) S=War.Unpack(t) assert(War.Pack(S)==t) TRACE[#TRACE+1]=t end
 TRACE={}; ENDED=0; HUM={}; for p=0,4 do HUM[p]=rnd(3)==0 end
@@ -92,10 +106,13 @@ for i=1,220 do
   end
  end
  for p=0,4 do local n=#world.Cities(p) if n==0 and not DEAD[p] and rnd(4)==0 then DEAD[p]=true end end
- turn() check()
+ local n=#ACTS turn() check()
+ for j=n+1,#ACTS do local a=ACTS[j] if a.act=="JOIN" then      -- the pretend game sometimes refuses
+  assert(not HUM[a.by],"a player was dragged in") local foe for p=0,4 do if TEAM[p]==a.team and not DEAD[p] then foe=foe or p end end
+  assert(foe and not War.Between(S,world,a.by,foe),"already at war") if rnd(3)>0 then War.Begin(S,world,a.by,foe,true) JOINED=(JOINED or 0)+1 end end end
 end
 for _,a in ipairs(ACTS) do if a.act=="PEACE" then ENDED=ENDED+1 end end
-SUM=ENDED..","..LONG..","..#table.concat(TRACE)
+SUM=ENDED..","..(JOINED or 0)..","..LONG..","..#table.concat(TRACE)
 '''
 # ===== The whole add-on in a pretend Civ 6
 GAME = r'''
@@ -103,14 +120,14 @@ LOG={} function print(s) LOG[#LOG+1]=s end PROP=PROP or {}
 local function ev() return setmetatable({},{__index=function(t,k) local e={f={}} e.Add=function(f) e.f[#e.f+1]=f end rawset(t,k,e) return e end}) end
 GameEvents=ev() function fire(n,...) for _,f in ipairs(GameEvents[n].f) do f(...) end end
 include=function() end
-Game={GetProperty=function(_,k) return PROP[k] end,SetProperty=function(_,k,v) assert(type(v)=="string") PROP[k]=v end,GetCurrentGameTurn=function() return T end}
-ATWAR={} NEVER={} GOLD={} local function k(a,b) return math.min(a,b)*10+math.max(a,b) end
+Game={GetProperty=function(_,k) return PROP[k] end,SetProperty=function(_,k,v) assert(type(v)=="string" or type(v)=="number") PROP[k]=v end,GetCurrentGameTurn=function() return T end}
+WarTypes={FORMAL_WAR=1} MapConfiguration={GetValue=function(k) assert(k=="ReliveAtlanticEntry") return OPTION end} ATWAR={} NEVER={} GOLD={} local function k(a,b) return math.min(a,b)*10+math.max(a,b) end
 local function iter(l) local i=0 return function() i=i+1 if l[i] then return i,l[i] end end end
 CityTransferTypes={BY_GIFT=1}
 CityManager={GetCityAt=function(x,y) local c=at(x,y) return c and {GetOwner=function() return c.p end,GetX=function() return x end,GetY=function() return y end,c=c} or nil end,TransferCity=function(o,to,how) assert(how==1) if NOGIFT then error("no such call") end o.c.p=to end}
 UNIT={} Players={} PlayerConfigurations={}
 for p=0,4 do GOLD[p]=95 PlayerConfigurations[p]={GetCivilizationTypeName=function() return NAME[p] end}
- local d={IsAtWarWith=function(_,o) return ATWAR[k(p,o)] or false end,NeverMakePeaceWith=function(_,o) NEVER[k(p,o)]=true end,MakePeaceWith=function(_,o) for a=0,4 do for b=0,4 do if TEAM[a]==TEAM[p] and TEAM[b]==TEAM[o] then ATWAR[k(a,b)]=nil end end end end}
+ local d={IsAtWarWith=function(_,o) return ATWAR[k(p,o)] or false end,NeverMakePeaceWith=function(_,o) NEVER[k(p,o)]=true end,DeclareWarOn=function(_,o,t,f) assert(t==1 and f==true) if not REFUSE then declare(p,o) end end,MakePeaceWith=function(_,o) for a=0,4 do for b=0,4 do if TEAM[a]==TEAM[p] and TEAM[b]==TEAM[o] then ATWAR[k(a,b)]=nil end end end end}
  Players[p]={GetTeam=function() return TEAM[p] end,IsHuman=function() return HUM[p] or false end,IsAlive=function() return not DEAD[p] end,IsMajor=function() return true end,GetDiplomacy=function() return d end,
   GetTreasury=function() return {GetGoldBalance=function() return GOLD[p] end,ChangeGoldBalance=function(_,n) GOLD[p]=GOLD[p]+n end} end,
   GetUnits=function() return {FindID=function(_,id) return UNIT[id] end} end,
@@ -134,11 +151,15 @@ cmd(1,{Do="ASK",War=1,Free=0}) assert(state().wars[1].conference,"no conference"
 cmd(0,{Do="VOTE",War=1,Key="84:46",More=1}) cmd(0,{Do="VOTE",War=1,Key="84:46",More=1}) cmd(0,{Do="VOTE",War=1,Key="GOLD2",More=1}) cmd(1,{Do="KEEP",War=1,Key="84:46",Keep=0})
 '''
 game_tests = {
- 'a war from start to finish': PLAY + 'go(1) eq(war(0,2),false) eq(war(1,2),false) eq(#state().wars,0) assert(logged("|PEACE|") and logged("|RESULT|1|84:46|")) assert(not logged("ERROR"))',
+ 'a war from start to finish': PLAY + 'go(1) eq(war(0,2),false) eq(war(1,2),false) for _,w in ipairs(state().wars) do assert(w.id~=1) end assert(logged("|PEACE|") and logged("|RESULT|1|84:46|")) assert(not logged("ERROR"))',
  'loading a saved game goes on from the same place': PLAY + 'local before=PROP.RWAR_STATE GameEvents=nil LOAD() eq(PROP.RWAR_STATE,before) go(1) eq(war(0,2),false) assert(not logged("ERROR"))',
  'handing back fails: the war still ends, and the log says so': 'NOGIFT=true ' + PLAY + 'for i=1,9 do cmd(0,{Do="VOTE",War=1,Key="84:46",More=0}) end go(1) eq(war(0,2),false) assert(logged("ERROR|give"))',
  'a peace made outside our rules is noticed': 'go(1) declare(3,4) go(2) ATWAR={} go(1) eq(#state().wars,0) assert(logged("without a conference"))',
  'nonsense from the screen changes nothing': 'go(1) declare(0,2) go(1) local b=PROP.RWAR_STATE cmd(0,nil) cmd(0,{}) cmd(0,{Do="VOTE",War=9,Key="?"}) cmd(3,{Do="GOAL",War=1,Kind="UNITS",Target=2}) cmd(0,{Do="ANSWER",War=1,Yes=1}) cmd(0,{Do="NOGOAL",War=1,Index=77}) eq(PROP.RWAR_STATE,b) assert(not logged("ERROR"))',
+ 'Britain and France join a war, and are noted as attackers': 'go(1) declare(0,4) fire("OnPlayerTurnEnded",0) local s=state() s.heat=60 PROP.RWAR_STATE=War.Pack(s) LOAD() go(1) eq(war(3,0),true) eq(war(2,1),true) eq(#state().wars,3) assert(logged("|JOINED|2|CIVILIZATION_FRANCE|")) assert(not logged("ERROR")) eq(PROP.RWAR_ACTIVE,1) go(2) eq(#state().wars,3)',
+ 'the game refuses a declaration: tried again': 'REFUSE=true go(1) declare(0,4) go(1) local s=state() s.heat=60 PROP.RWAR_STATE=War.Pack(s) LOAD() go(2) eq(#state().wars,1) assert(logged("refused by the game")) REFUSE=false go(1) eq(#state().wars,3)',
+ 'the map option switches joining off': 'OPTION=false go(1) declare(0,4) go(1) local s=state() s.heat=200 PROP.RWAR_STATE=War.Pack(s) LOAD() go(9) eq(#state().wars,1)',
+ 'declared and fought in the same turn: nothing is lost': 'go(1) declare(0,2) at(84,46).p=0 fire("CityConquered",0,2,9,84,46) die(5) UNIT[6]={IsDead=function() return false end,IsDelayedDeath=function() return false end} fire("OnCombatOccurred",0,6,2,5) local w=state().wars[1] assert(w.taken["84:46"]) eq(w.points[0],1) eq(w.teams[1],1)',
  'nobody pays more gold than there is': 'go(1) WarEngine.PayGold(2,0,500) eq(GOLD[2],0) eq(GOLD[0],190) WarEngine.PayGold(2,0,10) eq(GOLD[0],190)',
 }
 # ===== The screen, with pretend controls. Clicking sends the command through the pretend game.
@@ -170,11 +191,12 @@ screen_tests = {
  'choosing and removing goals by clicking': 'go(1) declare(0,2) fire("OnPlayerTurnEnded",0) look() assert(press("Add goal","Capture Paris (capital), worth 40")) assert(not text():find("Capture Paris")) assert(press("Remove","capture Paris")) assert(text():find("Capture Paris")) go(3) look() assert(not press("Add goal"))',
  'cities you have not seen are not listed': 'HIDDEN={["84:46"]=true} go(1) declare(0,2) fire("OnPlayerTurnEnded",0) look() assert(not text():find("Capture Nancy")) assert(text():find("Capture Lille"))',
  'the window opens by itself for a conference, once': CONFER + 'eq(Controls.Window.hidden,false) Controls.CloseButton.click() press("Vote") eq(Controls.Window.hidden,true)',
- 'voting, taking back and giving back by clicking': CONFER + 'assert(press("Vote (10)","demand Nancy")) assert(press("Vote (20)","demand Nancy")) assert(press("Take back","demand Nancy")) assert(press("Vote (20)","demand Nancy")) assert(press("Give back","Lille")) VOTES=dump() go(1) look() eq(war(0,2),false) eq(at(82,50).p,2) assert(text():find("Past peace conferences")) assert(text():find("gave Lille back to France"))',
- "the enemy's points and votes never show during a conference": CONFER + 'for _,l in ipairs(Controls.Rows.kids) do if l.Text.text:find("Enemy.",1,true) then assert(not l.Text.text:find("point"),l.Text.text) end end local before=text() local s=state() local d=s.wars[1].conference.demands for _,x in ipairs(d) do local e=x.votes[2] for i=1,3 do table.insert(e,2) end end PROP.RWAR_STATE=War.Pack(s) look() eq(text(),before)',
+ 'voting, taking back and giving back by clicking': CONFER + 'assert(press("Vote (10)","demand Nancy")) assert(press("Vote (20)","demand Nancy")) assert(press("Take back","demand Nancy")) assert(press("Vote (20)","demand Nancy")) assert(press("Give back","Lille")) VOTES=dump() go(1) look() eq(war(0,2),false) eq(at(82,50).p,2) assert(text():find("What happened")) assert(text():find("gave Lille back to France"))',
+ "the enemy's points and votes never show during a conference": CONFER + 'for _,l in ipairs(Controls.Rows.kids) do if l.Text.text:find("Enemy.  France",1,true) then assert(not l.Text.text:find("point"),l.Text.text) end end local before=text() local s=state() local d=s.wars[1].conference.demands for _,x in ipairs(d) do local e=x.votes[2] for i=1,3 do table.insert(e,2) end end PROP.RWAR_STATE=War.Pack(s) look() eq(text(),before)',
  'a request from the enemy waits quietly and can be refused': 'go(1) declare(2,0) fire("OnPlayerTurnEnded",2) go(3) UNIT[6]={IsDead=function() return false end,IsDelayedDeath=function() return false end} die(5) for i=1,20 do fire("OnCombatOccurred",0,6,2,5) end go(9) look() eq(Controls.Window.hidden,true) eq(Controls.OpenButton.text,"War (1)") assert(press("Refuse","France asks")) eq(Controls.OpenButton.text,"War")',
  'the buddy sees the same war': FIGHT + 'ME=1 look() assert(text():find("You: 0 points")) assert(text():find("Germany: ")) assert(not press("Remove"))',
  'demanding nothing: no votes on your own city': FIGHT + 'look() assert(press("Demand nothing")) assert(state().wars[1].conference) look() assert(text():find("goes back: you offered peace")) assert(not press("Vote","You demand"))',
+ 'world tension and who joins next': 'go(1) look() assert(text():find("World tension: 0 of 100. At 20, France and Britain join the war against Germany and Italy.",1,true),text()) declare(0,4) fire("OnPlayerTurnEnded",0) local s=state() s.heat=60 PROP.RWAR_STATE=War.Pack(s) LOAD() go(1) look() assert(text():find("Britain joined the war against you and Italy",1,true),text()) assert(not text():find("At 20"))',
  'not at war': 'go(1) look() assert(text():find("You are not at war"))  eq(Controls.OpenButton.text,"War")',
  'hidden while talking to a leader, and Escape closes the window': 'go(1) look() Controls.OpenButton.click() eq(Controls.Window.hidden,false) eq(INPUT(1,27),true) eq(Controls.Window.hidden,true) eq(INPUT(1,27),false) HIDE() eq(Controls.OpenButton.hidden,true) SHOW() look() eq(Controls.OpenButton.hidden,false)',
 }
@@ -182,17 +204,20 @@ def run(*parts):
     s = L.luaL_newstate(); L.luaL_openlibs(s)
     r = L.luaL_loadstring(s, '\n'.join(parts).encode()) or L.lua_pcall(s, 0, 1, 0)
     out = (L.lua_tolstring(s, -1, None) or b'').decode(); L.lua_close(s); return r, out
+def many(jobs):      # each job has its own Lua, so they can run side by side
+    with ThreadPoolExecutor(4) as pool: return list(pool.map(lambda j: run(*j), jobs))
 bad = 0
 def show(name, wrong, text=''):
     global bad; bad += bool(wrong); print('FAIL ' if wrong else 'ok   ', name, text)
 for name, code in rule_tests.items(): r, out = run(rules, WORLD, code); show(name, r, out if r else '')
 tot = []
-for seed in range(1, 301):
-    r, out = run(rules, WORLD, 'SEED=%d' % seed, FUZZ, 'return SUM')
+worlds = many([(rules, WORLD, 'SEED=%d' % seed, FUZZ, 'return SUM') for seed in range(1, 301)])
+twice = many([(rules, WORLD, 'SEED=%d' % (i // 2 + 1), FUZZ, 'return SUM..table.concat(TRACE)') for i in range(80)])
+show('the same war twice gives the same result', any(twice[i] != twice[i + 1] or twice[i][0] for i in range(0, 80, 2)))
+for seed, (r, out) in enumerate(worlds, 1):
     if r: show('made-up wars, number %d' % seed, r, out); break
-    if seed <= 40 and run(rules, WORLD, 'SEED=%d' % seed, FUZZ, 'return SUM..table.concat(TRACE)') != run(rules, WORLD, 'SEED=%d' % seed, FUZZ, 'return SUM..table.concat(TRACE)'): show('the same war twice, number %d' % seed, True); break
     tot.append([int(x) for x in out.split(',')])
-else: show('300 made-up worlds: %d conferences, longest war %d turns' % (sum(t[0] for t in tot), max(t[1] for t in tot)), sum(t[0] for t in tot) == 0)
+else: show('300 made-up worlds: %d conferences, %d countries joined, longest war %d turns' % (sum(t[0] for t in tot), sum(t[1] for t in tot), max(t[2] for t in tot)), sum(t[0] for t in tot) == 0)
 load = 'function LOAD() GameEvents=nil ' + GAME.split('GameEvents=ev()')[0].split('PROP=PROP or {}')[1] + ' GameEvents=ev() ' + engine + '\n' + main + '\nend LOAD()'
 for name, code in game_tests.items(): r, out = run(rules, WORLD, GAME, load, code); show(name, r, out if r else '')
 tree = ET.fromstring(read('UI', 'ReliveWarPanel.xml')); parts = {i.get('Name'): [e.get('ID') for e in i.iter() if e.get('ID')] for i in tree.iter('Instance')}

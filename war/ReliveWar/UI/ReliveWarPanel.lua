@@ -8,6 +8,8 @@ local world = {
 	Turn = function() return Game.GetCurrentGameTurn() end,
 	Majors = function() local ids = PlayerManager.GetAliveMajorIDs(); table.sort(ids); return ids end,
 	Team = function(p) return Players[p]:GetTeam() end,
+	Civ = function(p) return PlayerConfigurations[p]:GetCivilizationTypeName() end,
+	Human = function(p) return Players[p]:IsHuman() end,
 	Name = function(p) return Locale.Lookup(PlayerConfigurations[p]:GetCivilizationShortDescription()) end,
 	CityOwner = function(x, y) local c = CityManager.GetCityAt(x, y); return c and c:GetOwner() or nil end,
 	CityName = function(x, y) local c = CityManager.GetCityAt(x, y); return c and Locale.Lookup(c:GetName()) or "a lost city" end,

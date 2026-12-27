@@ -1,5 +1,5 @@
 # War system: plan, draft 3 (2026-12-26)
-Draft 1 was approved in general; draft 2 added rising vote costs and lower tension for returned cities; draft 3 stops the winner from dragging a war on, makes cities that were no war goal harder to win, and says exactly how tension counts. The rules (step 1) are written and checked offline; so is the war screen. Nothing has run in Civ 6 yet. All numbers are first guesses to be tuned by playing. With them, a country that is losing badly is worn out after about 25 turns, an even war after about 80, and in an ordinary war Britain and France join after about 8 turns and America after about 37, or after 20 to 30 if their joining brings much more fighting.
+Draft 1 was approved in general; draft 2 added rising vote costs and lower tension for returned cities; draft 3 stops the winner from dragging a war on, makes cities that were no war goal harder to win, and says exactly how tension counts. The rules (step 1) are written and checked offline; so are the war screen and world tension with countries joining (step 2). Nothing has run in Civ 6 yet. All numbers are first guesses to be tuned by playing. With them, a country that is losing badly is worn out after about 25 turns, an even war after about 80, and in an ordinary war Britain and France join after about 8 turns and America after about 37, or after 20 to 30 if their joining brings much more fighting.
 
 ## The idea in short
 You declare war with goals. Goals and fighting earn points. The war ends in one peace conference, where both sides buy votes with their points in secret, as in the World Congress. Unlike Hearts of Iron, the loser has a hand to play too.
@@ -65,7 +65,7 @@ One number for the whole world, 0 to 100. The +1 a turn counts once for the whol
 
 | Event | Change |
 |---|---|
-| Declaring war on a major country | +5 |
+| Declaring war on a major country (not when a country joins because of tension) | +5 |
 | Each turn with any war between major countries | +1 in all, not for each war |
 | A unit destroyed | +0.5 |
 | A city captured | +5 |
@@ -80,9 +80,15 @@ One number for the whole world, 0 to 100. The +1 a turn counts once for the whol
 | 60 | Russia or the Soviet Union |
 | 80 | America |
 
+- Joining starts once Germany or Italy is at war with any country in this list. Wars elsewhere raise tension too, but do not set it off.
+- If tension is already high when that war starts, the stages still come at least 5 turns apart.
+- A country that made peace stays out until Germany and Italy have peace with everyone in the list. After a conference the same two sides also have 10 turns of truce.
+- A country that joins counts as the attacker in its own war with Germany and Italy, with its own goals and conference; Germany and Italy can pick 2 goals against it.
+- The city counts as given back when its first owner has it again, also if a friend freed it.
+
 If tension falls, countries that already joined stay in their war until it ends; it only decides who joins next.
 
-This replaces the map's fixed turns (5, 10, 15, 25). The map's own script stands down when this add-on is on. Human players always decide for themselves.
+This replaces the map's fixed turns (5, 10, 15, 25). The map's own script has to stand down when this add-on is on (it can see the game property RWAR_ACTIVE). The map's checkbox for joining switches this off too. Human players always decide for themselves.
 
 ## 6. Computer players
 - They start with real claims on this map: France the city nearest Alsace-Lorraine, Italy Trieste, Germany the Polish corridor, Poland Silesia, Russia Constantinople. Otherwise they want the nearest enemy city.
