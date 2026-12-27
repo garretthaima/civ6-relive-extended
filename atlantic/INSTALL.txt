@@ -1,4 +1,4 @@
-Relive Atlantic Map 0.11
+Relive Atlantic Map 0.12
 
 1. In Steam, own Rise and Fall and Gathering Storm, and subscribe to:
    - Relive World Wars - GS - Official
@@ -12,7 +12,9 @@ Relive Atlantic Map 0.11
 5. Single Player > Create Game > Map Type:
    "Relive Atlantic (America and Europe)".
    Leave Resources Placement on its default so Relive's resources appear.
-Multiplayer: the host sets everything, the guest only picks a leader.
+Multiplayer: the host sets up the game and the AI places. The guest picks their own leader AND their
+own team, the same team as the host (the host cannot set it), and only then clicks Ready.
+The host clicks Ready last: after that the AI places can no longer be changed.
 - Ruleset Gathering Storm, map "Relive Atlantic (America and Europe)"
 - Start era: World War I (1911-1918). The default, Ancient, starts in 1850.
 - Game speed: Standard. Multiplayer starts out on Online, which halves all costs.

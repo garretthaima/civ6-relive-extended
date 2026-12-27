@@ -21,15 +21,16 @@ print('      city-states that make room:', ', '.join(c[13:] for c in gone), '| s
 stub = '''
 S=0 P={} B={} KILLED={} FAILAT=nil LOG={}
 local function d(x1,y1,x2,y2) local a,b=x1-(y1-y1%2)/2,x2-(y2-y2%2)/2 return math.max(math.abs(a-b),math.abs(y1-y2),math.abs(a+y1-b-y2)) end
-GlobalParameters={CITY_MIN_RANGE=RNG}; GameInfo=INFO GameInfo.Units={UNIT_SETTLER={Index=7}}; GameConfiguration={GetValue=function() return OPT end}; MapConfiguration={GetValue=function() return "ReliveAtlantic" end}
+GlobalParameters={CITY_MIN_RANGE=RNG}; GameInfo=INFO GameInfo.Units={UNIT_SETTLER={Index=7}}; GameInfo.Improvements={[5]={ImprovementType="IMPROVEMENT_GOODY_HUT"}} ImprovementBuilder={SetImprovementType=function(p,i) p.v=i end} GameConfiguration={GetValue=function() return OPT end}; MapConfiguration={GetValue=function() return "ReliveAtlantic" end}
 local plots={} Map={GetPlotDistance=d,GetPlot=function(x,y) local k=y*148+x local t=LAND[k] if not t or x<0 or x>147 then return nil end
- if not plots[k] then local p={x=x,y=y,k=k,f=t[2],own=-1,dis=-1,won=-1} plots[k]=p
+ if not plots[k] then local p={x=x,y=y,k=k,f=t[2],own=-1,dis=-1,won=-1,v=-1} plots[k]=p if HUTS and t[1]==15 and t[2]==-1 then p.f=GameInfo.Features.FEATURE_SUK_KELP.Index elseif HUTS and t[1]<15 then p.v=5 end
   function p:GetX() return x end function p:GetY() return y end function p:GetIndex() return k end function p:GetFeatureType() return self.f end function p:IsNaturalWonder() return false end
+  function p:GetImprovementType() return self.v end
   function p:GetTerrainType() return t[1] end function p:IsWater() return t[1]>14 end function p:IsLake() return false end function p:IsMountain() return t[1]<15 and t[1]%3==2 end function p:IsHills() return t[1]<15 and t[1]%3==1 end
   function p:IsRiver() return t[3]==1 end function p:GetResourceType() return RES[k] or -1 end function p:GetOwner() return self.own end function p:GetDistrictType() return self.dis end function p:GetWonderType() return self.won end function p:IsCity() return self.city~=nil end end
  return plots[k] end}
 local function byplot(k) return Map.GetPlot(k%148,(k-k%148)/148) end
-local function putd(c,i,_,k) local p=byplot(k) BUILT=BUILT+1 if REFUSE or p.own~=c.o or p.dis~=-1 or p.city or p:IsMountain() or p:GetResourceType()~=-1 or d(p.x,p.y,c.x,c.y)>3 then return end p.dis=i p.town=c end
+local function putd(c,i,_,k) local p=byplot(k) BUILT=BUILT+1 if REFUSE or p.own~=c.o or p.dis~=-1 or p.city or p:IsMountain() or p:GetResourceType()~=-1 or d(p.x,p.y,c.x,c.y)>3 or p.v~=-1 or p.f==GameInfo.Features.FEATURE_SUK_KELP.Index then return end p.dis=i p.town=c end
 local function putb(c,i,_,k) local p=byplot(k) if REFUSE then return end local r=GameInfo.Buildings[i]
  if r.w then if WONDER[i] then return end if p.own~=c.o or p.dis~=-1 or p.won~=-1 or p.city or p:GetResourceType()~=-1 then return end p.won=i WONDER[i]=c.name elseif r.d~="DISTRICT_CITY_CENTER" then local x=GameInfo.Districts[p.dis] if not x or not (x.DistrictType==r.d or ALT[x.DistrictType]==r.d) then return end elseif not p.city then return end c.b[i]=true end
 WorldBuilder={CityManager=function() return {SetPlotOwner=function(_,x,y,o) local p=Map.GetPlot(x,y) assert(p.own==-1,"tile already owned") p.own=o end,CreateDistrict=function(_,c,i,a,k) putd(c,i,a,k) end,CreateBuilding=function(_,c,i,a,k) putb(c,i,a,k) end} end}
@@ -68,6 +69,7 @@ tests = {
  'full game: every city, size and name; one settler left; other units kept': full+'GO() assert(errs()==0,LAST) '+counts,
  'every district, building and wonder is placed at once': full+'GO() assert(errs()==0,LAST) for _,l in ipairs(LOG) do if l:find("RATL_BUILD") then DUMP=(DUMP or "")..l.."\\n" assert(l:find("|missing $"),l) end end local n=BUILT TURN() assert(BUILT==n and ENGLAND.gold==100 and ROME.gold==300)',
  'a game that refuses at first gets it all on turn 1, once': full+'REFUSE=true GO() assert(errs()==0,LAST) REFUSE=false TURN() assert(errs()==0,LAST) local n=BUILT TURN() assert(BUILT==n and WONDER[GameInfo.Buildings.BUILDING_BIG_BEN.Index]=="London")',
+ 'kelp and villages everywhere keep nothing out': 'HUTS=true '+full+'GO() assert(errs()==0,LAST) for _,l in ipairs(LOG) do if l:find("RATL_BUILD") then assert(l:find("|missing $"),l) end end',
  'a game that always refuses only logs it': full+'REFUSE=true GO() TURN() assert(errs()>20 and #GERMANY.c==3)',
  'exactly the city-states in the way leave': full+'GO() '+' '.join(f'assert(#{c[13:]}.u=={0 if c in gone else 2},"{c}")' for c in minors),
  'names survive a rename by the maps pack, later renames stay': full+'GO() for id,p in pairs(P) do for i,c in ipairs(p.c) do local n=c.name c.name="x" NAMED(id,i,c.x,c.y) assert(c.name==n) c.name="mine" NAMED(id,i,c.x,c.y) assert(c.name=="mine") end end',

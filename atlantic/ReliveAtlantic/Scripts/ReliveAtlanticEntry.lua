@@ -30,13 +30,15 @@ local function Check(turn)
 		if turn - since >= j.after and not Game:GetProperty(key) then
 			for _, id in ipairs(majors) do
 				if Civ(id) == j.civ and not Players[id]:IsHuman() then
-					Game:SetProperty(key, true)
+					local joined = true      -- a war the game refuses (a fresh peace, a friendship) is tried again next turn
 					for _, a in ipairs(axis) do
 						if Players[a]:GetTeam() ~= Players[id]:GetTeam() and not AtWar(id, a) then
 							Players[id]:GetDiplomacy():DeclareWarOn(a, WarTypes.FORMAL_WAR, true)
 							print("RATL_ENTRY|" .. turn .. "|" .. j.civ .. " declares war on " .. Civ(a) .. "|now at war " .. tostring(AtWar(id, a)))
+							joined = joined and AtWar(id, a)
 						end
 					end
+					if joined then Game:SetProperty(key, true) end
 				end
 			end
 		end

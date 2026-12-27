@@ -9,7 +9,7 @@ local function war(a,b) for x=0,6 do for y=0,6 do if TEAM[x]==TEAM[a] and TEAM[y
 WarTypes={FORMAL_WAR=1}; Game={GetProperty=function(_,k) return P[k] end,SetProperty=function(_,k,v) P[k]=v end}
 Players={}; PlayerConfigurations={}
 for i=0,6 do Players[i]={IsHuman=function() return HUMAN[i] or false end,GetTeam=function() return TEAM[i] end,GetDiplomacy=function() return {IsAtWarWith=function(_,o) return W[i*10+o] or false end,
- DeclareWarOn=function(_,o,t,f) assert(t==1 and f==true and TEAM[o]~=TEAM[i]); N=N+1; war(i,o) end} end}; PlayerConfigurations[i]={GetCivilizationTypeName=function() return "CIVILIZATION_"..CIVS[i] end} end
+ DeclareWarOn=function(_,o,t,f) assert(t==1 and f==true and TEAM[o]~=TEAM[i]); if REFUSE then return end N=N+1; war(i,o) end} end}; PlayerConfigurations[i]={GetCivilizationTypeName=function() return "CIVILIZATION_"..CIVS[i] end} end
 PlayerManager={GetAliveMajorIDs=function() return {0,1,2,3,4,5,6} end}; MapConfiguration={GetValue=function(k) if k=="MapName" then return "ReliveAtlantic" end return OPT end}
 GameEvents={OnGameTurnStarted={Add=function(f) TURN=f end}}; print=function(...) local t=table.concat({...}," "); assert(not t:find("ERROR"),t) end
 function at(a,b) return W[a*10+b] or false end
@@ -23,6 +23,7 @@ tests = {
  'USSR on the German team never attacks it': 'TEAM[4]=1 WAR(0,2) for t=1,99 do TURN(t) end assert(N==1 and not at(4,0))',
   'Russia in the place of the USSR joins at 25': 'CIVS[4]="RUSSIA" for t=1,40 do if t==10 then WAR(0,3) end TURN(t); assert(at(4,0)==(t>=25),t) end assert(N==2)',
  'Russia on the Allied team is in from the start': 'CIVS[4]="RUSSIA" TEAM[4]=2 WAR(0,3) assert(at(4,0)) for t=1,40 do TURN(t) end assert(N==1)',
+ 'a refused declaration is tried again': 'WAR(0,2) REFUSE=true for t=1,20 do TURN(t) end assert(N==0) REFUSE=nil TURN(21) assert(N==1 and at(4,0)) for t=22,24 do TURN(t) end assert(N==1)',
  'without teams both Axis countries at war are targets': 'TEAM[1]=9 TEAM[6]=8 WAR(0,2) WAR(1,2) for t=1,20 do TURN(t) end assert(at(4,0) and at(4,1) and not at(4,6))'}
 bad = 0
 for name, code in [*tests.items(), ('checkbox off: script stays out', 'assert(TURN==nil)'), ('checkbox off (0): script stays out', 'assert(TURN==nil)')]:

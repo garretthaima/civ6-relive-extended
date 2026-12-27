@@ -188,7 +188,10 @@ end
 
 local function Clear(plot)
 	local f = Feature(plot)
-	if f == "FEATURE_FOREST" or f == "FEATURE_JUNGLE" or f == "FEATURE_MARSH" then TerrainBuilder.SetFeatureType(plot, -1) end
+	-- Kelp and tribal villages stand at random and keep a district out, so they go too: the same tile then works in every game.
+	if f == "FEATURE_FOREST" or f == "FEATURE_JUNGLE" or f == "FEATURE_MARSH" or f == "FEATURE_SUK_KELP" then TerrainBuilder.SetFeatureType(plot, -1) end
+	local i = GameInfo.Improvements[plot:GetImprovementType()]
+	if i and i.ImprovementType == "IMPROVEMENT_GOODY_HUT" then ImprovementBuilder.SetImprovementType(plot, -1, -1) end
 end
 
 local function Build(city, building, plot)
