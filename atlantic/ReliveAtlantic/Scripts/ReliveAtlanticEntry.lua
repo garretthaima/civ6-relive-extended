@@ -14,6 +14,7 @@ local function Civ(id) return PlayerConfigurations[id]:GetCivilizationTypeName()
 local function AtWar(a, b) return Players[a]:GetDiplomacy():IsAtWarWith(b) end
 
 local function Check(turn)
+	if Game:GetProperty("RWAR_ACTIVE") == 1 then return end      -- our war add-on brings the countries in itself; it may set this after this file loads, so ask every turn
 	local majors, axis = PlayerManager.GetAliveMajorIDs(), {}
 	for _, a in ipairs(majors) do
 		if AXIS[Civ(a)] then

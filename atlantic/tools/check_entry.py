@@ -30,6 +30,8 @@ tests = {
  'Spain and Finland are never drawn in': 'WAR(0,2) for t=1,99 do TURN(t) end assert(not at(7,0) and not at(8,0))',
  'a human Britain decides for itself': 'CIVS[7]="RWW_POLAND" TEAM[3]=3 HUMAN[2]=true WAR(0,7) for t=1,99 do TURN(t) end assert(not at(2,0) and at(3,0))',
  'one that made peace before its turn is not drawn back in': 'CIVS[7]="RWW_POLAND" WAR(0,7) WAR(0,2) for t=1,8 do TURN(t) end for x=0,8 do W[70+x]=nil W[x*10+7]=nil end for t=9,99 do TURN(t) end assert(not at(7,0) and N==2)',
+ 'the war add-on is on: the map brings nobody in': 'P.RWAR_ACTIVE=1 WAR(0,2) for t=1,99 do TURN(t) end assert(N==0)',
+ 'the war add-on reports only after turn 1: still nobody': 'WAR(0,2) TURN(1) P.RWAR_ACTIVE=1 for t=2,99 do TURN(t) end assert(N==0)',
  'after a full peace the next war has its stages again': 'WAR(0,2) for t=1,40 do TURN(t) end assert(N==2) W={} TURN(41) CIVS[7]="RWW_POLAND" WAR(0,7) for t=42,99 do TURN(t); assert(at(2,0)==(t>=47),t); assert(at(4,0)==(t>=57),t); assert(at(5,0)==(t>=67),t) end assert(N==5)'}
 bad = 0
 for name, code in [*tests.items(), ('checkbox off: script stays out', 'assert(TURN==nil)'), ('checkbox off (0): script stays out', 'assert(TURN==nil)')]:

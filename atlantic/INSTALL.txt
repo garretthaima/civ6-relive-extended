@@ -1,4 +1,4 @@
-Relive Atlantic Map 0.13
+Relive Atlantic Map 0.14
 
 1. In Steam, own Rise and Fall and Gathering Storm, and subscribe to:
    - Relive World Wars - GS - Official
@@ -89,4 +89,5 @@ Poland or Norway, the others declare war on Germany and Italy too:
 Only countries played by the computer. One that has made peace stays out of the rest of that war.
 After peace with all five, the next war goes through the same stages again.
 Spain, Finland and the rest decide for themselves.
+With our separate war add-on switched on, these turn numbers do not apply: it decides when countries join.
 For multiplayer, everyone needs exactly the same version of this folder.
