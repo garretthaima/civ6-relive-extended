@@ -14,14 +14,14 @@ local function Leader(civ)
 		if PlayerConfigurations[p]:GetCivilizationTypeName() == civ then LuaEvents.DiplomacyRibbon_OpenDiplomacyActionView(p) end
 	end
 end
-Controls.Spain:RegisterCallback(Mouse.eLClick, function() Leader("CIVILIZATION_SPAIN") end)
+Controls.Britain:RegisterCallback(Mouse.eLClick, function() Leader("CIVILIZATION_ENGLAND") end)
 Controls.Enemy:RegisterCallback(Mouse.eLClick, function()
 	local me = Game.GetLocalPlayer()
 	for _, p in ipairs(PlayerManager.GetAliveMajorIDs()) do
 		if p ~= me and Players[me]:GetDiplomacy():IsAtWarWith(p) then Leader(PlayerConfigurations[p]:GetCivilizationTypeName()) return end
 	end
 end)
--- Every heavy tank of the player attacks the nearest enemy capital, with the same order as a right-click on it.
+-- Every heavy tank of the player attacks the nearest enemy city, with the same order as a right-click on it.
 Controls.Storm:RegisterCallback(Mouse.eLClick, function()
 	local me = Game.GetLocalPlayer()
 	for _, unit in Players[me]:GetUnits():Members() do
@@ -29,9 +29,10 @@ Controls.Storm:RegisterCallback(Mouse.eLClick, function()
 		if kind and kind.UnitType == "UNIT_HEAVY_TANK" and unit:GetX() >= 0 then
 			local x, y, best
 			for _, p in ipairs(PlayerManager.GetAliveMajorIDs()) do
-				local c = p ~= me and Players[me]:GetDiplomacy():IsAtWarWith(p) and Players[p]:GetCities():GetCapitalCity()
-				local d = c and Map.GetPlotDistance(unit:GetX(), unit:GetY(), c:GetX(), c:GetY())
-				if d and (not best or d < best) then best, x, y = d, c:GetX(), c:GetY() end
+				if p ~= me and Players[me]:GetDiplomacy():IsAtWarWith(p) then for _, c in Players[p]:GetCities():Members() do
+					local d = Map.GetPlotDistance(unit:GetX(), unit:GetY(), c:GetX(), c:GetY())
+					if not best or d < best then best, x, y = d, c:GetX(), c:GetY() end
+				end end
 			end
 			if x then
 				UI.LookAtPlot(x, y)

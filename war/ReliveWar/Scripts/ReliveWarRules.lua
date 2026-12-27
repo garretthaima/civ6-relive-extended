@@ -171,7 +171,7 @@ end
 
 -- ===== Beginning, fighting
 function War.Begin(s, world, attacker, defender, joined)      -- joined: drawn in by world tension. That does not raise tension again, or one stage would set off the next.
-	local w = { id = s.nextId, start = world.Turn(), teams = { world.Team(attacker), world.Team(defender) }, goals = {}, points = {}, lost = {}, taken = {}, retaken = {}, asks = {}, broken = {}, set = false, joined = joined and true or false }
+	local w = { id = s.nextId, start = world.Turn(), teams = { world.Team(attacker), world.Team(defender) }, goals = {}, points = {}, lost = {}, taken = {}, retaken = {}, asks = {}, broken = {}, set = false, joined = joined and true or false, who = { attacker, defender } }
 	s.nextId = s.nextId + 1
 	table.insert(s.wars, w)
 	if joined then Tell(s, { turn = world.Turn(), result = "JOINED", by = attacker, b = w.teams[2] }) else Heat(s, R.HEAT_WAR) end
@@ -359,6 +359,7 @@ function War.Foes(s, world)      -- the teams of Germany and Italy that attacked
 	end end
 	return out
 end
+function War.TruceEnd(s, world, p, team) return s.truce[Pair(world.Team(p), team)] or 0 end
 function War.CanJoin(s, world, p, team)      -- a computer country that is not in this war, was not in it before, and would not drag a player in
 	return world.Team(p) ~= team and not HasHuman(world, world.Team(p)) and not s.joined[p .. ":" .. team]
 end
@@ -381,7 +382,7 @@ local function Join(s, world, acts)
 		if not s.stages[i] then break end
 		for _, a in ipairs(due) do      -- one the game refuses is tried again next turn, because it is still not at war then
 			local pair = Pair(world.Team(a.by), a.team)
-			if now >= (s.truce[pair] or 0) and not asked[pair] then asked[pair] = true; table.insert(acts, a) end
+			if now >= War.TruceEnd(s, world, a.by, a.team) and not asked[pair] then asked[pair] = true; table.insert(acts, a) end
 		end
 	end
 end
@@ -402,7 +403,7 @@ function War.Turn(s, world)
 				if o and o >= 0 and War.Side(w, world, o) == winner and War.Side(w, world, w.taken[k].from) ~= winner then cities = cities + 1 end
 			end
 			Heat(s, cities * R.HEAT_KEPT)
-			table.insert(acts, { act = "OVER", war = w.id }); Tell(s, { turn = world.Turn(), result = "OVER", a = w.teams[winner], cities = cities })
+			table.insert(acts, { act = "OVER", war = w.id }); Tell(s, { turn = world.Turn(), result = "OVER", a = w.teams[winner], gone = w.who and w.who[3 - winner], cities = cities })
 		elseif w.conference and world.Turn() > w.conference.turn and (not world.Peace or world.Peace(w.teams[1], w.teams[2])) then      -- if the game refuses the peace, the conference stays open and it is tried again next turn
 			for _, a in ipairs(Close(s, world, w)) do table.insert(acts, a) end
 		else

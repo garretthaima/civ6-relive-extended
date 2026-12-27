@@ -1,52 +1,53 @@
--- Testing only. On the second turn two wars start, each with a strong army beside the enemy capital, so that Relive War has something to count.
-local WARS = { { "CIVILIZATION_GERMANY", "CIVILIZATION_RWW_POLAND" }, { "CIVILIZATION_ROME", "CIVILIZATION_RWW_AUSTRIA_HUNGARY" } }
+-- Testing only. Sets up wars that try out the rules of Relive War: Poland and Norway attack Germany in the second turn, so nobody may join against
+-- Germany although tension passes 20. Germany gets tanks beside both capitals (see the Storm button). Poland loses its other cities four turns later.
+local ATTACKERS = { CIVILIZATION_RWW_POLAND = true, CIVILIZATION_NORWAY = true }
 local ARMY = { "UNIT_HEAVY_TANK", "UNIT_HEAVY_TANK", "UNIT_HEAVY_TANK", "UNIT_HEAVY_TANK" }
 local function Log(...) print("RWAR_PLAY|" .. Game.GetCurrentGameTurn() .. "|" .. table.concat({ ... }, "|")) end
-local function Find(civ) for _, p in ipairs(PlayerManager.GetAliveMajorIDs()) do if PlayerConfigurations[p]:GetCivilizationTypeName() == civ then return p end end end
-local function Capital(p) local c = Players[p]:GetCities():GetCapitalCity(); return c and { x = c:GetX(), y = c:GetY() } end
-local function Begin()
-	for _, w in ipairs(WARS) do
-		local a, b = Find(w[1]), Find(w[2])
-		local c = a and b and Capital(b)
-		if not c then Log("NO WAR", w[1], w[2]) else
-			w.a, w.x, w.y = a, c.x, c.y
-			Players[a]:GetDiplomacy():DeclareWarOn(b, WarTypes.FORMAL_WAR, true)
-			for _, kind in ipairs(ARMY) do UnitManager.InitUnitValidAdjacentHex(a, kind, c.x, c.y, 1) end
-			Log("WAR", w[1], w[2], "army at " .. c.x .. ":" .. c.y, "at war " .. tostring(Players[a]:GetDiplomacy():IsAtWarWith(b)))
-		end
-	end
-end
--- The two capitals lose their walls and garrison every turn until they fall, so that the tanks can really take them.
-local function Weaken()
-	for _, w in ipairs(WARS) do
-		local city = w.a and CityManager.GetCityAt(w.x, w.y)
-		if city and city:GetOwner() ~= w.a then
-			local d = CityManager.GetDistrictAt(w.x, w.y)
+local function Civ(p) return PlayerConfigurations[p]:GetCivilizationTypeName() end
+local function Find(civ) for _, p in ipairs(PlayerManager.GetAliveMajorIDs()) do if Civ(p) == civ then return p end end end
+local function Turn() return Game.GetCurrentGameTurn() - GameConfiguration.GetStartTurn() end
+local function Safe(f) local ok, err = pcall(f); if not ok then Log("ERROR", tostring(err)) end end
+local function Cities(p) local out = {} for _, c in Players[p]:GetCities():Members() do table.insert(out, { x = c:GetX(), y = c:GetY() }) end return out end
+
+-- Each attacker declares war in its own turn. This script loads after Relive War (see the modinfo), which has already noted who is playing.
+GameEvents.PlayerTurnStarted.Add(function(p) Safe(function()
+	if Turn() ~= 1 or p < 0 or not Players[p]:IsMajor() or not ATTACKERS[Civ(p)] then return end
+	local g, home = Find("CIVILIZATION_GERMANY"), Players[p]:GetCities():GetCapitalCity()
+	Players[p]:GetDiplomacy():DeclareWarOn(g, WarTypes.FORMAL_WAR, true)
+	for _, kind in ipairs(ARMY) do UnitManager.InitUnitValidAdjacentHex(g, kind, home:GetX(), home:GetY(), 1) end
+	Log("WAR", Civ(p), "attacks Germany", "at war " .. tostring(Players[p]:GetDiplomacy():IsAtWarWith(g)))
+end) end)
+GameEvents.OnGameTurnStarted.Add(function() Safe(function()
+	local g = Find("CIVILIZATION_GERMANY")
+	for civ in pairs(ATTACKERS) do
+		local p = Find(civ)
+		if p and Players[p]:GetDiplomacy():IsAtWarWith(g) then for _, c in ipairs(Cities(p)) do      -- no walls and no garrison, so that the tanks can really take them
+			local d = CityManager.GetDistrictAt(c.x, c.y)
 			for _, kind in ipairs({ DefenseTypes.DISTRICT_OUTER, DefenseTypes.DISTRICT_GARRISON }) do local most = d:GetMaxDamage(kind); if most > 1 then d:SetDamage(kind, most - 1) end end
-			Log("WEAKENED", w.x .. ":" .. w.y)
-		end
+		end end
 	end
+	local poland, spain = Find("CIVILIZATION_RWW_POLAND"), Find("CIVILIZATION_SPAIN")
+	if Turn() == 5 and poland and spain then
+		for _, c in ipairs(Cities(poland)) do CityManager.TransferCity(CityManager.GetCityAt(c.x, c.y), spain, CityTransferTypes.BY_GIFT); Log("GIVEN AWAY", c.x .. ":" .. c.y) end
+	end
+	if Turn() == 6 then Log("POLAND ALIVE", tostring(Find("CIVILIZATION_RWW_POLAND") ~= nil)) end
+end) end)
+-- From turn 13 on: Norway gets its first city back if that has rebelled (once), and Krakow, so that it survives losing two cities. Fresh tanks
+-- stand beside its first city, and once that has fallen beside its other cities but Krakow (to take one during a conference).
+local OSLO, KRAKOW = { 92, 69 }, { 101, 46 }
+local given = false
+local function Give(at, to)
+	local c = CityManager.GetCityAt(at[1], at[2])
+	if c and c:GetOwner() ~= to and c:GetOwner() ~= Find("CIVILIZATION_GERMANY") then CityManager.TransferCity(c, to, CityTransferTypes.BY_GIFT); Log("GIVEN TO NORWAY", at[1] .. ":" .. at[2]) end
 end
-GameEvents.OnGameTurnStarted.Add(function(turn)
-	local n = turn - GameConfiguration.GetStartTurn()
-	if n >= 2 then local ok, err = pcall(Weaken); if not ok then Log("ERROR", tostring(err)) end end
-	if n ~= 1 then return end
-	local ok, err = pcall(function() Begin(); Weaken() end)
-	if not ok then Log("ERROR", tostring(err)) end
-end)
--- Norway attacks Spain in its own turn: the war must count as Norway's, although Spain comes first in the list of countries.
--- This script loads after Relive War (see the modinfo), which has already noted that Norway is playing.
-GameEvents.PlayerTurnStarted.Add(function(p)
-	if Game.GetCurrentGameTurn() ~= GameConfiguration.GetStartTurn() + 1 or p ~= Find("CIVILIZATION_NORWAY") then return end
-	Players[p]:GetDiplomacy():DeclareWarOn(Find("CIVILIZATION_SPAIN"), WarTypes.FORMAL_WAR, true)
-end)
+GameEvents.OnGameTurnStarted.Add(function() Safe(function()
+	local g, n = Find("CIVILIZATION_GERMANY"), Find("CIVILIZATION_NORWAY")
+	if Turn() < 13 or not n or not Players[n]:GetDiplomacy():IsAtWarWith(g) then return end
+	if not given then given = true; Give(OSLO, n); Give(KRAKOW, n) end
+	local first = CityManager.GetCityAt(OSLO[1], OSLO[2]):GetOwner() == n
+	for _, c in ipairs(Cities(n)) do if c.x == OSLO[1] or not first and c.x ~= KRAKOW[1] then
+		for _, kind in ipairs(ARMY) do UnitManager.InitUnitValidAdjacentHex(g, kind, c.x, c.y, 1) end
+		Log("TANKS", c.x .. ":" .. c.y)
+	end end
+end) end)
 GameEvents.CityConquered.Add(function(new, old, _, x, y) Log("CITY TAKEN", "by " .. new, "from " .. old, x .. ":" .. y) end)
--- Which signals arrive, and when? Only the first turns, to keep the log short.
-for _, name in ipairs({ "OnWarDeclared", "OnPlayerTurnEnded", "OnGameTurnEnded", "PlayerTurnStarted" }) do
-	pcall(function() GameEvents[name].Add(function(...)
-		if Game.GetCurrentGameTurn() > GameConfiguration.GetStartTurn() + 3 and name ~= "OnWarDeclared" then return end
-		local t = { ... }
-		for i = 1, select("#", ...) do t[i] = tostring(t[i]) end
-		Log("SIGNAL", name, table.concat(t, ","))
-	end) end)
-end
