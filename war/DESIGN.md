@@ -1,8 +1,8 @@
-# War system: plan, draft 1 (2026-12-26)
-Not approved and not built yet. All numbers are first guesses to be tuned by playing. With them, a country that is losing badly is worn out after about 25 turns, an even war after about 80, and in an ordinary war Britain and France join after about 8 turns and America after about 37.
+# War system: plan, draft 2 (2026-12-26)
+Draft 1 was approved in general; draft 2 adds rising vote costs and lower tension for returned cities. Not built yet. All numbers are first guesses to be tuned by playing. With them, a country that is losing badly is worn out after about 25 turns, an even war after about 80, and in an ordinary war Britain and France join after about 8 turns and America after about 37.
 
 ## The idea in short
-You declare war with goals. Goals and fighting earn points. The war ends in one peace conference, where both sides spend their points in secret, a little like votes in the World Congress. Unlike Hearts of Iron, the loser has a hand to play too.
+You declare war with goals. Goals and fighting earn points. The war ends in one peace conference, where both sides buy votes with their points in secret, as in the World Congress. Unlike Hearts of Iron, the loser has a hand to play too.
 
 ## 1. War goals
 - Whoever declares war picks 1 to 5 goals. The country attacked may then pick up to 2 goals of its own, so a defender can win something too.
@@ -10,8 +10,8 @@ You declare war with goals. Goals and fighting earn points. The war ends in one 
 
 | Goal | You get | Enemy gets at once |
 |---|---|---|
-| Capture a chosen city | 20 | 5 |
-| Capture the capital | 36 | 9 |
+| Capture a chosen city | 25 | 6 |
+| Capture the capital | 40 | 10 |
 | Destroy 8 units of one country | 16 | 4 |
 
 - Both sides also get 1 point for each enemy unit destroyed, and 10 for retaking a city of their own.
@@ -39,21 +39,22 @@ Each country at war has a fatigue bar from 0 to 100.
 
 ## 3. The peace conference
 1. It opens at the start of a turn and closes at the start of the next one. The cities held when it opens are what counts.
-2. Each side puts points on demands: a captured city, gold for 30 turns, or a resource for 30 turns.
-3. Each side also puts points against the other side's demands. Nobody sees the other side's points before it closes. Points not spent are lost.
-4. A demand passes if the points on it reach its price plus the points against it. Prices: city 10, capital 25, gold or a resource 8.
-5. For every captured city that was not won, the holder chooses: **give it back**, and tension only rises at its normal rate, or **keep it**, and tension jumps.
+2. Each side buys votes for its demands: a captured city, gold for 30 turns, or a resource for 30 turns.
+3. Each side also buys votes against the other side's demands. Nobody sees the other side's votes before it closes. Points not spent are lost.
+4. On each demand the first vote costs 10 points, the second 20 more, the third 30 more, and so on. A demand passes if it has more votes for than against; a tie fails. A capital starts with one vote against.
+5. For every captured city that was not won, the holder chooses: **give it back**, and tension drops by 5, or **keep it**, and tension jumps.
 6. Peace holds for at least 10 turns.
 
 **Example.** Germany sets three goals against France: Lille, Nancy, and destroying 8 units.
-- Germany takes both cities and destroys 6 units, so the third goal fails: 20 + 20 + 6 = **46 points**.
-- France got 5 + 5 + 4 = 14 for the goals set against it, and destroyed 7 units: **21 points**.
-- Germany puts 24 on Nancy and 22 on Lille. France puts all 21 against Nancy.
-- Nancy would have needed 10 + 21 = 31, so it fails. Lille needed only 10, so Germany wins it.
-- Germany must now choose: give Nancy back, or keep it and let tension jump.
+- Germany takes both cities and destroys 6 units, so the third goal fails: 25 + 25 + 6 = **56 points**.
+- France got 6 + 6 + 4 = 16 for the goals set against it, and destroyed 7 units: **23 points**.
+- Germany buys two votes for Nancy (10 + 20) and one for Lille (10). The 16 points left are not enough for another vote.
+- France buys one vote against each city (10 + 10).
+- Nancy passes with 2 to 1. Lille is a 1 to 1 tie and fails.
+- Germany must now choose: give Lille back and lower tension, or keep it and let tension jump.
 
 ## 4. Playing as a team
-- Germany and Italy share war and peace. Each earns and spends its own points, and either may put points on the other's demands.
+- Germany and Italy share war and peace. Each earns and spends its own points, and either may help pay for the other's demands. Votes on one demand get dearer for the team as a whole, so two players do not each get the cheap first vote.
 - Either player can start or accept a conference for both. The other one sees it at once and still has the full turn to spend points.
 - Teams have not been tested yet.
 
@@ -67,7 +68,7 @@ One number for the whole world, 0 to 100.
 | A unit destroyed | +0.5 |
 | A city captured | +5 |
 | Keeping a city not won at the conference | +8 |
-| Giving a captured city back to its first owner during a war | -5 |
+| Giving a captured city back to its first owner, in a war or at the conference | -5 |
 | Each turn of world peace | -1 |
 
 | Tension | Computer countries that join against Germany and Italy |
@@ -77,11 +78,13 @@ One number for the whole world, 0 to 100.
 | 60 | Russia or the Soviet Union |
 | 80 | America |
 
+If tension falls, countries that already joined stay in their war until it ends; it only decides who joins next.
+
 This replaces the map's fixed turns (5, 10, 15, 25). The map's own script stands down when this add-on is on. Human players always decide for themselves.
 
 ## 6. Computer players
 - They send armies toward their goal cities, if the test shows that this works.
-- At a conference they protect or demand the most valuable city first. They never look at a player's secret points.
+- At a conference they protect or demand the most valuable city first. They never look at a player's secret votes.
 - Everything is worked out the same way on both computers, with no hidden dice, so that a multiplayer game stays in step.
 
 ## 7. Building it in steps
