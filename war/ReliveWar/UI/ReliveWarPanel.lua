@@ -73,5 +73,8 @@ Controls.CloseButton:RegisterCallback(Mouse.eLClick, Close)
 ContextPtr:SetHide(false)      -- the game loads added windows hidden, and a hidden one gets no updates
 ContextPtr:SetInputHandler(OnInput)
 ContextPtr:SetUpdate(OnUpdate)
+Events.DiplomacyDeclareWar.Add(function(by, against)      -- the script cannot see who declared a war, so the one who did it reports it
+	if by == Game.GetLocalPlayer() and Players[against]:IsMajor() then Send({ Do = "DECLARED" }) end
+end)
 LuaEvents.DiplomacyActionView_HideIngameUI.Add(function() hidden = true; Controls.OpenButton:SetHide(true); Close() end)
 LuaEvents.DiplomacyActionView_ShowIngameUI.Add(function() hidden = false; shown = nil end)

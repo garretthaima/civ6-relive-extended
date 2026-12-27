@@ -121,29 +121,30 @@ local function ev() return setmetatable({},{__index=function(t,k) local e={f={}}
 GameEvents=ev() function fire(n,...) for _,f in ipairs(GameEvents[n].f) do f(...) end end
 include=function() end
 Game={GetProperty=function(_,k) return PROP[k] end,SetProperty=function(_,k,v) assert(type(v)=="string" or type(v)=="number") PROP[k]=v end,GetCurrentGameTurn=function() return T end}
-WarTypes={FORMAL_WAR=1} MapConfiguration={GetValue=function(k) assert(k=="ReliveAtlanticEntry") return OPTION end} ATWAR={} GOLD={} local function k(a,b) return math.min(a,b)*10+math.max(a,b) end
+WarTypes={FORMAL_WAR=1} MapConfiguration={GetValue=function(k) assert(k=="ReliveAtlanticEntry") return OPTION end} ATWAR={} NEVER={} GOLD={} local function k(a,b) return math.min(a,b)*10+math.max(a,b) end
 local function iter(l) local i=0 return function() i=i+1 if l[i] then return i,l[i] end end end
 CityTransferTypes={BY_GIFT=1}
 CityManager={GetCityAt=function(x,y) local c=at(x,y) return c and {GetOwner=function() return c.p end,GetX=function() return x end,GetY=function() return y end,c=c} or nil end,TransferCity=function(o,to,how) assert(how==1) if NOGIFT then error("no such call") end o.c.p=to end}
 UNIT={} Players={} PlayerConfigurations={}
 for p=0,4 do GOLD[p]=95 PlayerConfigurations[p]={GetCivilizationTypeName=function() return NAME[p] end}
- local d={IsAtWarWith=function(_,o) return ATWAR[k(p,o)] or false end,DeclareWarOn=function(_,o,t,f) assert(t==1 and f==true) if not REFUSE then declare(p,o) end end,MakePeaceWith=function(_,o) for a=0,4 do for b=0,4 do if TEAM[a]==TEAM[p] and TEAM[b]==TEAM[o] then ATWAR[k(a,b)]=nil end end end end}
+ local d={IsAtWarWith=function(_,o) return ATWAR[k(p,o)] or false end,NeverMakePeaceWith=function(_,o) NEVER[k(p,o)]=true end,DeclareWarOn=function(_,o,t,f) assert(t==1 and f==true) if not REFUSE then declare(p,o) end end,MakePeaceWith=function(_,o) for a=0,4 do for b=0,4 do if TEAM[a]==TEAM[p] and TEAM[b]==TEAM[o] then ATWAR[k(a,b)]=nil end end end end}
  Players[p]={GetTeam=function() return TEAM[p] end,IsHuman=function() return HUM[p] or false end,IsAlive=function() return not DEAD[p] end,IsMajor=function() return true end,GetDiplomacy=function() return d end,
   GetTreasury=function() return {GetGoldBalance=function() return GOLD[p] end,ChangeGoldBalance=function(_,n) GOLD[p]=GOLD[p]+n end} end,
   GetUnits=function() return {FindID=function(_,id) return UNIT[id] end} end,
   GetCities=function() local l={} for _,c in ipairs(C) do if c.p==p then l[#l+1]={GetX=function() return c.x end,GetY=function() return c.y end} end end return {Members=function() return iter(l) end,GetCapitalCity=function() return l[1] end} end}
 end
 PlayerManager={GetAliveMajorIDs=function() return world.Majors() end} Map={GetPlotDistance=world.Distance}
-function declare(a,b) for x=0,4 do for y=0,4 do if TEAM[x]==TEAM[a] and TEAM[y]==TEAM[b] then ATWAR[k(x,y)]=true end end end end
+function declare(a,b) for x=0,4 do for y=0,4 do if TEAM[x]==TEAM[a] and TEAM[y]==TEAM[b] then ATWAR[k(x,y)]=true end end end if HUM[a] and not MUTE then cmd(a,{Do="DECLARED"}) end end      -- a human's own screen reports it
+function act(a,b) fire("PlayerTurnStarted",a) declare(a,b) fire("PlayerTurnStarted",a+1) end
 function war(a,b) return ATWAR[k(a,b)] or false end
-function go(n) for i=1,n or 1 do T=T+1 fire("OnGameTurnStarted",T) for p=0,4 do fire("OnPlayerTurnEnded",p) end end end
+function go(n) for i=1,n or 1 do T=T+1 fire("OnGameTurnStarted",T) for p=0,4 do fire("PlayerTurnStarted",p) end fire("PlayerTurnStarted",63) end end
 function cmd(p,t) fire("RWAR_Command",p,t) end
 function state() return War.Unpack(PROP.RWAR_STATE) end
 function logged(t) for _,l in ipairs(LOG) do if l:find(t,1,true) then return true end end return false end
 function die(id) UNIT[id]={IsDead=function() return true end,IsDelayedDeath=function() return false end} end
 '''
 PLAY = r'''
-go(1) declare(2,0) fire("OnPlayerTurnEnded",2) w=state().wars[1] eq(w.teams[1],2,"the attacker's team") eq(#state().wars,1)
+go(1) act(2,0) w=state().wars[1] eq(w.teams[1],2,"the attacker's team") eq(#state().wars,1) assert(NEVER[2] and NEVER[12])
 cmd(0,{Do="GOAL",War=1,Kind="CITY",Target=2,X=84,Y=46}) eq(#state().wars[1].goals,#w.goals+1)
 die(5) UNIT[6]={IsDead=function() return false end,IsDelayedDeath=function() return false end}
 for i=1,20 do fire("OnCombatOccurred",0,6,2,5) end at(84,46).p=0 fire("CityConquered",0,2,99,84,46) go(12)
@@ -156,10 +157,12 @@ game_tests = {
  'handing back fails: the war still ends, and the log says so': 'NOGIFT=true ' + PLAY + 'for i=1,9 do cmd(0,{Do="VOTE",War=1,Key="84:46",More=0}) end go(1) eq(war(0,2),false) assert(logged("ERROR|give"))',
  'a peace made outside our rules is noticed': 'go(1) declare(3,4) go(2) ATWAR={} go(1) eq(#state().wars,0) assert(logged("without a conference"))',
  'nonsense from the screen changes nothing': 'go(1) declare(0,2) go(1) local b=PROP.RWAR_STATE cmd(0,nil) cmd(0,{}) cmd(0,{Do="VOTE",War=9,Key="?"}) cmd(3,{Do="GOAL",War=1,Kind="UNITS",Target=2}) cmd(0,{Do="ANSWER",War=1,Yes=1}) cmd(0,{Do="NOGOAL",War=1,Index=77}) eq(PROP.RWAR_STATE,b) assert(not logged("ERROR"))',
- 'Britain and France join a war, and are noted as attackers': 'go(1) declare(0,4) fire("OnPlayerTurnEnded",0) local s=state() s.heat=60 PROP.RWAR_STATE=War.Pack(s) LOAD() go(1) eq(war(3,0),true) eq(war(2,1),true) eq(#state().wars,3) assert(logged("|JOINED|2|CIVILIZATION_FRANCE|")) assert(not logged("ERROR")) eq(PROP.RWAR_ACTIVE,1) go(2) eq(#state().wars,3)',
+ 'Britain and France join a war, and are noted as attackers': 'go(1) act(0,4) local s=state() s.heat=60 PROP.RWAR_STATE=War.Pack(s) LOAD() go(1) eq(war(3,0),true) eq(war(2,1),true) eq(#state().wars,3) assert(logged("|JOINED|2|CIVILIZATION_FRANCE|")) assert(not logged("ERROR")) eq(PROP.RWAR_ACTIVE,1) go(2) eq(#state().wars,3)',
  'the game refuses a declaration: tried again': 'REFUSE=true go(1) declare(0,4) go(1) local s=state() s.heat=60 PROP.RWAR_STATE=War.Pack(s) LOAD() go(2) eq(#state().wars,1) assert(logged("refused by the game")) REFUSE=false go(1) eq(#state().wars,3)',
  'the map option switches joining off': 'OPTION=false go(1) declare(0,4) go(1) local s=state() s.heat=200 PROP.RWAR_STATE=War.Pack(s) LOAD() go(9) eq(#state().wars,1)',
  'declared and fought in the same turn: nothing is lost': 'go(1) declare(0,2) at(84,46).p=0 fire("CityConquered",0,2,9,84,46) die(5) UNIT[6]={IsDead=function() return false end,IsDelayedDeath=function() return false end} fire("OnCombatOccurred",0,6,2,5) local w=state().wars[1] assert(w.taken["84:46"]) eq(w.points[0],1) eq(w.teams[1],1)',
+ 'who attacked: a computer, whichever comes first in the list': 'go(1) act(4,2) eq(state().wars[1].teams[1],4) act(3,4) eq(state().wars[2].teams[1],3)',
+ 'who attacked when all play at once: the computer, unless a human reported it': 'MUTE=true go(1) declare(2,0) go(1) eq(state().wars[1].teams[1],2) MUTE=false declare(0,4) go(1) eq(state().wars[2].teams[1],1)',
  'nobody pays more gold than there is': 'go(1) WarEngine.PayGold(2,0,500) eq(GOLD[2],0) eq(GOLD[0],190) WarEngine.PayGold(2,0,10) eq(GOLD[0],190)',
 }
 # ===== The screen, with pretend controls. Clicking sends the command through the pretend game.
@@ -168,7 +171,7 @@ local function control(name) return {name=name,hidden=false,kids={},SetHide=func
  RegisterCallback=function(s,_,f) s.click=f end,DestroyAllChildren=function(s) s.kids={} end,CalculateSize=function() end} end
 Controls=setmetatable({},{__index=function(t,k) local c=control(k) rawset(t,k,c) return c end}) Controls.Window.hidden=true
 Mouse={eLClick=1} KeyEvents={KeyUp=1} Keys={VK_ESCAPE=27} LuaEvents={DiplomacyActionView_HideIngameUI={Add=function(f) HIDE=f end},DiplomacyActionView_ShowIngameUI={Add=function(f) SHOW=f end}}
-PlayerOperations={EXECUTE_SCRIPT=1} ME=0 Game.GetLocalPlayer=function() return ME end
+Events={DiplomacyDeclareWar={Add=function(f) WARNEWS=f end}} PlayerOperations={EXECUTE_SCRIPT=1} ME=0 Game.GetLocalPlayer=function() return ME end
 UI={RequestPlayerOperation=function(p,o,t) assert(o==1) for k,v in pairs(t) do assert(type(v)=="string" or type(v)=="number",k) end fire(t.OnStart,p,t) end}
 ContextPtr={SetHide=function(_,v) AWAKE=not v end,SetInputHandler=function(_,f) INPUT=f end,SetUpdate=function(_,f) UPDATE=f end,BuildInstanceForControl=function(_,n,c,parent) assert(PARTS[n],n) for _,id in ipairs(PARTS[n]) do c[id]=control(id) if id:find("Button") then c[id].hidden=true end end c.kind=n table.insert(parent.kids,c) end}
 Locale={Lookup=function(t) assert(type(t)=="string") return t end} PlayersVisibility=setmetatable({},{__index=function() return {IsRevealed=function(_,x,y) return not (HIDDEN and HIDDEN[x..":"..y]) end} end})
@@ -181,22 +184,23 @@ function press(label,row) for _,r in ipairs(Controls.Rows.kids) do if not row or
 function dump() local o={} for _,r in ipairs(Controls.Rows.kids) do local b={} for i=1,2 do local x=r["Button"..i] if x and not x.hidden then b[#b+1]=(x.off and "-" or "+")..x.text end end o[#o+1]=(r.kind=="TitleRow" and "T" or "R").."\\t"..r.Text.text.."\\t"..table.concat(b,"|") end return table.concat(o,"\\n") end
 '''
 FIGHT = r'''
-go(1) declare(0,2) fire("OnPlayerTurnEnded",0) look() eq(Controls.OpenButton.text,"War (1)") assert(press("Add goal","Capture Nancy")) assert(press("Add goal","Capture Lille")) assert(press("Add goal","Destroy 8 units")) eq(Controls.OpenButton.text,"War") GOALS=dump()
+go(1) act(0,2) look() eq(Controls.OpenButton.text,"War (1)") assert(press("Add goal","Capture Nancy")) assert(press("Add goal","Capture Lille")) assert(press("Add goal","Destroy 8 units")) eq(Controls.OpenButton.text,"War") GOALS=dump()
 go(3) die(5) UNIT[6]={IsDead=function() return false end,IsDelayedDeath=function() return false end}
 for i=1,6 do fire("OnCombatOccurred",0,6,2,5) end for i=1,7 do fire("OnCombatOccurred",2,6,0,5) end
 for _,c in ipairs({{84,46},{82,50}}) do at(c[1],c[2]).p=0 fire("CityConquered",0,2,9,c[1],c[2]) end go(7)
 '''
 CONFER = FIGHT + 'for i=1,8 do fire("OnCombatOccurred",0,6,2,5) end go(1) look() if not state().wars[1].conference then assert(press("Ask")) end assert(state().wars[1].conference,"no conference") look()\n'
 screen_tests = {
- 'choosing and removing goals by clicking': 'go(1) declare(0,2) fire("OnPlayerTurnEnded",0) look() assert(press("Add goal","Capture Paris (capital), worth 40")) assert(not text():find("Capture Paris")) assert(press("Remove","capture Paris")) assert(text():find("Capture Paris")) go(3) look() assert(not press("Add goal"))',
- 'cities you have not seen are not listed': 'HIDDEN={["84:46"]=true} go(1) declare(0,2) fire("OnPlayerTurnEnded",0) look() assert(not text():find("Capture Nancy")) assert(text():find("Capture Lille"))',
+ 'choosing and removing goals by clicking': 'go(1) act(0,2) look() assert(press("Add goal","Capture Paris (capital), worth 40")) assert(not text():find("Capture Paris")) assert(press("Remove","capture Paris")) assert(text():find("Capture Paris")) go(3) look() assert(not press("Add goal"))',
+ 'cities you have not seen are not listed': 'HIDDEN={["84:46"]=true} go(1) act(0,2) look() assert(not text():find("Capture Nancy")) assert(text():find("Capture Lille"))',
  'the window opens by itself for a conference, once': CONFER + 'eq(Controls.Window.hidden,false) Controls.CloseButton.click() press("Vote") eq(Controls.Window.hidden,true)',
  'voting, taking back and giving back by clicking': CONFER + 'assert(press("Vote (10)","demand Nancy")) assert(press("Vote (20)","demand Nancy")) assert(press("Take back","demand Nancy")) assert(press("Vote (20)","demand Nancy")) assert(press("Give back","Lille")) VOTES=dump() go(1) look() eq(war(0,2),false) eq(at(82,50).p,2) assert(text():find("What happened")) assert(text():find("gave Lille back to France"))',
  "the enemy's points and votes never show during a conference": CONFER + 'for _,l in ipairs(Controls.Rows.kids) do if l.Text.text:find("Enemy.  France",1,true) then assert(not l.Text.text:find("point"),l.Text.text) end end local before=text() local s=state() local d=s.wars[1].conference.demands for _,x in ipairs(d) do local e=x.votes[2] for i=1,3 do table.insert(e,2) end end PROP.RWAR_STATE=War.Pack(s) look() eq(text(),before)',
- 'a request from the enemy waits quietly and can be refused': 'go(1) declare(2,0) fire("OnPlayerTurnEnded",2) go(3) UNIT[6]={IsDead=function() return false end,IsDelayedDeath=function() return false end} die(5) for i=1,20 do fire("OnCombatOccurred",0,6,2,5) end go(9) look() eq(Controls.Window.hidden,true) eq(Controls.OpenButton.text,"War (1)") assert(press("Refuse","France asks")) eq(Controls.OpenButton.text,"War")',
+ 'a request from the enemy waits quietly and can be refused': 'go(1) act(2,0) go(3) UNIT[6]={IsDead=function() return false end,IsDelayedDeath=function() return false end} die(5) for i=1,20 do fire("OnCombatOccurred",0,6,2,5) end go(9) look() eq(Controls.Window.hidden,true) eq(Controls.OpenButton.text,"War (1)") assert(press("Refuse","France asks")) eq(Controls.OpenButton.text,"War")',
  'the buddy sees the same war': FIGHT + 'ME=1 look() assert(text():find("You: 0 points")) assert(text():find("Germany: ")) assert(not press("Remove"))',
  'demanding nothing: no votes on your own city': FIGHT + 'look() assert(press("Demand nothing")) assert(state().wars[1].conference) look() assert(text():find("goes back: you offered peace")) assert(not press("Vote","You demand"))',
- 'world tension and who joins next': 'go(1) look() assert(text():find("World tension: 0 of 100. At 20, France and Britain join the war against Germany and Italy.",1,true),text()) declare(0,4) fire("OnPlayerTurnEnded",0) local s=state() s.heat=60 PROP.RWAR_STATE=War.Pack(s) LOAD() go(1) look() assert(text():find("Britain joined the war against you and Italy",1,true),text()) assert(not text():find("At 20"))',
+ 'your own declaration is reported and shows at once': 'MUTE=true go(1) declare(0,2) WARNEWS(2,1) eq(#state().wars,0) WARNEWS(0,2) look() eq(state().wars[1].teams[1],1) assert(text():find("0 of 5",1,true),text())',
+ 'world tension and who joins next': 'go(1) look() assert(text():find("World tension: 0 of 100. At 20, France and Britain join the war against Germany and Italy.",1,true),text()) act(0,4) local s=state() s.heat=60 PROP.RWAR_STATE=War.Pack(s) LOAD() go(1) look() assert(text():find("Britain joined the war against you and Italy",1,true),text()) assert(not text():find("At 20"))',
  'not at war': 'go(1) look() assert(text():find("You are not at war"))  eq(Controls.OpenButton.text,"War")',
  'hidden while talking to a leader, and Escape closes the window': 'go(1) look() Controls.OpenButton.click() eq(Controls.Window.hidden,false) eq(INPUT(1,27),true) eq(Controls.Window.hidden,true) eq(INPUT(1,27),false) HIDE() eq(Controls.OpenButton.hidden,true) SHOW() look() eq(Controls.OpenButton.hidden,false)',
 }
@@ -230,8 +234,5 @@ show('every control the screen uses exists', not set(re.findall(r'Controls\.(\w+
 mod = ET.fromstring(read('ReliveWar.modinfo')); listed = {f.text for f in mod.find('Files')}; used = {f.text for a in mod.find('InGameActions') for f in a.findall('File')}
 disk = {os.path.relpath(os.path.join(d, f), ROOT).replace(os.sep, '/') for d, _, fs in os.walk(ROOT) for f in fs} - {'ReliveWar.modinfo'}
 used |= {f[:-4] + '.lua' for f in used if f.endswith('.xml')}      # a window brings its own script
-import sqlite3
-db = sqlite3.connect(':memory:'); db.execute('create table GlobalParameters(Name, Value)'); db.execute("insert into GlobalParameters values('DIPLOMACY_WAR_MIN_TURNS', '10')"); db.executescript(read('Data', 'ReliveWar.sql'))
-show('the game\'s own peace is out of reach', db.execute('select Value from GlobalParameters').fetchall() != [('500',)])
 show('the modinfo lists exactly the files that exist', listed != disk or used != listed)
 print('PROBLEMS' if bad else 'ALL CHECKS PASSED'); sys.exit(bool(bad))

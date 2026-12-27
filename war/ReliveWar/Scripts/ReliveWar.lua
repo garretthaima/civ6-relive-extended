@@ -39,14 +39,18 @@ end
 local function Start(attacker, defender, joined)
 	local w = War.Begin(S, world, attacker, defender, joined)
 	Log(joined and "JOINED" or "WAR", w.id, world.Civ(attacker), world.Civ(defender), "goals so far " .. #w.goals .. ", tension " .. War.Tension(S))
+	EachPair(w.teams[1], w.teams[2], function(x, y) Safe("block peace", WarEngine.BlockPeace, x, y) end)
 end
--- Civ 6 has no known event that says who declared war. A new war is noticed when a country's turn ends, and counts as that country's.
+-- No signal tells a script who declared war. A human's own screen reports it (DECLARED below). The rest are noticed when the next country's turn starts
+-- and count as the previous one's; when all turns run at once, a war with a human that no human reported counts as the computer's.
+local function HasHuman(p) for _, q in ipairs(world.Majors()) do if world.Team(q) == world.Team(p) and world.Human(q) then return true end end return false end
 local function Watch(actor)
 	local ids = world.Majors()
 	for _, a in ipairs(ids) do for _, b in ipairs(ids) do
 		if a < b and world.Team(a) ~= world.Team(b) and Players[a]:GetDiplomacy():IsAtWarWith(b) and not War.Between(S, world, a, b) then
 			local attacker, defender = a, b
-			if actor and world.Team(actor) == world.Team(b) then attacker, defender = b, a end
+			local turn = actor and actor >= 0 and Players[actor] and world.Team(actor)
+			if turn == world.Team(b) or turn ~= world.Team(a) and HasHuman(a) and not HasHuman(b) then attacker, defender = b, a end
 			Start(attacker, defender)
 		end
 	end end
@@ -74,7 +78,8 @@ local DO = {
 local function OnTurn()
 	local on = MapConfiguration.GetValue("ReliveAtlanticEntry")      -- the map's own checkbox for countries joining a war
 	S.joining = on ~= false and on ~= 0
-	Watch(nil)
+	Watch(S.actor)
+	S.actor = nil
 	for _, a in ipairs(War.Turn(S, world)) do DO[a.act](a) end
 	Log("TENSION", War.Tension(S), #S.wars .. " wars")
 	for _, w in ipairs(S.wars) do
@@ -84,7 +89,7 @@ local function OnTurn()
 	end
 	Save()
 end
-local function OnTurnEnded(p) if IsMajor(p) then Watch(p); Save() end end
+local function OnPlayer(p) Watch(S.actor); S.actor = p; Save() end
 
 local function Dead(p, unit) local u = unit and unit >= 0 and Players[p]:GetUnits():FindID(unit); return u and (u:IsDead() or u:IsDelayedDeath()) end
 local function OnCombat(attacker, attackerUnit, defender, defenderUnit)
@@ -99,6 +104,7 @@ local function OnCity(new, old, _, x, y) if IsMajor(new) and IsMajor(old) then i
 
 -- The players' choices. They come from the screen through the game's own synced command, so every computer runs them in the same order.
 local COMMANDS = {
+	DECLARED = function(p, k) Watch(p); return true end,
 	GOAL = function(p, k) return War.AddGoal(S, world, p, k.War, k.Kind, k.Target, k.X, k.Y) end,
 	NOGOAL = function(p, k) return War.RemoveGoal(S, world, p, k.War, k.Index) end,
 	ASK = function(p, k) return War.Ask(S, world, p, k.War, k.Free == 1) end,
@@ -113,7 +119,7 @@ local function OnCommand(p, k)
 end
 
 GameEvents.OnGameTurnStarted.Add(function() Safe("turn", OnTurn) end)
-GameEvents.OnPlayerTurnEnded.Add(function(p) Safe("turn ended", OnTurnEnded, p) end)
+GameEvents.PlayerTurnStarted.Add(function(p) Safe("player", OnPlayer, p) end)      -- OnPlayerTurnEnded exists too, but never comes
 GameEvents.OnCombatOccurred.Add(function(...) Safe("combat", OnCombat, ...) end)
 GameEvents.CityConquered.Add(function(...) Safe("city", OnCity, ...) end)
 GameEvents.RWAR_Command.Add(function(p, k) Safe("command", OnCommand, p, k) end)
