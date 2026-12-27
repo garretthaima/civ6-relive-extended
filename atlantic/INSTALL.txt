@@ -1,4 +1,4 @@
-Relive Atlantic Map 0.12
+Relive Atlantic Map 0.13
 
 1. In Steam, own Rise and Fall and Gathering Storm, and subscribe to:
    - Relive World Wars - GS - Official
@@ -41,7 +41,7 @@ then create the game again and tick "Only Civilizations/CityStates with TSL"
 If you have an older version, delete its ReliveAtlantic folder first.
 Five checkboxes in Advanced Setup, all on by default:
 "Terrain revealed at start" (for human players only), "Historical, fixed resources",
-"Country bonuses", "Russia and the US join later" and "Historical starting cities".
+"Country bonuses", "Countries join a war in stages" and "Historical starting cities".
 "Historical, fixed resources": every resource is in the same place in every game with
   the same countries: oil, coal,
   iron and the like at their real sites, the rest in one recorded layout.
@@ -82,7 +82,11 @@ Suggested game: start era World War I (1911-1918), teams set in the multiplayer 
 - Team 2: Britain, France
 - No team: Russia, America, Spain, Norway, Poland, Finland
   (put Russia on Team 2 if it should fight from the first day instead of joining later)
-"Russia and the US join later": 15 turns after war starts between Germany or Italy and
-Britain, France, Russia, Poland or Norway, Russia (or the USSR) declares war on Germany and Italy;
-after 25, the US. Only if the computer plays them and they are on no team.
+"Countries join a war in stages": once Germany or Italy is at war with Britain, France, Russia,
+Poland or Norway, the others declare war on Germany and Italy too:
+- after 5 turns Britain and France, after 10 Poland and Norway,
+- after 15 Russia (or the USSR), after 25 the US.
+Only countries played by the computer. One that has made peace stays out of the rest of that war.
+After peace with all five, the next war goes through the same stages again.
+Spain, Finland and the rest decide for themselves.
 For multiplayer, everyone needs exactly the same version of this folder.

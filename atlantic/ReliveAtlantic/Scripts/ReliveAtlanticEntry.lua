@@ -1,9 +1,14 @@
--- "Russia and the US join later": both start outside the teams. Once Germany or Italy has been at war with Britain, France, Russia, Poland
--- or Norway for some turns without a break, a computer-played Russia or USSR and then a computer-played US
--- declare war on that side. Each does so once. A Russia that is already in the war (on the Allied team) has nothing left to join.
+-- "Countries join a war in stages": once Germany or Italy is at war with Britain, France, Russia, Poland or Norway, the other computer-played
+-- countries in JOIN declare war on that side, each after its number of turns. Each does so once per war: one that was in it and made peace stays
+-- out, until there is peace with all five. A country that is already in the war has nothing left to join.
 local AXIS = { CIVILIZATION_GERMANY = true, CIVILIZATION_ROME = true }
 local ALLIES = { CIVILIZATION_ENGLAND = true, CIVILIZATION_FRANCE = true, CIVILIZATION_RUSSIA = true, CIVILIZATION_RWW_POLAND = true, CIVILIZATION_NORWAY = true }
-local JOIN = { { civ = "CIVILIZATION_RUSSIA", after = 15 }, { civ = "CIVILIZATION_RWW_USSR", after = 15 }, { civ = "CIVILIZATION_AMERICA", after = 25 } }
+local JOIN = {
+	{ civ = "CIVILIZATION_ENGLAND", after = 5 }, { civ = "CIVILIZATION_FRANCE", after = 5 },
+	{ civ = "CIVILIZATION_RWW_POLAND", after = 10 }, { civ = "CIVILIZATION_NORWAY", after = 10 },
+	{ civ = "CIVILIZATION_RUSSIA", after = 15 }, { civ = "CIVILIZATION_RWW_USSR", after = 15 },
+	{ civ = "CIVILIZATION_AMERICA", after = 25 },
+}
 
 local function Civ(id) return PlayerConfigurations[id]:GetCivilizationTypeName() end
 local function AtWar(a, b) return Players[a]:GetDiplomacy():IsAtWarWith(b) end
@@ -19,7 +24,10 @@ local function Check(turn)
 	end
 	local since = Game:GetProperty("RATL_WAR_SINCE") or -1
 	if #axis == 0 then
-		if since >= 0 then Game:SetProperty("RATL_WAR_SINCE", -1) end      -- peace: the count starts again with the next war
+		if since >= 0 then      -- peace: the count and the stages start again with the next war
+			Game:SetProperty("RATL_WAR_SINCE", -1)
+			for _, j in ipairs(JOIN) do Game:SetProperty("RATL_JOINED_" .. j.civ, false) end
+		end
 		return
 	end
 	if since < 0 then
@@ -27,14 +35,17 @@ local function Check(turn)
 	end
 	for _, j in ipairs(JOIN) do
 		local key = "RATL_JOINED_" .. j.civ
-		if turn - since >= j.after and not Game:GetProperty(key) then
+		if not Game:GetProperty(key) then
+			local due = turn - since >= j.after
 			for _, id in ipairs(majors) do
 				if Civ(id) == j.civ and not Players[id]:IsHuman() then
 					local joined = true      -- a war the game refuses (a fresh peace, a friendship) is tried again next turn
 					for _, a in ipairs(axis) do
 						if Players[a]:GetTeam() ~= Players[id]:GetTeam() and not AtWar(id, a) then
-							Players[id]:GetDiplomacy():DeclareWarOn(a, WarTypes.FORMAL_WAR, true)
-							print("RATL_ENTRY|" .. turn .. "|" .. j.civ .. " declares war on " .. Civ(a) .. "|now at war " .. tostring(AtWar(id, a)))
+							if due then
+								Players[id]:GetDiplomacy():DeclareWarOn(a, WarTypes.FORMAL_WAR, true)
+								print("RATL_ENTRY|" .. turn .. "|" .. j.civ .. " declares war on " .. Civ(a) .. "|now at war " .. tostring(AtWar(id, a)))
+							end
 							joined = joined and AtWar(id, a)
 						end
 					end
