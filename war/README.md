@@ -1,5 +1,5 @@
 # War add-on for Relive Atlantic (not built yet)
-So far only a throwaway test, `tools/war-test`, that asks Civ 6 whether the script calls a war system needs really work with Relive loaded.
+The plan is in `DESIGN.md`. So far there is only a throwaway test, `tools/war-test`, which asks Civ 6 whether the script calls a war system needs really work with Relive loaded.
 
 ## Offline check
 `python -I war/tools/check_test.py <64-bit lua51.dll>` plays the test against a pretend game, also with each call failing. It checks our logic, not Civ 6.
