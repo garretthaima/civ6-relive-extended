@@ -29,16 +29,16 @@ local function Weaken()
 end
 GameEvents.OnGameTurnStarted.Add(function(turn)
 	local n = turn - GameConfiguration.GetStartTurn()
-	if n >= 5 then local ok, err = pcall(Weaken); if not ok then Log("ERROR", tostring(err)) end end
+	if n >= 2 then local ok, err = pcall(Weaken); if not ok then Log("ERROR", tostring(err)) end end
 	if n ~= 1 then return end
-	local ok, err = pcall(Begin)
+	local ok, err = pcall(function() Begin(); Weaken() end)
 	if not ok then Log("ERROR", tostring(err)) end
 end)
--- Norway attacks Spain at the end of its own turn: the war must count as Norway's, although Spain comes first in the list of countries.
+-- Norway attacks Spain in its own turn: the war must count as Norway's, although Spain comes first in the list of countries.
+-- This script loads after Relive War (see the modinfo), which has already noted that Norway is playing.
 GameEvents.PlayerTurnStarted.Add(function(p)
-	local norway = Find("CIVILIZATION_NORWAY")
-	if Game.GetCurrentGameTurn() ~= GameConfiguration.GetStartTurn() + 1 or not norway or p ~= norway + 1 then return end
-	Players[norway]:GetDiplomacy():DeclareWarOn(Find("CIVILIZATION_SPAIN"), WarTypes.FORMAL_WAR, true)
+	if Game.GetCurrentGameTurn() ~= GameConfiguration.GetStartTurn() + 1 or p ~= Find("CIVILIZATION_NORWAY") then return end
+	Players[p]:GetDiplomacy():DeclareWarOn(Find("CIVILIZATION_SPAIN"), WarTypes.FORMAL_WAR, true)
 end)
 GameEvents.CityConquered.Add(function(new, old, _, x, y) Log("CITY TAKEN", "by " .. new, "from " .. old, x .. ":" .. y) end)
 -- Which signals arrive, and when? Only the first turns, to keep the log short.

@@ -81,6 +81,7 @@ local function OnTurn()
 	Watch(S.actor)
 	S.actor = nil
 	for _, a in ipairs(War.Turn(S, world)) do DO[a.act](a) end
+	War.Returned(S, world)      -- a city that a conference has just given back lowers tension at once
 	Log("TENSION", War.Tension(S), #S.wars .. " wars")
 	for _, w in ipairs(S.wars) do
 		local text = {}

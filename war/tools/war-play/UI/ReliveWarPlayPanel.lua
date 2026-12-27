@@ -16,6 +16,26 @@ local function Leader(civ)
 end
 Controls.Spain:RegisterCallback(Mouse.eLClick, function() Leader("CIVILIZATION_SPAIN") end)
 Controls.Poland:RegisterCallback(Mouse.eLClick, function() Leader("CIVILIZATION_RWW_POLAND") end)
+-- Every heavy tank of the player attacks the nearest enemy capital, with the same order as a right-click on it.
+Controls.Storm:RegisterCallback(Mouse.eLClick, function()
+	local me = Game.GetLocalPlayer()
+	for _, unit in Players[me]:GetUnits():Members() do
+		local kind = GameInfo.Units[unit:GetType()]
+		if kind and kind.UnitType == "UNIT_HEAVY_TANK" and unit:GetX() >= 0 then
+			local x, y, best
+			for _, p in ipairs(PlayerManager.GetAliveMajorIDs()) do
+				local c = p ~= me and Players[me]:GetDiplomacy():IsAtWarWith(p) and Players[p]:GetCities():GetCapitalCity()
+				local d = c and Map.GetPlotDistance(unit:GetX(), unit:GetY(), c:GetX(), c:GetY())
+				if d and (not best or d < best) then best, x, y = d, c:GetX(), c:GetY() end
+			end
+			if x then
+				UI.LookAtPlot(x, y)
+				UnitManager.RequestOperation(unit, UnitOperationTypes.MOVE_TO, { [UnitOperationTypes.PARAM_X] = x, [UnitOperationTypes.PARAM_Y] = y, [UnitOperationTypes.PARAM_MODIFIERS] = UnitOperationMoveModifiers.ATTACK })
+				print("RWAR_PLAY|" .. Game.GetCurrentGameTurn() .. "|storm|" .. x .. ":" .. y .. "|distance " .. best)
+			end
+		end
+	end
+end)
 ContextPtr:SetHide(false)
 Events.LoadScreenClose.Add(function() UserConfiguration.SetValue("TutorialLevel", -1) end)
 LuaEvents.AutoPlayEnd.Add(function() Controls.Status:SetText("War play: your turn"); print("RWAR_PLAY|" .. Game.GetCurrentGameTurn() .. "|autoplay finished") end)

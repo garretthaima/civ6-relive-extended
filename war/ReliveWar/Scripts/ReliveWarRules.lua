@@ -303,7 +303,7 @@ function War.Ask(s, world, p, id, noDemands)
 end
 
 -- ===== World tension
-local function Returned(s, world)      -- a captured city that is back with its first owner, however that came about: retaken, freed by a friend, or given back
+function War.Returned(s, world)      -- a captured city that is back with its first owner, however that came about: retaken, freed by a friend, or given back
 	for _, k in ipairs(Keys(s.first)) do
 		local x, y = k:match("^(%-?%d+):(%-?%d+)$")
 		local o = world.CityOwner(tonumber(x), tonumber(y))
@@ -388,7 +388,7 @@ function War.Turn(s, world)
 	end
 	s.pay = pay
 	Heat(s, #s.wars > 0 and R.HEAT_TURN or R.HEAT_REST)      -- once for the whole world, however many wars there are
-	Returned(s, world)
+	War.Returned(s, world)
 	Join(s, world, acts)
 	return acts
 end

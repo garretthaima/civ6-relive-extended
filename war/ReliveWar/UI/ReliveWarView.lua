@@ -82,13 +82,14 @@ local RESULTS = { WON = "%s won %s from %s", KEPT = "%s kept %s although %s bloc
 local function News(rows, S, world, me)
 	if not S.news or #S.news == 0 then return end
 	table.insert(rows, { text = "What happened", title = true })
+	local function Who(p) return p == me and "you" or world.Name(p) end
 	for _, n in ipairs(S.news) do
 		local text
 		if n.result == "PEACE" then text = "Peace between " .. Team(world, n.a, me) .. " and " .. Team(world, n.b, me)
-		elseif n.result == "JOINED" then text = world.Name(n.by) .. " joined the war against " .. Team(world, n.b, me)
-		elseif n.result == "GOLD" then text = world.Name(n.from) .. " pays gold to " .. world.Name(n.by)
-		else text = RESULTS[n.result]:format(world.Name(n.by), world.CityName(n.x, n.y), world.Name(n.from)) end
-		table.insert(rows, { text = "Turn " .. n.turn .. ": " .. text .. "." })
+		elseif n.result == "JOINED" then text = Who(n.by) .. " joined the war against " .. Team(world, n.b, me)
+		elseif n.result == "GOLD" then text = Who(n.from) .. (n.from == me and " pay" or " pays") .. " gold to " .. Who(n.by)
+		else text = RESULTS[n.result]:format(Who(n.by), world.CityName(n.x, n.y), Who(n.from)) end
+		table.insert(rows, { text = "Turn " .. n.turn .. ": " .. text:sub(1, 1):upper() .. text:sub(2) .. "." })
 	end
 end
 local function Tension(rows, S, world, me)

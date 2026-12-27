@@ -23,6 +23,10 @@
       <Properties><LoadOrder>10000001</LoadOrder></Properties>
       <File>Data/ReliveWar.sql</File>
     </UpdateDatabase>
+    <UpdateText id="RWAR_TEXT">
+      <Properties><LoadOrder>10000001</LoadOrder></Properties>
+      <File>Data/ReliveWarText.sql</File>
+    </UpdateText>
     <AddGameplayScripts id="RWAR_SCRIPT">
       <Properties><LoadOrder>10000001</LoadOrder></Properties>
       <File>Scripts/ReliveWar.lua</File>
@@ -34,6 +38,7 @@
   </InGameActions>
   <Files>
     <File>Data/ReliveWar.sql</File>
+    <File>Data/ReliveWarText.sql</File>
     <File>Scripts/ReliveWar.lua</File>
     <File>Scripts/ReliveWarEngine.lua</File>
     <File>Scripts/ReliveWarRules.lua</File>
