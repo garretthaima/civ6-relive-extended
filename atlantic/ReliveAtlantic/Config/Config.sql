@@ -29,3 +29,14 @@ INSERT INTO MapDomainOverrides (Map, ParameterId, Domain) VALUES ('ReliveAtlanti
 -- Hidden and always on: tells the .modinfo that this map is played, so that Calendar.sql loads.
 INSERT OR REPLACE INTO Parameters (Key1, Key2, ParameterId, Name, Description, Domain, DefaultValue, ConfigurationGroup, ConfigurationId, GroupId, Visible, SortIndex)
 	VALUES ('Map', 'ReliveAtlantic.lua', 'ReliveAtlanticCalendar', 'LOC_EMPTY', 'LOC_EMPTY', 'bool', 1, 'Game', 'RELIVE_ATLANTIC_CALENDAR', 'MapOptions', 0, 45);
+
+-- The setup list shows only city-states that have a place on this map, as on the official maps of the real world. The same 34 as in Data/CityStates.sql.
+INSERT INTO MapSupportedValues (Map, Domain, Value) SELECT 'ReliveAtlantic.lua', 'Expansion2CityStates', CivilizationType FROM CityStates
+	WHERE Domain = 'Expansion2CityStates' AND CivilizationType IN (
+	'CIVILIZATION_RWW_ALBANIA', 'CIVILIZATION_ANDORRA', 'CIVILIZATION_AZER', 'CIVILIZATION_CRETE', 'CIVILIZATION_RWW_CREE',
+	'CIVILIZATION_CUBA', 'CIVILIZATION_CZECH', 'CIVILIZATION_DANZIG', 'CIVILIZATION_DENMARK', 'CIVILIZATION_RWW_EGYPT',
+	'CIVILIZATION_ESTONIA', 'CIVILIZATION_RWW_GEORGIA', 'CIVILIZATION_GREENLAND', 'CIVILIZATION_HAIL', 'CIVILIZATION_ICELAND',
+	'CIVILIZATION_IRAQ', 'CIVILIZATION_IRELAND', 'CIVILIZATION_KUBAN', 'CIVILIZATION_RWW_LABRADOR', 'CIVILIZATION_LATVIA',
+	'CIVILIZATION_LEBANON', 'CIVILIZATION_LIECH', 'CIVILIZATION_LUX', 'CIVILIZATION_MONACO', 'CIVILIZATION_MONTENEGRO',
+	'CIVILIZATION_MOROCCO', 'CIVILIZATION_RWW_RIF', 'CIVILIZATION_ROMANIA', 'CIVILIZATION_SAN_MARINO', 'CIVILIZATION_SERBIA',
+	'CIVILIZATION_RWW_SWEDEN', 'CIVILIZATION_UKRAINE', 'CIVILIZATION_VATICAN', 'CIVILIZATION_YUGOS');

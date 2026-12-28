@@ -28,6 +28,11 @@ INSERT INTO Types (Type, Kind) SELECT DISTINCT Trait, 'KIND_TRAIT' FROM RATL_Won
 INSERT INTO Traits (TraitType, Name) SELECT DISTINCT Trait, 'LOC_RATL_WONDERS_NAME' FROM RATL_Wonders;
 INSERT INTO CivilizationTraits (CivilizationType, TraitType)
 	SELECT DISTINCT Civ, Trait FROM RATL_Wonders WHERE Civ IN (SELECT CivilizationType FROM Civilizations);
+-- The same country under another leader. Relive's Russia and France have other names for these.
+INSERT INTO CivilizationTraits (CivilizationType, TraitType) VALUES
+	('CIVILIZATION_RWW_USSR',         'TRAIT_RATL_WONDERS_RUSSIA'),
+	('CIVILIZATION_RWW_VICHY_FRANCE', 'TRAIT_RATL_WONDERS_FRANCE'),
+	('CIVILIZATION_RWW_FREE_FRANCE',  'TRAIT_RATL_WONDERS_FRANCE');
 UPDATE Buildings SET TraitType = (SELECT Trait FROM RATL_Wonders WHERE Building = BuildingType)
 	WHERE BuildingType IN (SELECT Building FROM RATL_Wonders);
 DROP TABLE RATL_Wonders;

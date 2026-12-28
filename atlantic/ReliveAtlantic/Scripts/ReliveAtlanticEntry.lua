@@ -1,10 +1,11 @@
--- "Countries join a war in stages": once Germany or Italy is at war with Britain, France, Russia, Poland or Norway, the other computer-played
+-- "Countries join a war in stages": once Germany or Italy is at war with Britain, France, Russia (also as Free France or the USSR), Poland or Norway, the other computer-played
 -- countries in JOIN declare war on that side, each after its number of turns. Each does so once per war: one that was in it and made peace stays
 -- out, until there is peace with all five. A country that is already in the war has nothing left to join.
 local AXIS = { CIVILIZATION_GERMANY = true, CIVILIZATION_ROME = true }
-local ALLIES = { CIVILIZATION_ENGLAND = true, CIVILIZATION_FRANCE = true, CIVILIZATION_RUSSIA = true, CIVILIZATION_RWW_POLAND = true, CIVILIZATION_NORWAY = true }
+local ALLIES = { CIVILIZATION_ENGLAND = true, CIVILIZATION_FRANCE = true, CIVILIZATION_RWW_FREE_FRANCE = true, CIVILIZATION_RUSSIA = true,
+	CIVILIZATION_RWW_USSR = true, CIVILIZATION_RWW_POLAND = true, CIVILIZATION_NORWAY = true }
 local JOIN = {
-	{ civ = "CIVILIZATION_ENGLAND", after = 5 }, { civ = "CIVILIZATION_FRANCE", after = 5 },
+	{ civ = "CIVILIZATION_ENGLAND", after = 5 }, { civ = "CIVILIZATION_FRANCE", after = 5 }, { civ = "CIVILIZATION_RWW_FREE_FRANCE", after = 5 },
 	{ civ = "CIVILIZATION_RWW_POLAND", after = 10 }, { civ = "CIVILIZATION_NORWAY", after = 10 },
 	{ civ = "CIVILIZATION_RUSSIA", after = 15 }, { civ = "CIVILIZATION_RWW_USSR", after = 15 },
 	{ civ = "CIVILIZATION_AMERICA", after = 25 },
