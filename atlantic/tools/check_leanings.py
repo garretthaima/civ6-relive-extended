@@ -15,7 +15,7 @@ if others != q("select TechnologyType,Cost from Technologies where EraType<>'ERA
 print('wonders by owner:'); own = {}
 for b, t, v in q("select b.BuildingType,b.TraitType,ct.CivilizationType from Buildings b left join CivilizationTraits ct on ct.TraitType=b.TraitType where b.IsWonder=1"): own.setdefault((v or t or 'EVERYONE').replace('CIVILIZATION_', ''), []).append(b[9:])
 for k, v in own.items(): print('  ', k, ', '.join(v))
-if 'EVERYONE' in own or sum(map(len, own.values())) != 17 or len(own.get('TRAIT_RATL_NOBODY', [])) != 5: bad += ['wonder locks']
+if 'EVERYONE' in own or len({b for l in own.values() for b in l}) != 17 or len(own.get('TRAIT_RATL_NOBODY', [])) != 5: bad += ['wonder locks']
 if q("select 1 from LeaderTraits where TraitType like '%CONCENTRATION%' union select 1 from CivilizationTraits where TraitType like '%CONCENTRATION%'"): bad += ['camp district']
 bad += [('foreign key', x) for x in set(q('pragma foreign_key_check'))-fk]
 for m, t in q("select ModifierId, ModifierType from Modifiers where ModifierId like 'RATL_%'"):
@@ -38,6 +38,16 @@ k = mem(sys.argv[2])
 if not k.execute("select 1 from Parameters where Key2='PlayEuropeAgain.lua'").fetchone(): bad.append('config copy has no YnAMP')
 k.executescript(open(here+'/Config/Config.sql', encoding='utf-8').read())
 P = k.execute("select ParameterId, DefaultValue, ConfigurationGroup, ConfigurationId from Parameters where ParameterId like 'ReliveAtlantic%' and Domain='bool'").fetchall(); print('checkboxes:', P)
+# City-states: the game keeps exactly those the setup list shows, nothing hangs in the air, and no country is touched
+levels = "select CivilizationType from Civilizations where StartingCivilizationLevelType%s'CIVILIZATION_LEVEL_CITY_STATE' order by 1"
+before = q(levels % '<>'); fk = set(q('pragma foreign_key_check')); leaders = {x for x, in q("select LeaderType from CivilizationLeaders join Civilizations using(CivilizationType) where StartingCivilizationLevelType<>'CIVILIZATION_LEVEL_CITY_STATE'")}
+c.executescript(open(here+'/Data/CityStates.sql', encoding='utf-8').read())
+left = {x for x, in q(levels % '=')}; shown = {x for x, in k.execute("select Value from MapSupportedValues where Map='ReliveAtlantic.lua' and Domain='Expansion2CityStates'")}
+have = {x for x, in q("select LeaderType from CivilizationLeaders")}; led = {x for x, in q("select CivilizationType from CivilizationLeaders")}
+print('city-states:', len(left), 'in the game,', len(shown), 'in the setup list')
+if len(left) != 34 or left != shown: bad.append(('city-state lists differ', left ^ shown))
+if before != q(levels % '<>') or not leaders <= have or not left <= led: bad.append('a country or leader went missing with the city-states')
+bad += [('foreign key after city-states', x) for x in set(q('pragma foreign_key_check'))-fk]
 mod = X.parse(here+'/ReliveAtlantic.modinfo'); txt = lambda e: e.firstChild.data
 files = {txt(f) for f in mod.getElementsByTagName('Files')[-1].getElementsByTagName('File')}; used = {txt(f) for f in mod.getElementsByTagName('File')}
 disk = {os.path.relpath(os.path.join(d, f), here).replace('\\', '/') for d, _, fs in os.walk(here) for f in fs if not f.endswith('.modinfo')}

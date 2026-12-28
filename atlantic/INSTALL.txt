@@ -1,4 +1,4 @@
-Relive Atlantic Map 0.14
+Relive Atlantic Map 0.15
 
 1. In Steam, own Rise and Fall and Gathering Storm, and subscribe to:
    - Relive World Wars - GS - Official
@@ -25,19 +25,14 @@ The host clicks Ready last: after that the AI places can no longer be changed.
 Choose the other countries yourself in Advanced Setup. Random ones can include
 Japan, China, Australia or Brazil, which are not on this map: they would start
 in some odd spot, such as eastern Europe.
-Random city-states have the same problem: Panama or Chile can land in the middle
-of Germany. In the city-state list, tick only these 35, which have their real place:
-Albania, Andorra, Azerbaijan, Crete, Cree, Croatia, Cuba, Czechoslovakia,
-Danzig, Denmark, Egypt, Estonia, Georgia, Greenland, Hail, Iceland, Iraq,
-Ireland, Kuban, Latvia, Lebanon, Liechtenstein, Luxembourg, Monaco,
-Montenegro, Morocco, Newfoundland, Rif, Romania, San Marino, Serbia, Sweden, Ukraine,
+City-states need no ticking any more: the setup list shows only the 34 that have a place on this map,
+and the game draws from those alone. Ask for 12 and you should get 12; 34 is the most. They are:
+Albania, Andorra, Azerbaijan, Crete, Cree, Cuba, Czechoslovakia, Danzig, Denmark, Egypt, Estonia,
+Georgia, Greenland, Hail, Iceland, Iraq, Ireland, Kuban, Latvia, Lebanon, Liechtenstein, Luxembourg,
+Monaco, Montenegro, Morocco, Newfoundland, Rif, Romania, San Marino, Serbia, Sweden, Ukraine,
 Vatican, Yugoslavia.
-With the twelve countries below, seven of these make way for a starting city: Croatia, Egypt,
-Lebanon, Liechtenstein, Monaco, San Marino and Vatican. Untick them too and set the number of
-city-states to 28; it starts at 24, and the game then picks 24 of the ticked ones at random.
-In single player you can instead click "Load Database" at the top of Create Game,
-then create the game again and tick "Only Civilizations/CityStates with TSL"
-(YnAMP's checkbox, not offered in multiplayer).
+Six of them moved a little to make room for the starting cities (the Vatican is on Sicily, Egypt
+at Cairo). Croatia is out: there is no free place near it.
 If you have an older version, delete its ReliveAtlantic folder first.
 Five checkboxes in Advanced Setup, all on by default:
 "Terrain revealed at start" (for human players only), "Historical, fixed resources",
@@ -61,11 +56,16 @@ Computer-played Britain, France and the Netherlands also settle near home first.
 - Russia: St. Petersburg, Moscow, Odessa     - America: Washington, New York, Chicago
 - Spain: Madrid, Valencia                    - Norway: Kristiania, Bergen
 - Poland: Warsaw, Krakow                    - Finland: Helsinki, Oulu
-- plus one settler each. City-states that would start on top of a city are left out
-  by themselves; any others you ticked stay in.
+- plus one settler each
 - computer-played Russia and France build 35% more; Russia's land units +5 strength at home
-- for France pick Clemenceau: de Gaulle leads "Free France" and Petain "Vichy France", other
-  countries to Relive, without the starting cities; likewise Russia is Nicholas II, not Lenin or Stalin
+- every leader of Spain, Russia and France gets these cities, also where Relive gives the country
+  another name: Republican Spain (Niceto), Nationalist Spain (Franco), the Soviet Union (Lenin,
+  Stalin), Free France (de Gaulle), Vichy France (Petain). Their first settler can stand away from
+  the capital, for example in Moscow or at Valencia
+- two of them in one game share the cities: with Russia and the Soviet Union, the Soviet Union has
+  Moscow; with Spain and Republican Spain, the Republic has Valencia; with France and Free France,
+  Free France has Algiers. Nationalist Spain or Vichy France next to another Spain or France has no
+  city but three settlers. Do not pick two leaders of the very same country (Lenin and Stalin)
 - any other country starts as usual, with three settlers, so for a fair game use these twelve
 - the cities already have districts, buildings and some wonders from before 1911; Hamburg
   has an industrial zone but no workshop or factory, which Ruhr Valley needs
@@ -82,8 +82,8 @@ Suggested game: start era World War I (1911-1918), teams set in the multiplayer 
 - Team 2: Britain, France
 - No team: Russia, America, Spain, Norway, Poland, Finland
   (put Russia on Team 2 if it should fight from the first day instead of joining later)
-"Countries join a war in stages": once Germany or Italy is at war with Britain, France, Russia,
-Poland or Norway, the others declare war on Germany and Italy too:
+"Countries join a war in stages": once Germany or Italy is at war with Britain, France, Russia
+(also as Free France or the USSR), Poland or Norway, the others declare war on Germany and Italy too:
 - after 5 turns Britain and France, after 10 Poland and Norway,
 - after 15 Russia (or the USSR), after 25 the US.
 Only countries played by the computer. One that has made peace stays out of the rest of that war.

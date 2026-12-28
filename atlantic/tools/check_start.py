@@ -14,9 +14,15 @@ def dist(a, b):
 say(all(db.execute('select 1 from Civilizations where CivilizationType=?', (c,)).fetchone() for c in civs) and len(civs) == 12, f'{len(civs)} countries, all in Relive, {len(cities)} cities')
 say(all(dist(a, b) > rng for i, a in enumerate(cities) for b in cities[:i]), f'all cities more than {rng} tiles apart')
 say(all(p in T and T[p][0] < 15 and T[p][0] % 3 != 2 and T[p][1] != 1 for p in cities), 'all on land that can hold a city')
-start = {'CIVILIZATION_'+s[0]: (s[1], s[2]) for s in m['starts']}
+mem = sqlite3.connect(':memory:'); db.backup(mem); mem.executescript(open(os.path.join(os.path.dirname(here), '..', 'Data', 'Positions.sql'), encoding='utf-8').read())
+start = {}      # the first row of each country, as YnAMP takes it
+for c, x, y in mem.execute("select Civilization,X,Y from StartPosition where MapName='ReliveAtlantic' and Leader is null and coalesce(AlternateStart,0)=0 order by rowid"): start.setdefault(c, (x, y))
+pool = re.findall(r"\('(CIVILIZATION_\w+)'\)", open(os.path.join(os.path.dirname(here), '..', 'Data', 'CityStates.sql'), encoding='utf-8').read())
 say(all(start[c] == l[0][:2] for c, l in civs.items()), 'every capital stands on its own start')
-minors = {'CIVILIZATION_'+s[0]: (s[1], s[2]) for s in m['starts'] if not s[3]}; gone = sorted(c for c, p in minors.items() if any(dist(p, q) <= rng for q in cities))
+minors = {c: start[c] for c in pool}; gone = sorted(c for c, p in minors.items() if any(dist(p, q) <= rng for q in cities))
+say(len(minors) == 34 and not gone, f'none of the {len(minors)} city-states is in the way of a starting city {gone or ""}')
+say(all(dist(a, b) > rng for i, a in enumerate(minors.values()) for b in list(minors.values())[:i]), 'nor of another city-state')
+say(all(T[p][0] < 15 and T[p][0] % 3 != 2 for p in minors.values()), 'all of them on land that can hold a city')
 print('      city-states that make room:', ', '.join(c[13:] for c in gone), '| stay:', ', '.join(c[13:] for c in minors if c not in gone))
 stub = '''
 S=0 P={} B={} KILLED={} FAILAT=nil LOG={}
@@ -62,8 +68,18 @@ info += ' '.join(f'ALT.{a}="{b}"' for a, b in db.execute('select CivUniqueDistri
 ri = {r[0]: i for i, r in enumerate(db.execute('select ResourceType from Resources order by rowid'))}
 info += 'LAND={'+','.join(f'[{y*148+x}]={{{t},{f},{int((x, y) in RIV)}}}' for (x, y), (t, f) in T.items())+'} RES={'+','.join(f'[{int(y)*148+int(x)}]={ri[r]}' for x, y, r in m['res'])+'}\n'
 stub = info+stub
+trait = {b: t for b, t in db.execute('select BuildingType,TraitType from Buildings where TraitType is not null union select DistrictType,TraitType from Districts where TraitType is not null')}
+has = {}
+for c, t in db.execute('select CivilizationType,TraitType from CivilizationTraits'): has.setdefault(t, set()).add(c)
+stub += 'ONLY={'+','.join(f'{b}={{'+','.join(f'{c}=true' for c in sorted(has.get(t, ())))+'}' for b, t in trait.items())+'''}
+function legal() for id,p in pairs(P) do for _,c in ipairs(p.c) do for i in pairs(c.b) do local b=GameInfo.Buildings[i].BuildingType assert(not ONLY[b] or ONLY[b][p.civ],b.." in "..c.name.." of "..p.civ) end end end end
+function towns(p) local t={} for _,c in ipairs(p.c) do t[#t+1]=c.name end return table.concat(t,",") end
+function complete() assert(errs()==0,LAST) legal() for _,l in ipairs(LOG) do if l:find("RATL_BUILD") then assert(l:find("|missing $"),l) end end end
+'''
 q = lambda s: '"'+s+'"'; add = lambda c, mj: f'{c[13:]}=ADD({q(c)},{"true" if mj else "false"},{start[c][0]},{start[c][1]}) '
 full = ''.join(add(c, True) for c in civs)+''.join(add(c, False) for c in minors)
+def swap(**new):      # the full game with other leaders: old name = new names
+    return ''.join(''.join(add('CIVILIZATION_'+n, True) for n in new.get(c[13:], c[13:]).split()) for c in civs)+''.join(add(c, False) for c in minors)
 counts = ' '.join(f'assert(#{c[13:]}.c=={len(l)},"{c}") assert(settlers({c[13:]})==1) assert(#{c[13:]}.u==3)'+''.join(f' assert({c[13:]}.c[{i+1}].x=={x[0]} and {c[13:]}.c[{i+1}].n=={max(x[2], 4 if not i else 1)} and {c[13:]}.c[{i+1}].name=={q(x[3])})' for i, x in enumerate(l)) for c, l in civs.items())
 tests = {
  'full game: every city, size and name; one settler left; other units kept': full+'GO() assert(errs()==0,LAST) '+counts,
@@ -73,6 +89,14 @@ tests = {
  'a game that always refuses only logs it': full+'REFUSE=true GO() TURN() assert(errs()>20 and #GERMANY.c==3)',
  'exactly the city-states in the way leave': full+'GO() '+' '.join(f'assert(#{c[13:]}.u=={0 if c in gone else 2},"{c}")' for c in minors),
  'names survive a rename by the maps pack, later renames stay': full+'GO() for id,p in pairs(P) do for i,c in ipairs(p.c) do local n=c.name c.name="x" NAMED(id,i,c.x,c.y) assert(c.name==n) c.name="mine" NAMED(id,i,c.x,c.y) assert(c.name=="mine") end end',
+ 'every building of the full game may stand in its country': full+'GO() complete()',
+ 'Republican Spain, the USSR and Vichy France get the cities': swap(SPAIN='RWW_SPAIN_REPUBLIC', RUSSIA='RWW_USSR', FRANCE='RWW_VICHY_FRANCE')+'GO() complete() assert(towns(RWW_SPAIN_REPUBLIC)=="Madrid,Valencia" and towns(RWW_USSR)=="St. Petersburg,Moscow,Odessa" and towns(RWW_VICHY_FRANCE)=="Paris,Marseille,Algiers") assert(settlers(RWW_USSR)==1 and settlers(RWW_SPAIN_REPUBLIC)==1 and RWW_USSR.gold==100 and RWW_SPAIN_REPUBLIC.gold==300 and RWW_VICHY_FRANCE.gold==100) assert(WONDER[GameInfo.Buildings.BUILDING_HERMITAGE.Index]=="St. Petersburg")',
+ 'Nationalist Spain and Free France get them too': swap(SPAIN='RWW_NATIONALIST_SPAIN', FRANCE='RWW_FREE_FRANCE')+'GO() complete() assert(towns(RWW_NATIONALIST_SPAIN)=="Madrid,Valencia" and towns(RWW_FREE_FRANCE)=="Paris,Marseille,Algiers")',
+ 'Russia and the USSR share, in any order': swap(RUSSIA='RWW_USSR RUSSIA')+'GO() complete() assert(towns(RUSSIA)=="St. Petersburg,Odessa" and towns(RWW_USSR)=="Moscow" and settlers(RUSSIA)==1 and settlers(RWW_USSR)==2 and RWW_USSR.gold==300)',
+ 'all three Spains share': swap(SPAIN='RWW_NATIONALIST_SPAIN RWW_SPAIN_REPUBLIC SPAIN')+'GO() complete() assert(towns(SPAIN)=="Madrid" and towns(RWW_SPAIN_REPUBLIC)=="Valencia" and towns(RWW_NATIONALIST_SPAIN)=="" and settlers(RWW_NATIONALIST_SPAIN)==3 and settlers(SPAIN)==2)',
+ 'the two Spains without Alfonso: the Republic first': swap(SPAIN='RWW_NATIONALIST_SPAIN RWW_SPAIN_REPUBLIC')+'GO() complete() assert(towns(RWW_SPAIN_REPUBLIC)=="Madrid,Valencia" and towns(RWW_NATIONALIST_SPAIN)=="")',
+ 'all three Frances share': swap(FRANCE='RWW_FREE_FRANCE RWW_VICHY_FRANCE FRANCE')+'GO() complete() assert(towns(FRANCE)=="Paris,Marseille" and towns(RWW_FREE_FRANCE)=="Algiers" and settlers(RWW_VICHY_FRANCE)==3)',
+ 'no city-state is lost whichever of them play': swap(SPAIN='RWW_NATIONALIST_SPAIN RWW_SPAIN_REPUBLIC SPAIN', FRANCE='RWW_FREE_FRANCE RWW_VICHY_FRANCE FRANCE', RUSSIA='RWW_USSR RUSSIA')+'GO() complete() '+' '.join(f'assert(#{c[13:]}.u==2,"{c}")' for c in minors),
  'a country without a list starts as usual': full+'local p=ADD("CIVILIZATION_BRAZIL",true,40,50) GO() assert(#p.c==0 and settlers(p)==3)',
  'Hungary in the game keeps Budapest free': full+'local p=ADD("CIVILIZATION_HUNGARY",true,101,40) GO() assert(errs()==0,LAST) for _,c in ipairs(RWW_AUSTRIA_HUNGARY.c) do assert(c.name~="Budapest") end assert(#RWW_AUSTRIA_HUNGARY.c==2 and settlers(p)==3)',
  'a capital that fails leaves the country its settlers': full+f'FAILAT={civs["CIVILIZATION_ROME"][0][0]*1000+civs["CIVILIZATION_ROME"][0][1]} GO() assert(#ROME.c==0 and settlers(ROME)==3 and errs()==1 and #GERMANY.c==3)',

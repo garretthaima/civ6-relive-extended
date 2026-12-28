@@ -1,5 +1,5 @@
 -- "Historical starting cities": each country below starts with these cities, their districts and one settler instead of three. After that the game is open.
--- Countries that are not listed start as usual. { x, y, people, name }, capital first and on the country's own start.
+-- Countries that are not listed here or in SAME start as usual. { x, y, people, name }, capital first and on the country's own start.
 local CITIES = {
 	CIVILIZATION_AMERICA = { { 17, 31, 5, "Washington" }, { 21, 35, 9, "New York" }, { 6, 36, 7, "Chicago" } },
 	CIVILIZATION_GERMANY = { { 92, 54, 9, "Berlin" }, { 88, 57, 6, "Hamburg" }, { 89, 45, 5, "Munich" } },
@@ -14,6 +14,16 @@ local CITIES = {
 	CIVILIZATION_RWW_POLAND = { { 104, 50, 7, "Warsaw" }, { 101, 46, 4, "Krakow" } },
 	CIVILIZATION_RWW_FINLAND = { { 106, 71, 5, "Helsinki" }, { 107, 78, 3, "Oulu" } },
 }
+-- To Relive these are different countries, one for each leader. They share one list of cities: the first of them that is in the game gets it,
+-- except a city where another of them starts, which goes to that one (Moscow to the USSR if Russia plays too, Valencia to Republican Spain).
+-- Their start may lie away from the capital; it is always in or next to land of their own, so the settler simply begins there.
+local SAME = {
+	{ "CIVILIZATION_SPAIN", "CIVILIZATION_RWW_SPAIN_REPUBLIC", "CIVILIZATION_RWW_NATIONALIST_SPAIN" },
+	{ "CIVILIZATION_FRANCE", "CIVILIZATION_RWW_VICHY_FRANCE", "CIVILIZATION_RWW_FREE_FRANCE" },
+	{ "CIVILIZATION_RUSSIA", "CIVILIZATION_RWW_USSR" },
+}
+-- Buildings only imperial Russia may own, and what the USSR gets instead (false: nothing).
+local INSTEAD = { CIVILIZATION_RWW_USSR = { BUILDING_RWW_ART_INSTITUTE = "BUILDING_MUSEUM_ART", BUILDING_RWW_REGIMENT_CHURCH = false } }
 -- What stands in those cities already: { district, site, buildings, toward = the real place to lean to }, or { wonder, site }.
 -- Every city also gets a sewer, a water mill if it is on a river, and every capital gets walls.
 local WORKS = { "BUILDING_WORKSHOP", "BUILDING_FACTORY" }
@@ -52,13 +62,18 @@ local KITS = {
 	["Oulu"] = { { "DISTRICT_HARBOR", "port", LIGHTHOUSE } },
 }
 local GOLD, GOLD_NO_WONDER = 100, 300      -- on top of the usual gold; the second for countries that start without a wonder
-local WONDER_OWNERS = { CIVILIZATION_AMERICA = true, CIVILIZATION_GERMANY = true, CIVILIZATION_RWW_AUSTRIA_HUNGARY = true, CIVILIZATION_ENGLAND = true, CIVILIZATION_FRANCE = true, CIVILIZATION_RUSSIA = true }
-local KEEP_SETTLERS = 1
+local KEEP_SETTLERS, FULL_START = 1, 3      -- one settler, or more for a country with a single city, so that nobody starts with fewer than three cities and settlers together
 local MIN_DISTANCE = GlobalParameters.CITY_MIN_RANGE + 1
 local SETTLER = GameInfo.Units["UNIT_SETTLER"].Index
 local NAMES = {}
 
 local function Civ(id) return PlayerConfigurations[id]:GetCivilizationTypeName() end
+local function Family(id)      -- the name its list of cities goes by, and its turn to get it
+	for _, group in ipairs(SAME) do
+		for turn, civ in ipairs(group) do if civ == Civ(id) then return group[1], turn end end
+	end
+	return Civ(id), 1
+end
 local function TooClose(plot, x, y) return plot ~= nil and Map.GetPlotDistance(plot:GetX(), plot:GetY(), x, y) < MIN_DISTANCE end
 
 local function Units(player, settlersOnly)      -- a list first: removing units while walking through them is not safe
@@ -228,14 +243,15 @@ end
 local function Finish(id, c, last)      -- true when nothing is missing any more
 	local city = CityManager.GetCityAt(c[1], c[2])
 	if not city or city:GetOwner() ~= id then return true end
-	local here, done, missing = Map.GetPlot(c[1], c[2]), {}, {}
+	local here, done, missing, instead = Map.GetPlot(c[1], c[2]), {}, {}, INSTEAD[Civ(id)] or {}
+	local function Own(b) if instead[b] == nil then return b end return instead[b] end
 	local function Note(ok, what) table.insert(ok and done or missing, what) end
 	for _, item in ipairs(KITS[c[4]] or {}) do
 		if item[1]:find("^DISTRICT_") then
 			local plot = District(city, id, item)
 			Note(plot, item[1]:sub(10) .. (plot and "@" .. plot:GetX() .. ":" .. plot:GetY() or ""))
-			if plot then for _, b in ipairs(item[3]) do Note(Build(city, b, plot), b:sub(10)) end end
-		elseif item[2] == "centre" then Note(Build(city, item[1], here), item[1]:sub(10))
+			if plot then for _, b in ipairs(item[3]) do b = Own(b) if b then Note(Build(city, b, plot), b:sub(10)) end end end
+		elseif item[2] == "centre" then local b = Own(item[1]) if b then Note(Build(city, b, here), b:sub(10)) end
 		else
 			local ok, row = false, GameInfo.Buildings[item[1]]
 			if row and city:GetBuildings():HasBuilding(row.Index) then ok = true
@@ -266,20 +282,26 @@ local function FinishAll(last)
 end
 
 local function Start()
-	local majors, planned = PlayerManager.GetAliveMajorIDs(), {}
+	local majors, planned, holder, best = PlayerManager.GetAliveMajorIDs(), {}, {}, {}
 	for _, id in ipairs(majors) do
-		for _, c in ipairs(CITIES[Civ(id)] or {}) do
-			local free = true
+		local name, turn = Family(id)
+		if not best[name] or turn < best[name] then holder[name], best[name] = id, turn end
+	end
+	for _, id in ipairs(majors) do
+		local name = Family(id)
+		for _, c in ipairs(holder[name] == id and CITIES[name] or {}) do
+			local free, owner = true, id
 			for _, other in ipairs(majors) do      -- another country in the game that starts here (Hungary at Budapest, for example) keeps its place
 				if other ~= id and TooClose(Players[other]:GetStartingPlot(), c[1], c[2]) then
-					free = false; print("RATL_CITY|skipped|" .. c[4] .. "|" .. Civ(other) .. " starts there")
+					if Family(other) == name then owner = other
+					else free = false; print("RATL_CITY|skipped|" .. c[4] .. "|" .. Civ(other) .. " starts there") end
 				end
 			end
-			if free then table.insert(planned, { c[1], c[2], c[3], c[4], id }) end
+			if free then table.insert(planned, { c[1], c[2], c[3], c[4], owner }) end
 		end
 	end
 	ClearCityStates(planned)
-	local placed, capital = {}, {}
+	local placed, capital, wonder = {}, {}, {}
 	for _, c in ipairs(planned) do
 		local id = c[5]
 		if capital[id] ~= false then      -- without its capital a country keeps its settlers and starts as usual
@@ -289,15 +311,16 @@ local function Start()
 			if ok then
 				placed[id] = (placed[id] or 0) + 1
 				table.insert(CENTRES, c) table.insert(TODO, { id, c })
+				for _, item in ipairs(KITS[c[4]] or {}) do if item[1]:find("^BUILDING_") and item[2] ~= "centre" then wonder[id] = true end end
 			else print("RATL_ERROR|cities|could not place " .. c[4]) end
 		end
 	end
 	for _, id in ipairs(majors) do
 		if placed[id] then
-			local settlers = Units(Players[id], true)
-			for i = KEEP_SETTLERS + 1, #settlers do UnitManager.Kill(settlers[i]) end
-			print("RATL_CITY|" .. Civ(id) .. "|" .. placed[id] .. " cities|" .. math.min(#settlers, KEEP_SETTLERS) .. " settlers")
-			Players[id]:GetTreasury():ChangeGoldBalance(WONDER_OWNERS[Civ(id)] and GOLD or GOLD_NO_WONDER)
+			local settlers, keep = Units(Players[id], true), math.max(KEEP_SETTLERS, FULL_START - placed[id])
+			for i = keep + 1, #settlers do UnitManager.Kill(settlers[i]) end
+			print("RATL_CITY|" .. Civ(id) .. "|" .. placed[id] .. " cities|" .. math.min(#settlers, keep) .. " settlers")
+			Players[id]:GetTreasury():ChangeGoldBalance(wonder[id] and GOLD or GOLD_NO_WONDER)
 		end
 	end
 	FinishAll(false)

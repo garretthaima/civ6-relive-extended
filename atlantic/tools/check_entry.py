@@ -27,6 +27,8 @@ tests = {
  'without teams both Axis countries at war are targets': 'TEAM[1]=9 TEAM[6]=8 WAR(0,2) WAR(1,2) for t=1,20 do TURN(t) end assert(at(4,0) and at(4,1) and not at(4,6))',
  'an attack on Poland: Britain 5, France 5, Norway 10, USSR 15, US 25 turns later': 'CIVS[7]="RWW_POLAND" CIVS[8]="NORWAY" TEAM[3]=3 for t=1,99 do if t==10 then WAR(0,7) end TURN(t); assert(at(2,0)==(t>=15),t); assert(at(3,1)==(t>=15),t); assert(at(8,0)==(t>=20),t); assert(at(4,0)==(t>=25),t); assert(at(5,0)==(t>=35),t) end assert(N==5)',
  'Britain and France on one team join together': 'CIVS[7]="RWW_POLAND" WAR(0,7) for t=1,6 do TURN(t) end assert(N==1 and at(2,0) and at(3,1))',
+ 'Free France joins with Britain': 'CIVS[7]="RWW_POLAND" CIVS[3]="RWW_FREE_FRANCE" TEAM[3]=3 WAR(0,7) for t=1,6 do TURN(t); assert(at(3,0)==(t>=6),t) end assert(at(2,0))',
+ 'an attack on the USSR starts the clock too': 'WAR(0,4) for t=1,30 do TURN(t); assert(at(2,0)==(t>=6),t); assert(at(5,0)==(t>=26),t) end',
  'Spain and Finland are never drawn in': 'WAR(0,2) for t=1,99 do TURN(t) end assert(not at(7,0) and not at(8,0))',
  'a human Britain decides for itself': 'CIVS[7]="RWW_POLAND" TEAM[3]=3 HUMAN[2]=true WAR(0,7) for t=1,99 do TURN(t) end assert(not at(2,0) and at(3,0))',
  'one that made peace before its turn is not drawn back in': 'CIVS[7]="RWW_POLAND" WAR(0,7) WAR(0,2) for t=1,8 do TURN(t) end for x=0,8 do W[70+x]=nil W[x*10+7]=nil end for t=9,99 do TURN(t) end assert(not at(7,0) and N==2)',

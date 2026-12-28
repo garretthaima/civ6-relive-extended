@@ -23,8 +23,8 @@ for k, t in g.execute("select ResourceType,FeatureType from Resource_ValidFeatur
     if t[8:] in FI: rules[k].append(f'f{FI[t[8:]]}=true')
 resources = '{'+','.join(f'{k}={{{",".join(v)}}}' for k, v in rules.items())+'}'
 g.execute("delete from StartPosition where Leader is not null and Leader not in (select LeaderType from Leaders)")
-# Relive replaces the city-state list, so base-game ones (Brussels, Geneva, ...) never appear.
-pool = [r[0] for r in c.execute("select CivilizationType from CityStates where Domain='Expansion2CityStates'")]
+# CityStates.sql leaves only these city-states in the game.
+pool = [r[0] for r in c.execute("select Value from MapSupportedValues where Map='ReliveAtlantic.lua' and Domain='Expansion2CityStates'")]
 g.execute(f"delete from StartPosition where Civilization in (select CivilizationType from Civilizations where StartingCivilizationLevelType<>'CIVILIZATION_LEVEL_FULL_CIV') and Civilization not in ({','.join('?'*len(pool))})", pool)
 if lineup: g.execute(f"delete from StartPosition where Civilization in (select CivilizationType from Civilizations where StartingCivilizationLevelType='CIVILIZATION_LEVEL_FULL_CIV') and Civilization not in ({','.join('?'*len(lineup))})", ['CIVILIZATION_'+c for c in lineup])
 Q = "select distinct s.X,s.Y from StartPosition s join Civilizations c on c.CivilizationType=s.Civilization where s.MapName='ReliveAtlantic' and coalesce(s.AlternateStart,0)=0 and c.StartingCivilizationLevelType %s 'CIVILIZATION_LEVEL_FULL_CIV'"
@@ -87,6 +87,8 @@ def place(playing):
 LINEUPS = {'1914': ['RWW_USSR','RWW_FINLAND','RWW_POLAND','RWW_VICHY_FRANCE','RWW_FREE_FRANCE','RWW_AUSTRIA','HUNGARY','RWW_NATIONALIST_SPAIN','RWW_SPAIN_REPUBLIC','RWW_CONFEDERATE_STATES','SSPERSIA'],
     '1939': ['RUSSIA','RWW_VICHY_FRANCE','RWW_FREE_FRANCE','RWW_AUSTRIA','RWW_AUSTRIA_HUNGARY','SPAIN','RWW_SPAIN_REPUBLIC','IRAN'],
     'Vichy': ['RUSSIA','FRANCE','RWW_AUSTRIA_HUNGARY','SPAIN','RWW_NATIONALIST_SPAIN','IRAN'],
+    'all three Spains': ['RWW_USSR','RWW_AUSTRIA','RWW_VICHY_FRANCE','IRAN'],
+    'both Russias, all of France': ['RWW_AUSTRIA','RWW_SPAIN_REPUBLIC','RWW_NATIONALIST_SPAIN','IRAN'],
     'France and Vichy': ['RWW_USSR','RWW_AUSTRIA','RWW_SPAIN_REPUBLIC','SPAIN','IRAN']}
 if lineup:
     import json
@@ -126,6 +128,7 @@ for title, out in LINEUPS.items():
     here, gone = place({c for c in civs if c[13:] not in out}); gone = [c for c in gone if c[13:] not in out]
     if gone: lost[title] = gone
 check(not lost, f'YnAMP can give every country and city-state its own start, whoever plays {lost or ""}')
+at = {a for a, _, _, _ in pos}; check(set(pool) <= at and len(pool) == 34, f'all {len(pool)} city-states have a place {set(pool)-at or ""}')
 hit = [(k[9:], x, y) for x, y, k, _ in placed if (x, y) in {(x, y) for _, _, x, y in pos}]; check(not hit, f'no resource on a start tile {hit or ""}')
 full = {r[0] for r in g.execute("select CivilizationType from Civilizations where StartingCivilizationLevelType='CIVILIZATION_LEVEL_FULL_CIV'")}
 one = {}; [one.setdefault(a, (x, y)) for a, b, x, y in pos if a in full]
