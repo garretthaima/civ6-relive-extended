@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Context Style="FontNormal18" ColorSet="Beige_Black" FontStyle="Shadow">
+  <GridButton ID="OpenButton" Style="ButtonControl" Anchor="C,T" Offset="0,38" Size="120,30" String="War" />
+  <Grid ID="Window" Size="760,600" Anchor="C,C" Style="WindowFrameTitle" ConsumeMouse="1" Hidden="1">
+    <Container Size="parent,38" Offset="0,4">
+      <Label ID="Header" Style="WindowHeader" Anchor="C,C" String="War and peace" />
+    </Container>
+    <ScrollPanel ID="Scroll" Anchor="L,T" Offset="24,56" Size="712,520" Vertical="1" AutoScrollBar="1">
+      <ScrollBar Style="Slider_Blue" Anchor="R,T" Offset="0,0" />
+      <Stack ID="Rows" Anchor="L,T" StackGrowth="Bottom" Padding="6" />
+    </ScrollPanel>
+    <Button ID="CloseButton" Anchor="R,T" Style="CloseButtonLarge" Offset="-8,-5" />
+  </Grid>
+  <Instance Name="TitleRow">
+    <Container ID="Row" Size="690,36">
+      <Label ID="Text" Anchor="L,B" Style="BodyTextDark18" />
+    </Container>
+  </Instance>
+  <Instance Name="TextRow">
+    <Container ID="Row" Size="690,auto">
+      <Label ID="Text" Anchor="L,T" Style="BodyTextDark16" WrapWidth="680" />
+    </Container>
+  </Instance>
+  <Instance Name="ButtonRow">
+    <Container ID="Row" Size="690,auto" MinSize="690,34">
+      <Label ID="Text" Anchor="L,C" Style="BodyTextDark16" WrapWidth="400" />
+      <GridButton ID="Button1" Style="ButtonControl" Anchor="R,C" Offset="142,0" Size="130,30" Hidden="1" />
+      <GridButton ID="Button2" Style="ButtonControl" Anchor="R,C" Offset="6,0" Size="130,30" Hidden="1" />
+    </Container>
+  </Instance>
+</Context>

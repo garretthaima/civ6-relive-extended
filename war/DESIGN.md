@@ -1,0 +1,132 @@
+# War system: plan, draft 3 (2026-12-26)
+
+Crises, revenge, the home front and ambitions came later. They can be switched off one by one and are described in `PARTS.md`; this file is about the wars themselves.
+Draft 1 was approved in general; draft 2 added rising vote costs and lower tension for returned cities; draft 3 stops the winner from dragging a war on, makes cities that were no war goal harder to win, and says exactly how tension counts. Steps 1 and 2 (rules, war screen, world tension and joining) are built and work in a single-player test game with Relive; two players and teams are not tested yet. All numbers are first guesses to be tuned by playing. With them, a country that is losing badly is worn out after about 25 turns, an even war after about 80, and in an ordinary war Britain and France join after about 8 turns and America after about 37, or after 20 to 30 if their joining brings much more fighting.
+
+## The idea in short
+You declare war with goals. Goals and fighting earn points. The war ends in one peace conference, where both sides buy votes with their points in secret, as in the World Congress. Unlike Hearts of Iron, the loser has a hand to play too.
+
+## 1. War goals
+- Whoever declares war picks 1 to 5 goals. The country attacked may then pick up to 2 goals of its own, so a defender can win something too.
+- A goal is worth points when you complete it. The other side gets a quarter of that at once, just because you set it. Goals can be chosen and changed for 3 turns; then they are fixed and the enemy gets its share. Many goals you never finish therefore arm your enemy.
+
+| Goal | You get | Enemy gets at once |
+|---|---|---|
+| Capture a chosen city | 25 | 6 |
+| Capture the capital | 40 | 10 |
+| Destroy 8 units of one country | 16 | 4 |
+
+- Both sides also get 1 point for each enemy unit destroyed, and 10 for retaking a city of their own, once for each city.
+- A goal city must still be yours when the conference opens.
+- Computer countries pick goals from a list of real claims: France wants Alsace-Lorraine, Italy wants Trieste, Germany wants the Polish corridor. Players choose freely.
+
+## 2. War fatigue: when a war can end
+Each country at war has a fatigue bar from 0 to 100.
+
+| Event | Change |
+|---|---|
+| Each turn at war | +1 |
+| Losing a unit | +2 |
+| Losing a city | +10 |
+| Losing the capital | +30 more |
+| Destroying an enemy unit | -1 |
+| Capturing a city | -5 |
+
+- In peace, fatigue falls by 2 a turn.
+- No conference in the first 10 turns. After that a player can ask for one. After a refusal the one who asked has to wait 10 turns before asking again, so nobody can collect points by asking over and over. A request nobody answers for 3 turns counts as refused.
+- A computer country asks only from 50 fatigue, at most once every 10 turns. The request waits in our war screen: no pop-up, and only one open request for each country.
+- A computer country below 50 fatigue refuses unless it is offered peace with no demands. One that joined because of world tension accepts even that only from 25 fatigue.
+- Refusing costs something: the side that asked gets 3 points.
+- At 100 fatigue a country can no longer refuse.
+- Once a country has reached 100, the other side has 5 turns left to finish what it is doing. Then the conference opens by itself, whether the winner wants it or not. Recovering a little does not stop that clock.
+- The game's own peace offers are switched off, so this is the only way out. A conference always ends that war.
+
+## 3. The peace conference
+1. It opens at the start of a turn and closes at the start of the next one. The cities held when it opens are what counts: a city taken during that turn goes back, and fighting in it earns no points.
+2. Each side buys votes for its demands: a captured city, or 10 gold a turn for 30 turns. (Resources come later.)
+3. Each side also buys votes against the other side's demands. Nobody sees the other side's votes before it closes. Points not spent are lost.
+4. On each demand the first vote costs 10 points, the second 20 more, the third 30 more, and so on. A demand passes if it has more votes for than against; a tie fails. A capital starts with one vote against, and so does a captured city that was not one of your war goals (a capital that was no goal has two).
+5. For every captured city that was not won, the holder chooses: **give it back**, and tension drops by 5, or **keep it**, and tension jumps. Until a player chooses, the city is kept. Computer countries always give back what they did not win, so blocking their demand works. A city freed from an occupier goes back to its own country. Afterwards the screen shows the votes of both sides.
+6. Peace holds for at least 10 turns.
+
+**Example.** Germany sets three goals against France: Lille, Nancy, and destroying 8 units.
+- Germany takes both cities and destroys 6 units, so the third goal fails: 25 + 25 + 6 = **56 points**.
+- France got 6 + 6 + 4 = 16 for the goals set against it, and destroyed 7 units: **23 points**.
+- Germany buys two votes for Nancy (10 + 20) and one for Lille (10). The 16 points left are not enough for another vote.
+- France buys one vote against each city (10 + 10).
+- Nancy passes with 2 to 1. Lille is a 1 to 1 tie and fails.
+- Germany must now choose: give Lille back and lower tension, or keep it and let tension jump.
+
+## 4. Occupied cities
+- A city captured in a war between countries stays fully loyal to whoever holds it, during the war and after the peace. It does not rebel, and it keeps working for its holder.
+- When its first owner gets it back, by force or at the conference, it is fully loyal to them at once and cannot rebel for 10 turns. After that the game's normal rules apply.
+- With the checkbox "War: no loyalty" (on by default) every city of every country is filled up to full loyalty each turn, so no city rebels or changes sides through loyalty. City-states and free cities are left alone. Games saved before this existed keep loyalty. Tried in Civ 6 for 29 turns: cities that would lose up to 11 a turn stayed at 100, also after loading. The game still counts with its own numbers, so it shows a warning from 5 a turn (false alarm).
+- The war screen lists what each side occupies.
+
+## 5. Fighting together
+**As a team**
+- Germany and Italy share war and peace. Each earns and spends its own points, and either may help pay for the other's demands. Votes on one demand get dearer for the team as a whole, so two players do not each get the cheap first vote.
+- Either player can start or accept a conference for both. The other one sees it at once. The conference opens at the start of the next turn, so both have a full turn to spend points. Only the one who holds a city decides whether it is kept.
+- A team of one player and one computer country works in the real game. Two players have not been tested yet.
+
+**As friends in two different teams**
+- When Germany is at war, Italy can join on its side, and the other way round. A player decides with a button on the war screen. A computer friend comes when it is called, unless it is at 50 fatigue or more, or has a truce with that enemy. Two computer friends help each other after 3 turns.
+- The friend gets a war of its own, with its own goals and its own conference. This does not raise tension again.
+- Helping a friend who was attacked does not make you an attacker, so nobody joins against you for it. Helping a friend who attacked does.
+- Once the friend you helped has peace, computer enemies agree at once to talks with you too, so nobody is left behind in a war.
+
+**War contribution**
+- Every country's own part in a war is counted: 1 for each enemy unit destroyed, 5 for each city captured (each city once). It is separate from the points and is never spent.
+- At the peace, everybody who fought together gets 10 gold for each point of it, at most 300, also without winning any demand. Together means a team of two, or several countries that fought the same enemy at the same time. This holds for computer countries too. The gold comes from nobody's treasury. A country that fought alone gets none.
+
+## 6. World tension: who joins
+One number for the whole world, 0 to 100. The +1 a turn counts once for the whole world, however many wars there are.
+
+| Event | Change |
+|---|---|
+| Declaring war on a major country (not when a country joins because of tension) | +5 |
+| Each turn with any war between major countries | +1 in all, not for each war |
+| A unit destroyed | +0.5 |
+| A city captured | +5 |
+| Keeping a city not won at the conference | +8 |
+| Keeping a captured city of a country that was wiped out (there is no conference then) | +8 for each city |
+| Giving a captured city back to its first owner, in a war or at the conference | -5 |
+| Each turn of world peace | -1 |
+
+| Tension | Computer countries that join against Germany and Italy |
+|---|---|
+| 20 | Britain and France |
+| 40 | Poland and Norway |
+| 60 | Russia or the Soviet Union |
+| 80 | America |
+
+- Any aggression in the world raises tension, whoever starts it and also far away.
+- Countries join only against an aggressor: joining starts once Germany or Italy attacks a country in this list. If one of these countries attacks Germany or Italy, tension rises, but nobody joins against the victim. If the victim later attacks another one of them, joining starts after all.
+- If tension is already high when that war starts, the stages still come at least 5 turns apart.
+- A country that made peace stays out until Germany and Italy have peace with everyone they attacked and everyone who joined. After a conference the same two sides also have 10 turns of truce.
+- A country that joins counts as the attacker in its own war with Germany and Italy, with its own goals and conference; Germany and Italy can pick 2 goals against it.
+- The city counts as given back when its first owner has it again, also if a friend freed it.
+
+If tension falls, countries that already joined stay in their war until it ends; it only decides who joins next.
+
+This replaces the map's fixed turns (5, 10, 15, 25). The map's own script has to stand down when this add-on is on (it can see the game property RWAR_ACTIVE). The map's checkbox for joining switches this off too. Human players always decide for themselves.
+
+## 7. Computer players
+- They start with real claims on this map: France the city nearest Alsace-Lorraine, Italy Trieste, Germany the Polish corridor, Poland Silesia, Russia Constantinople. Otherwise they want the nearest enemy city.
+- Their armies are steered by Civ 6 alone: the test showed that the script orders for this do nothing.
+- At a conference they protect or demand the most valuable city first. They never look at a player's secret votes.
+- Everything is worked out the same way on both computers, with no hidden dice, so that a multiplayer game stays in step.
+
+## 8. Building it in steps
+1. War goals, points, fatigue and the conference, with one screen.
+2. World tension and joining.
+3. Computer armies leaning toward their goals: the planned way does not work in Civ 6, so this needs another idea or is dropped.
+
+Later, if wanted: switching sides, puppet states, more kinds of demands.
+
+## Tested in Civ 6 so far (single player, 27 December 2026)
+Works: declaring war is noticed with the right attacker, goals, points, fatigue, tension and joining, capturing a goal city, asking for and refusing talks, voting, giving a city back, peace made by the script, a gold demand, saving and loading.
+
+Tested through the game's console (see `tools/console/README.md`), three games of up to 25 turns: a stormed city stays at full loyalty while the game would take 13 to 21 a turn, keeps working, stays loyal after the peace and grows again; a city back with its owner is loyal at once; computer-played Italy comes when called, without more tension, and gets out of its war one turn after Germany; gold for the war contribution, as friends and as a team; Germany and Italy as one team, with Italy played by the computer.
+
+Not tested: two computers staying in step, a second player's screen, the Call and Join buttons by mouse, the corrected guess of who attacked, declaring war the normal way as help. A real game of two needs the first two.

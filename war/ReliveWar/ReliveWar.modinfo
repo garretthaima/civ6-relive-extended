@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Mod id="8c1e6b52-7f0a-4d39-9b1d-3a5e2f7c0001" version="1">
+  <Properties>
+    <Name>Relive War (unfinished)</Name>
+    <Teaser>War goals, war points and peace conferences for Relive World Wars.</Teaser>
+    <Description>Unfinished: works in a single-player test, but has not been tried by two players yet.</Description>
+    <Authors>Private</Authors>
+    <CompatibleVersions>2.0</CompatibleVersions>
+    <AffectsSavedGames>1</AffectsSavedGames>
+  </Properties>
+  <Dependencies>
+    <Mod id="4873eb62-8ccc-4574-b784-dda455e74e68" title="Expansion: Gathering Storm" />
+    <Mod id="F08A7054-7C34-4BE4-BA4C-FEA1B8891D00" title="Relive World Wars - GS - Official" />
+  </Dependencies>
+  <ActionCriteria>
+    <Criteria id="RWAR_Ambition">
+      <ConfigurationValueMatches>
+        <Group>Game</Group>
+        <ConfigurationId>RWAR_AMBITION</ConfigurationId>
+        <Value>1</Value>
+      </ConfigurationValueMatches>
+    </Criteria>
+  </ActionCriteria>
+  <FrontEndActions>
+    <UpdateDatabase id="RWAR_CONFIG">
+      <Properties><LoadOrder>10000001</LoadOrder></Properties>
+      <File>Config/Config.sql</File>
+    </UpdateDatabase>
+    <UpdateText id="RWAR_CONFIG_TEXT">
+      <Properties><LoadOrder>10000001</LoadOrder></Properties>
+      <File>Config/ConfigText.sql</File>
+    </UpdateText>
+  </FrontEndActions>
+  <InGameActions>
+    <ImportFiles id="RWAR_IMPORT">
+      <Properties><LoadOrder>10000001</LoadOrder></Properties>
+      <File>Scripts/ReliveWarRules.lua</File>
+      <File>Scripts/ReliveWarCrisis.lua</File>
+      <File>Scripts/ReliveWarEngine.lua</File>
+      <File>Scripts/ReliveWarHome.lua</File>
+      <File>Scripts/ReliveWarWorld.lua</File>
+      <File>UI/ReliveWarView.lua</File>
+      <File>UI/ReliveWarViewParts.lua</File>
+    </ImportFiles>
+    <UpdateDatabase id="RWAR_DATA">
+      <Properties><LoadOrder>10000001</LoadOrder></Properties>
+      <File>Data/ReliveWar.sql</File>
+    </UpdateDatabase>
+    <UpdateDatabase id="RWAR_AGENDAS" criteria="RWAR_Ambition">
+      <Properties><LoadOrder>10000001</LoadOrder></Properties>
+      <File>Data/Agendas.sql</File>
+    </UpdateDatabase>
+    <UpdateText id="RWAR_TEXT">
+      <Properties><LoadOrder>10000001</LoadOrder></Properties>
+      <File>Data/ReliveWarText.sql</File>
+    </UpdateText>
+    <AddGameplayScripts id="RWAR_SCRIPT">
+      <Properties><LoadOrder>10000001</LoadOrder></Properties>
+      <File>Scripts/ReliveWar.lua</File>
+    </AddGameplayScripts>
+    <AddUserInterfaces id="RWAR_UI">
+      <Properties><Context>InGame</Context></Properties>
+      <File>UI/ReliveWarPanel.xml</File>
+    </AddUserInterfaces>
+  </InGameActions>
+  <Files>
+    <File>Config/Config.sql</File>
+    <File>Config/ConfigText.sql</File>
+    <File>Data/Agendas.sql</File>
+    <File>Data/ReliveWar.sql</File>
+    <File>Data/ReliveWarText.sql</File>
+    <File>Scripts/ReliveWar.lua</File>
+    <File>Scripts/ReliveWarCrisis.lua</File>
+    <File>Scripts/ReliveWarEngine.lua</File>
+    <File>Scripts/ReliveWarHome.lua</File>
+    <File>Scripts/ReliveWarRules.lua</File>
+    <File>Scripts/ReliveWarWorld.lua</File>
+    <File>UI/ReliveWarPanel.lua</File>
+    <File>UI/ReliveWarPanel.xml</File>
+    <File>UI/ReliveWarView.lua</File>
+    <File>UI/ReliveWarViewParts.lua</File>
+  </Files>
+</Mod>
