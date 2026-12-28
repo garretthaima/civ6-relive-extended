@@ -252,7 +252,8 @@ function War.CityTaken(s, world, new, old, x, y)
 end
 
 -- An occupied city stays loyal to whoever holds it, or it would rebel within a few turns. Back with its first owner it is loyal again too, for a while.
-function War.Loyal(s, world)      -- the cities that get full loyalty now
+-- With the checkbox "War: no loyalty" that goes for every city of every country (S.noloyalty, only written when a new game starts).
+function War.Loyal(s, world, only)      -- the cities that get full loyalty now; only: without loyalty, just this country's
 	local out, major = {}, {}
 	for _, p in ipairs(world.Majors()) do major[p] = true end
 	for _, k in ipairs(Keys(s.loyal or {})) do
@@ -263,6 +264,10 @@ function War.Loyal(s, world)      -- the cities that get full loyalty now
 			if world.Team(o) ~= world.Team(c.from) then c.back = nil elseif not c.back then c.back = world.Turn() end
 			if c.back and world.Turn() - c.back >= R.LOYAL_BACK then s.loyal[k] = nil else table.insert(out, c) end
 		end
+	end
+	if s.noloyalty then
+		out = {}
+		for _, p in ipairs(world.Majors()) do if not only or p == only then for _, c in ipairs(world.Cities(p)) do table.insert(out, c) end end end
 	end
 	return out
 end

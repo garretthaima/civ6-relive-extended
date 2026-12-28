@@ -20,6 +20,8 @@ local function Switches(s)      -- only in a new game: a save from before these 
 		local v = Value(part)
 		if not known or v == 1 or v == true then s.on = s.on or {}; s.on[part] = true end
 	end
+	local v = Value("noloyalty")
+	s.noloyalty = v == nil or v == 1 or v == true or nil      -- on by default, also for a saved setup from before this checkbox existed
 	return s
 end
 local saved = Game:GetProperty(SAVE)
@@ -102,7 +104,7 @@ local function Declare(a)      -- returns the first enemy it is really at war wi
 	EachPair(world.Team(a.by), a.team, function(x, y) if Safe("declare", WarEngine.DeclareWar, x, y) and x == a.by then against = against or y end end)
 	return against
 end
-local function Loyal() for _, c in ipairs(War.Loyal(S, world)) do Safe("loyal", WarEngine.MakeLoyal, c.x, c.y) end end
+local function Loyal(p) for _, c in ipairs(War.Loyal(S, world, p)) do Safe("loyal", WarEngine.MakeLoyal, c.x, c.y) end end
 local DO = {
 	PEACE = function() end,      -- made already, see above
 	GIVE = function(a) Log("GIVE", a.x .. ":" .. a.y, world.Civ(a.to), Safe("give", WarEngine.GiveCity, a.x, a.y, a.to)) end,
@@ -203,7 +205,7 @@ end
 
 GameEvents.OnGameTurnStarted.Add(function() Safe("turn", OnTurn) end)
 GameEvents.PlayerTurnStarted.Add(function(p) Safe("player", OnPlayer, p) end)      -- OnPlayerTurnEnded exists too, but never comes
-GameEvents.PlayerTurnStartComplete.Add(function(p) if IsMajor(p) then Safe("loyal", Loyal); if War.On(S, "home") then Safe("bonus", WarEngine.SetBonus, p, War.Strong(S, p)) end end end)      -- the game takes loyalty away while a country's turn begins, so it is filled up again after that
+GameEvents.PlayerTurnStartComplete.Add(function(p) if IsMajor(p) then Safe("loyal", Loyal, p); if War.On(S, "home") then Safe("bonus", WarEngine.SetBonus, p, War.Strong(S, p)) end end end)      -- the game takes loyalty away while a country's turn begins, so it is filled up again after that
 GameEvents.OnCombatOccurred.Add(function(...) Safe("combat", OnCombat, ...) end)
 GameEvents.CityConquered.Add(function(...) Safe("city", OnCity, ...) end)
 GameEvents.RWAR_Command.Add(function(p, k) Safe("command", OnCommand, p, k) end)
