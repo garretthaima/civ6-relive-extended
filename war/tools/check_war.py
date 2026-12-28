@@ -1,5 +1,5 @@
 """python -I war/tools/check_war.py <64-bit lua51.dll>: checks the war rules, and the whole add-on against a pretend game."""
-import ctypes, os, sys, xml.etree.ElementTree as ET
+import ctypes, os, sqlite3, sys, xml.etree.ElementTree as ET
 L = ctypes.CDLL(sys.argv[1]); vp = ctypes.c_void_p; ci = ctypes.c_int; L.luaL_newstate.restype = vp; L.lua_tolstring.restype = ctypes.c_char_p
 for f, a in (('luaL_openlibs', [vp]), ('luaL_loadstring', [vp, ctypes.c_char_p]), ('lua_pcall', [vp, ci, ci, ci]), ('lua_tolstring', [vp, ci, vp]), ('lua_close', [vp])): getattr(L, f).argtypes = a
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'ReliveWar')
@@ -340,4 +340,20 @@ mod = ET.fromstring(read('ReliveWar.modinfo')); listed = {f.text for f in mod.fi
 disk = {os.path.relpath(os.path.join(d, f), ROOT).replace(os.sep, '/') for d, _, fs in os.walk(ROOT) for f in fs} - {'ReliveWar.modinfo'}
 used |= {f[:-4] + '.lua' for f in used if f.endswith('.xml')}      # a window brings its own script
 show('the modinfo lists exactly the files that exist', listed != disk or used != listed)
+# "No loyalty" in the game's database: a small copy of its tables, with the game's own numbers
+db = sqlite3.connect(':memory:'); db.executescript('''PRAGMA foreign_keys=ON;
+CREATE TABLE GlobalParameters (Name TEXT PRIMARY KEY, Value TEXT NOT NULL); INSERT INTO GlobalParameters VALUES ('LOYALTY_PER_TURN_FROM_NEARBY_CITIZEN_PRESSURE_MAX_LOYALTY','20'), ('LOYALTY_MAXIMUM','100');
+CREATE TABLE DynamicModifiers (ModifierType TEXT PRIMARY KEY); INSERT INTO DynamicModifiers VALUES ('MODIFIER_PLAYER_CITIES_ADJUST_IDENTITY_PER_TURN');
+CREATE TABLE Modifiers (ModifierId TEXT PRIMARY KEY, ModifierType TEXT NOT NULL REFERENCES DynamicModifiers, SubjectRequirementSetId TEXT);
+CREATE TABLE ModifierArguments (ModifierId TEXT NOT NULL REFERENCES Modifiers, Name TEXT NOT NULL, Value TEXT NOT NULL, PRIMARY KEY (ModifierId, Name));
+CREATE TABLE Traits (TraitType TEXT PRIMARY KEY); INSERT INTO Traits VALUES ('TRAIT_LEADER_MAJOR_CIV');
+CREATE TABLE TraitModifiers (TraitType TEXT NOT NULL REFERENCES Traits, ModifierId TEXT NOT NULL REFERENCES Modifiers, PRIMARY KEY (TraitType, ModifierId));''')
+db.executescript(read('Data', 'NoLoyalty.sql')); q = lambda s: db.execute(s).fetchall()
+show('no loyalty: no pressure between cities, and nothing else in the settings changes', dict(q('SELECT * FROM GlobalParameters')) != {'LOYALTY_PER_TURN_FROM_NEARBY_CITIZEN_PRESSURE_MAX_LOYALTY': '0', 'LOYALTY_MAXIMUM': '100'})
+LOSS = 10 + 4 + 3 + 5 + 2 + 2      # a turn: occupation, hunger, religion, World Congress, two government cards
+gain = q("SELECT a.Value FROM TraitModifiers t JOIN Modifiers m USING (ModifierId) JOIN ModifierArguments a USING (ModifierId) WHERE t.TraitType='TRAIT_LEADER_MAJOR_CIV' AND a.Name='Amount' AND m.SubjectRequirementSetId IS NULL")
+show('no loyalty: every country gains more each turn than all losses together', len(gain) != 1 or int(gain[0][0]) <= LOSS)
+acts = [a for a in mod.find('InGameActions') if any(f.text == 'Data/NoLoyalty.sql' for f in a.findall('File'))]; crit = {c.get('id'): c for c in mod.find('ActionCriteria')}
+rule = crit.get(acts[0].get('criteria')) if len(acts) == 1 else None; one = rule.find('ConfigurationValueMatches') if rule is not None else None
+show('no loyalty: the game only loads it with the checkbox on', one is None or [one.findtext(x) for x in ('Group', 'ConfigurationId', 'Value')] != ['Game', 'RWAR_NOLOYALTY', '1'] or "'Game', 'RWAR_NOLOYALTY'" not in read('Config', 'Config.sql'))
 print('PROBLEMS' if bad else 'ALL CHECKS PASSED'); sys.exit(bool(bad))

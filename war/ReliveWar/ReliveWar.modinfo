@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Mod id="8c1e6b52-7f0a-4d39-9b1d-3a5e2f7c0001" version="1">
+<Mod id="8c1e6b52-7f0a-4d39-9b1d-3a5e2f7c0001" version="2">
   <Properties>
-    <Name>Relive War (unfinished)</Name>
+    <Name>Relive War 0.2 (unfinished)</Name>
     <Teaser>War goals, war points and peace conferences for Relive World Wars.</Teaser>
     <Description>Unfinished: works in a single-player test, but has not been tried by two players yet.</Description>
     <Authors>Private</Authors>
@@ -17,6 +17,13 @@
       <ConfigurationValueMatches>
         <Group>Game</Group>
         <ConfigurationId>RWAR_AMBITION</ConfigurationId>
+        <Value>1</Value>
+      </ConfigurationValueMatches>
+    </Criteria>
+    <Criteria id="RWAR_NoLoyalty">
+      <ConfigurationValueMatches>
+        <Group>Game</Group>
+        <ConfigurationId>RWAR_NOLOYALTY</ConfigurationId>
         <Value>1</Value>
       </ConfigurationValueMatches>
     </Criteria>
@@ -50,6 +57,10 @@
       <Properties><LoadOrder>10000001</LoadOrder></Properties>
       <File>Data/Agendas.sql</File>
     </UpdateDatabase>
+    <UpdateDatabase id="RWAR_NO_LOYALTY" criteria="RWAR_NoLoyalty">
+      <Properties><LoadOrder>10000001</LoadOrder></Properties>
+      <File>Data/NoLoyalty.sql</File>
+    </UpdateDatabase>
     <UpdateText id="RWAR_TEXT">
       <Properties><LoadOrder>10000001</LoadOrder></Properties>
       <File>Data/ReliveWarText.sql</File>
@@ -67,6 +78,7 @@
     <File>Config/Config.sql</File>
     <File>Config/ConfigText.sql</File>
     <File>Data/Agendas.sql</File>
+    <File>Data/NoLoyalty.sql</File>
     <File>Data/ReliveWar.sql</File>
     <File>Data/ReliveWarText.sql</File>
     <File>Scripts/ReliveWar.lua</File>
