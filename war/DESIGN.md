@@ -60,7 +60,7 @@ Each country at war has a fatigue bar from 0 to 100.
 ## 4. Occupied cities
 - A city captured in a war between countries stays fully loyal to whoever holds it, during the war and after the peace. It does not rebel, and it keeps working for its holder.
 - When its first owner gets it back, by force or at the conference, it is fully loyal to them at once and cannot rebel for 10 turns. After that the game's normal rules apply.
-- With the checkbox "War: no loyalty" (on by default) every city of every country is filled up to full loyalty each turn, so no city rebels or changes sides through loyalty. City-states and free cities are left alone. Games saved before this existed keep loyalty.
+- With the checkbox "War: no loyalty" (on by default) every city of every country is filled up to full loyalty each turn, so no city rebels or changes sides through loyalty. City-states and free cities are left alone. Games saved before this existed keep loyalty. Tried in Civ 6 for 29 turns: cities that would lose up to 11 a turn stayed at 100, also after loading. The game still counts with its own numbers, so it shows a warning from 5 a turn (false alarm).
 - The war screen lists what each side occupies.
 
 ## 5. Fighting together
