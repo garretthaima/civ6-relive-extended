@@ -34,6 +34,9 @@ function eq(a,b,what) if a~=b then error((what or "").." is "..tostring(a)..", e
 -- Whatever is saved must be whole numbers and must come back the same.
 local function whole(v,path) if type(v)=="number" then assert(v==math.floor(v),"a fraction in the state: "..path) elseif type(v)=="table" then for k,x in pairs(v) do whole(k,path..".key") whole(x,path.."."..tostring(k)) end end end
 function check() whole(S,"S") local t=War.Pack(S) S=War.Unpack(t) assert(War.Pack(S)==t) return t end
+-- World tension in halves: heat(s) reads it, hot(n) makes all of it the fault of one country (Germany, if no other is named).
+function heat(s) local n=0 for _,v in pairs((s or S).score) do n=n+v end return n end
+function hot(n,p,s) s=s or S s.score={[p or 0]=n>0 and n or nil} end
 ACTS={}
 function begin(a,b,joined) return War.Begin(S,world,a,b,joined) end
 function run(acts) for _,a in ipairs(acts or {}) do a.t=T ACTS[#ACTS+1]=a

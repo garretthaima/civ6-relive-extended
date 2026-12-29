@@ -53,7 +53,7 @@ home = {
  'a computer rations from 25 if it can pay for 10 turns': 'HUM[FRA]=false begin(GER,FRA) S.fat[FRA]=30 GOLD[FRA]=149 turn() eq(War.Measure(S,FRA).kind,nil) GOLD[FRA]=150 turn() eq(War.Measure(S,FRA).kind,"RATION") turn(12) eq(GOLD[FRA],0)',
  'a computer pushes while it wins and is below 35': 'HUM[FRA]=false begin(GER,FRA) S.fat[FRA]=30 kill(FRA,GER,5) S.fat[FRA]=30 turn() eq(War.Strong(S,FRA),true) fresh("home") GOLD[FRA]=0 HUM[FRA]=false begin(GER,FRA) kill(FRA,GER,5) S.fat[FRA]=35 turn() eq(War.Strong(S,FRA),false)',
  'a computer seeks peace from 75': 'HUM[FRA]=false begin(GER,FRA) S.fat[FRA]=73 GOLD[FRA]=0 turn() eq(War.Measure(S,FRA).kind,nil) turn() eq(War.Measure(S,FRA).kind,"PEACE") eq(S.fat[FRA],60)',
- 'a computer does not promise peace in the turn in which it joins a war': 'for i=1,2 do fresh("home") HUM[BRI]=false GOLD[BRI]=0 begin(POL,BRI) S.fat[BRI]=80 S.joining=i==1 S.heat=60 begin(GER,FRA) turn() eq(War.Between(S,world,BRI,GER)~=nil,i==1) eq(War.Measure(S,BRI).kind,i==2 and "PEACE" or nil) end',
+ 'a computer does not promise peace in the turn in which it joins a war': 'for i=1,2 do fresh("home") HUM[BRI]=false GOLD[BRI]=0 begin(POL,BRI) S.fat[BRI]=80 S.joining=i==1 hot(60) begin(GER,FRA) turn() eq(War.Between(S,world,BRI,GER)~=nil,i==1) eq(War.Measure(S,BRI).kind,i==2 and "PEACE" or nil) end',
  'a computer does not bind or tire a player on its side': 'HUM[ITA]=false begin(FRA,GER) S.fat[ITA]=80 GOLD[ITA]=0 turn(3) eq(War.Measure(S,ITA).kind,nil) kill(ITA,FRA,9) S.fat[ITA]=30 turn() eq(War.Measure(S,ITA).kind,nil) GOLD[ITA]=300 turn() eq(War.Measure(S,ITA).kind,"RATION")',
 }
 ambition = {

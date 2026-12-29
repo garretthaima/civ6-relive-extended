@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Mod id="8c1e6b52-7f0a-4d39-9b1d-3a5e2f7c0001" version="2">
+<Mod id="8c1e6b52-7f0a-4d39-9b1d-3a5e2f7c0001" version="3">
   <Properties>
-    <Name>Relive War 0.2 (unfinished)</Name>
+    <Name>Relive War 0.3 (unfinished)</Name>
     <Teaser>War goals, war points and peace conferences for Relive World Wars.</Teaser>
     <Description>Unfinished: works in a single-player test, but has not been tried by two players yet.</Description>
     <Authors>Private</Authors>

@@ -11,8 +11,9 @@ local R = {
 	VOTE = 10,      -- the first vote on a demand; each further one costs this much more
 	GOLD = 10, GOLD_TURNS = 30,
 	DID_KILL = 1, DID_CITY = 5, SPOILS = 10, SPOILS_MOST = 300,      -- war contribution: for a destroyed unit and a captured city; gold for each point of it at the peace, and the most one country gets
-	-- World tension, counted in halves because a destroyed unit is worth half a point: 200 halves are 100.
-	HEAT_MOST = 200, HEAT_WAR = 10, HEAT_TURN = 2, HEAT_REST = -2, HEAT_KILL = 1, HEAT_CITY = 10, HEAT_KEPT = 16, HEAT_BACK = -10,
+	-- World tension is the sum of what each country did. Counted in halves, because in peace a country loses half a point a turn: 200 halves are 100.
+	HEAT_MOST = 200, HEAT_WAR = 20, HEAT_CITY = 12, HEAT_KEPT = 16, HEAT_REST = -1,
+	THREAT = 30, THREAT_LEAST = 20, LEAD = 10,      -- in halves: the score that makes a country the main threat, the score below which it stops being that, and the lead over other teams this takes
 	STAGE_GAP = 5, TRUCE = 10,      -- turns between two stages of joining, and after a conference before a country may join against the same side again
 	LOYAL_BACK = 10,      -- turns a city stays fully loyal after its first owner got it back
 	NEWS = 12, NEWS_PARTS = 20,      -- how many results the screen can look back on; the second with one of the newer parts switched on
@@ -28,7 +29,7 @@ local CLAIMS = {
 	CIVILIZATION_RWW_POLAND = { { 97, 47 } },      -- Silesia
 }
 local CLAIM_DISTANCE = 6
--- Who joins against Germany and Italy, and at what tension. It starts once one of them has attacked a country in this list; whoever is attacked by one of these is a victim, and nobody joins against a victim.
+-- Who joins against the main threat, whichever country that is, and at what world tension. It starts once the main threat fights a war that it started; nobody joins against a victim.
 local AXIS = { CIVILIZATION_GERMANY = true, CIVILIZATION_ROME = true }
 War.STAGES = {
 	{ at = 20, civs = { CIVILIZATION_ENGLAND = true, CIVILIZATION_FRANCE = true, CIVILIZATION_RWW_FREE_FRANCE = true } },
@@ -88,11 +89,22 @@ local function Change(place, value, s, ...) if s.on then for _, h in ipairs(hook
 War.Fire, War.Change = Fire, Change
 
 -- ===== Small helpers
-function War.New() return { wars = {}, fat = {}, caps = {}, pay = {}, nextId = 1, heat = 0, first = {}, joined = {}, stages = {}, truce = {}, joining = true } end
+function War.New() return { wars = {}, fat = {}, caps = {}, pay = {}, nextId = 1, score = {}, took = {}, first = {}, joined = {}, stages = {}, truce = {}, joining = true } end
 local function Key(x, y) return x .. ":" .. y end
 local function Tire(s, p, n) n = Change("fatigue", n, s, p); s.fat[p] = math.max(0, math.min(R.BROKEN, (s.fat[p] or 0) + n)) end
-local function Heat(s, n) s.heat = math.max(0, math.min(R.HEAT_MOST, s.heat + n)) end
-function War.Tension(s) return math.floor(s.heat / 2) end
+local function Blame(s, p, n)      -- world tension that this country causes; below 0: that it makes good
+	s.score = s.score or {}
+	local v = math.max(0, math.min(R.HEAT_MOST, (s.score[p] or 0) + n))
+	s.score[p] = v > 0 and v or nil
+end
+local function Heat(s) local sum = 0 for _, n in pairs(s.score or {}) do sum = sum + n end return math.min(R.HEAT_MOST, sum) end
+function War.Tension(s) return math.floor(Heat(s) / 2) end
+function War.Score(s, p) return math.floor(((s.score or {})[p] or 0) / 2) end
+function War.Upgrade(s)      -- a save from before every country had its own score: tension starts from nothing
+	if not s.score then s.score, s.heat = {}, nil end
+	s.took = s.took or {}
+	return s
+end
 local function Earn(w, p, n) w.points[p] = (w.points[p] or 0) + n end
 function War.Side(w, world, p) local t = world.Team(p); return t == w.teams[1] and 1 or t == w.teams[2] and 2 or nil end
 function War.Between(s, world, a, b)
@@ -115,7 +127,7 @@ local function Tell(s, item)
 	while #s.news > (s.on and R.NEWS_PARTS or R.NEWS) do table.remove(s.news) end
 end
 
-War.Tire, War.Heat, War.Earn, War.Members, War.Worst, War.HasHuman, War.Tell, War.Key = Tire, Heat, Earn, Members, Worst, HasHuman, Tell, Key
+War.Tire, War.Blame, War.Earn, War.Members, War.Worst, War.HasHuman, War.Tell, War.Key = Tire, Blame, Earn, Members, Worst, HasHuman, Tell, Key
 
 -- Contribution: what a country did in a war. Unlike points it is never spent. When several fight together, each gets gold for its own at the peace.
 local function Did(w, p, n) w.did = w.did or {}; w.did[p] = (w.did[p] or 0) + n end
@@ -203,15 +215,23 @@ local function ComputerGoals(s, world, w)
 end
 
 -- ===== Beginning, fighting
-function War.Begin(s, world, attacker, defender, joined, helped, promise)      -- joined: drawn in by world tension. That does not raise tension again, or one stage would set off the next. helped: the war of a friend, which already raised it.
+-- joined: drawn in by world tension. That does not raise tension again, or one stage would set off the next. helped: the war of a friend, which already raised it.
+-- doubt: "UNSURE": nobody knows for certain who attacked, so this war never adds tension to anyone (w.uncounted).
+-- "PULLED": the defender only came to help an ally who was attacked. That attack has counted already; if it did not count, neither does this war.
+function War.Begin(s, world, attacker, defender, joined, helped, promise, doubt)
 	local w = { id = s.nextId, start = world.Turn(), teams = { world.Team(attacker), world.Team(defender) }, goals = {}, points = {}, lost = {}, taken = {}, retaken = {}, asks = {}, broken = {}, set = false, joined = joined and true or false, who = { attacker, defender } }
+	if doubt == "UNSURE" then w.uncounted = true
+	elseif doubt == "PULLED" then
+		w.pulled, w.uncounted = true, true
+		for _, v in ipairs(s.wars) do if v.teams[1] == w.teams[1] and not v.pulled and War.Started(v, 1) then w.uncounted = nil end end
+	end
 	if helped then
 		w.helps, w.defends = helped.id, not War.Aggressor(helped, helped.teams[2] == w.teams[2] and helped.teams[1] or helped.teams[2])
 	end
 	if promise then w.promise = true end      -- joined for a reason of its own, a promise or revenge: that brings in nobody else
 	s.nextId = s.nextId + 1
 	table.insert(s.wars, w)
-	if joined or helped then Tell(s, { turn = world.Turn(), result = "JOINED", by = attacker, b = w.teams[2] }) else Heat(s, R.HEAT_WAR) end
+	if joined or helped then Tell(s, { turn = world.Turn(), result = "JOINED", by = attacker, b = w.teams[2] }) elseif not doubt then Blame(s, attacker, R.HEAT_WAR) end
 	Together(s)
 	Fire("begin", s, world, w)
 	ComputerGoals(s, world, w)
@@ -222,11 +242,23 @@ function War.Kill(s, world, killer, victim)
 	if not w then return end
 	if not w.conference then Earn(w, killer, R.KILL); Did(w, killer, R.DID_KILL) end      -- what happens during a conference no longer counts in it
 	w.lost[victim] = (w.lost[victim] or 0) + 1
-	Heat(s, R.HEAT_KILL)
 	Tire(s, victim, R.FAT_LOSS); Tire(s, killer, R.FAT_KILL)
 	Fire("kill", s, world, w, killer, victim)
 	Worn(s, world)
 end
+local function Took(s, k, p, n)      -- tension for a captured city, noted with the city: once its first owner has it back, exactly this is taken off again
+	if n == 0 then return end
+	s.took = s.took or {}
+	s.took[k] = s.took[k] or {}
+	s.took[k][p] = (s.took[k][p] or 0) + n
+	Blame(s, p, n)
+end
+function War.Started(w, side)      -- this side attacked, or helps a friend who attacked, or is fought by somebody who joined because of its attack: only its captured cities raise tension
+	if w.uncounted then return false elseif side == 2 then return w.joined end
+	return not w.joined and not w.defends
+end
+function War.KeepCost(w, side) return (w.uncounted or side == 1 and (w.joined or w.defends)) and 0 or R.HEAT_KEPT end      -- tension for keeping a city that was not won: also for a country that was attacked, but not for one that only came to help
+function War.BackGain(s, k) local n = 0 for _, v in pairs((s.took or {})[k] or {}) do n = n + v end return n end      -- what giving this city back takes off, at most
 function War.CityTaken(s, world, new, old, x, y)
 	local w = War.Between(s, world, new, old)
 	if not w then return end
@@ -235,7 +267,7 @@ function War.CityTaken(s, world, new, old, x, y)
 	if w.conference then w.moved = w.moved or {}; if w.moved[k] == nil then w.moved[k] = old end end      -- who held it when the conference opened
 	if s.first[k] == nil then s.first[k] = old end
 	if s.origin and s.origin[k] == nil then s.origin[k] = old end
-	if world.Team(s.first[k]) ~= world.Team(new) then Heat(s, R.HEAT_CITY) end      -- going back to its first owner lowers tension instead, see Returned
+	if world.Team(s.first[k]) ~= world.Team(new) and War.Started(w, War.Side(w, world, new)) and not ((s.took or {})[k] or {})[new] then Took(s, k, new, R.HEAT_CITY) end      -- once, however often it changes hands; going back to its first owner lowers tension instead, see Returned
 	if was and world.Team(was.from) == world.Team(new) then
 		w.taken[k] = nil
 		if not w.retaken[k] and not w.conference then w.retaken[k] = true; Earn(w, new, R.RETAKE) end      -- once for each city, or letting it fall again and again would pay
@@ -352,7 +384,7 @@ local function Close(s, world, w)      -- what the game has to do now. The citie
 			local result = won and "WON" or (d.keep and not d.given) and "KEPT" or "BACK"
 			local to = world.Alive(d.back) and d.back or d.from
 			local o = world.CityOwner(d.x, d.y)
-			if result == "KEPT" and o and o >= 0 and War.Side(w, world, o) then Heat(s, R.HEAT_KEPT) elseif result == "WON" then s.first[d.key] = nil end      -- a city that was won is the winner's own from now on
+			if result == "KEPT" and o and o >= 0 and War.Side(w, world, o) then Took(s, d.key, d.by, War.KeepCost(w, d.side)) elseif result == "WON" then s.first[d.key] = nil; if s.took then s.took[d.key] = nil end end      -- a city that was won is the winner's own from now on
 			Give(d.x, d.y, result == "BACK" and to or d.by)
 			if result == "BACK" then news.from = to end
 			table.insert(acts, { act = "RESULT", war = w.id, key = d.key, result = result, by = d.by, from = news.from })
@@ -419,25 +451,47 @@ function War.Returned(s, world)      -- a captured city that is back with its fi
 	for _, k in ipairs(Keys(s.first)) do
 		local x, y = k:match("^(%-?%d+):(%-?%d+)$")
 		local o = world.CityOwner(tonumber(x), tonumber(y))
-		if not o then s.first[k] = nil      -- the city is gone
-		elseif o >= 0 and world.Team(o) == world.Team(s.first[k]) then s.first[k] = nil; Heat(s, R.HEAT_BACK) end
+		if not o then s.first[k] = nil; if s.took then s.took[k] = nil end      -- the city is gone
+		elseif o >= 0 and world.Team(o) == world.Team(s.first[k]) then
+			local took = (s.took or {})[k] or {}
+			for _, p in ipairs(Keys(took)) do Blame(s, p, -took[p]) end
+			s.first[k] = nil; if s.took then s.took[k] = nil end
+		end
 	end
 end
 function War.Listed(civ) for i, stage in ipairs(War.STAGES) do if stage.civs[civ] then return i end end end
-function War.Aggressor(w, team) return w.joined and w.teams[2] == team or w.teams[1] == team and not w.joined and not w.defends end      -- also one that is fought by those who joined against it; not one that helps a friend who was attacked
-function War.Foes(s, world)      -- the teams of Germany and Italy that attacked a country in the list and still fight it, or fight one that joined because of that
-	local out, seen = {}, {}
-	for _, a in ipairs(world.Majors()) do if AXIS[world.Civ(a)] and not seen[world.Team(a)] then
-		for _, b in ipairs(world.Majors()) do
-			local w = War.Listed(world.Civ(b)) and not seen[world.Team(a)] and War.Between(s, world, a, b)
-			if w and not w.promise and War.Aggressor(w, world.Team(a)) then seen[world.Team(a)] = true; table.insert(out, world.Team(a)) end
-		end
-	end end
-	return out
+function War.Aggressor(w, team) return w.teams[1] == team and War.Started(w, 1) or w.teams[2] == team and War.Started(w, 2) end      -- also one that is fought by those who joined against it; not one that helps a friend who was attacked
+local function Attacks(s, team) for _, w in ipairs(s.wars) do if not w.promise and War.Aggressor(w, team) then return true end end return false end      -- it fights a war it started, or one against somebody who joined because of that
+function War.Threat(s, world) return s.threat and world.Alive(s.threat) and s.threat or nil end      -- the country that is the main threat
+function War.Foe(s, world)      -- the team that others join against: the main threat's, while it fights a war it started
+	local p = War.Threat(s, world)
+	return p and Attacks(s, world.Team(p)) and world.Team(p) or nil
+end
+local function Judge(s, world)      -- once a turn: who is the main threat
+	local score, best = s.score or {}, {}
+	for _, p in ipairs(Keys(score)) do if not world.Alive(p) then score[p] = nil end end
+	for _, p in ipairs(world.Majors()) do      -- one name for each team: the higher score; the teammate that has the title keeps it until the other is clearly ahead
+		local t, v = world.Team(p), score[p] or 0
+		local b = best[t]
+		if not b then best[t] = p elseif v > (score[b] or 0) then best[t] = p end
+	end
+	local old = War.Threat(s, world)
+	if old and (score[best[world.Team(old)]] or 0) - (score[old] or 0) < R.LEAD then best[world.Team(old)] = old end
+	local top, high, second = nil, 0, 0
+	for _, t in ipairs(Keys(best)) do
+		local v = score[best[t]] or 0
+		if v > high then top, high, second = best[t], v, high elseif v > second then second = v end
+	end
+	local new
+	if top and high >= R.THREAT and high - second >= R.LEAD then new = top
+	elseif old and (score[old] or 0) >= R.THREAT_LEAST and high - (score[old] or 0) < R.LEAD then new = old end      -- it keeps the title until somebody else is clearly ahead, or it has calmed down
+	if new ~= s.threat then Tell(s, { turn = world.Turn(), result = new and "THREAT" or "CALM", by = new or s.threat }) end
+	s.threat = new
 end
 function War.MayDeclare(s, world, p) return Change("maydeclare", true, s, world, p) end      -- false while a part keeps this country from starting or joining a war
 function War.TruceEnd(s, world, p, team) return s.truce[Pair(world.Team(p), team)] or 0 end
 function War.CanJoin(s, world, p, team)      -- a computer country that is not in this war, was not in it before, and would not drag a player in
+	if world.Allied then for _, q in ipairs(Members(world, team)) do if world.Allied(p, q) then return false end end end      -- the game would not let it, but it may come once the alliance is over
 	return world.Team(p) ~= team and not HasHuman(world, world.Team(p)) and not s.joined[p .. ":" .. team] and War.MayDeclare(s, world, p)
 end
 -- Germany and Italy as friends in two different teams: one can come into the other's war. It gets a war of its own, with its own goals and conference.
@@ -479,18 +533,28 @@ local function ComputerHelp(s, world, acts)      -- two computer friends: once t
 		end
 	end end end
 end
+local function Joiner(s, world, p)      -- still in a war that it joined because of tension: one such war at a time, also if the main threat has changed since
+	for _, w in ipairs(s.wars) do if w.joined and not w.promise and w.teams[1] == world.Team(p) then return true end end
+	return false
+end
+War.Joiner = Joiner
 local function Join(s, world, acts)
-	local foes, now = War.Foes(s, world), world.Turn()
-	if #foes == 0 then s.joined, s.stages, s.lastStage = {}, {}, nil return end      -- peace with all of them: the next war starts from the first stage again
-	for _, team in ipairs(foes) do for _, p in ipairs(world.Majors()) do      -- whoever was in it and made peace stays out
+	local team, now = War.Foe(s, world), world.Turn()
+	for _, k in ipairs(Keys(s.joined)) do if not Attacks(s, tonumber(k:match(":(%-?%d+)$"))) then s.joined[k] = nil end end      -- peace with all of them: the next war starts afresh
+	if not team then
+		if not s.against or not Attacks(s, s.against) then s.stages, s.lastStage, s.against = {}, nil, nil end
+		return
+	end
+	if s.against ~= team then s.stages, s.against = {}, team end      -- another main threat: from the first stage again, but the pause between two stages goes on
+	for _, p in ipairs(world.Majors()) do      -- whoever was in it and made peace stays out
 		for _, w in ipairs(s.wars) do local side = War.Side(w, world, p); if side and w.teams[3 - side] == team then s.joined[p .. ":" .. team] = true end end
-	end end
+	end
 	if not s.joining then return end
 	for i, stage in ipairs(War.STAGES) do
 		local due, asked = {}, {}
-		for _, team in ipairs(foes) do for _, p in ipairs(world.Majors()) do
-			if stage.civs[world.Civ(p)] and War.CanJoin(s, world, p, team) then table.insert(due, { act = "JOIN", by = p, team = team }) end
-		end end
+		for _, p in ipairs(world.Majors()) do
+			if stage.civs[world.Civ(p)] and War.CanJoin(s, world, p, team) and not Joiner(s, world, p) then table.insert(due, { act = "JOIN", by = p, team = team }) end
+		end
 		if not s.stages[i] and War.Tension(s) >= stage.at then
 			if #due == 0 then s.stages[i] = now      -- nobody left to join: no reason to hold up the next stage
 			elseif not s.lastStage or now - s.lastStage >= R.STAGE_GAP then s.stages[i], s.lastStage = now, now end
@@ -518,6 +582,7 @@ end
 function War.Ceded(s, world, new, old, x, y)      -- a city was handed over without a war: loyal to its new holder like a captured one
 	s.loyal = s.loyal or {}
 	s.loyal[Key(x, y)] = { x = x, y = y, from = old }
+	if s.took then s.took[Key(x, y)] = nil end
 	s.first[Key(x, y)] = nil      -- no longer a captured city, so it brings no second change of tension
 	Fire("ceded", s, world, new, old, x, y)
 end
@@ -535,14 +600,16 @@ function War.Turn(s, world)
 	if s.on then Count(s, world) end
 	for _, w in ipairs(s.wars) do
 		if #Members(world, w.teams[1]) == 0 or #Members(world, w.teams[2]) == 0 then      -- one side is gone
-			local winner, cities = #Members(world, w.teams[1]) > 0 and 1 or 2, 0
+			local winner, cities, raised = #Members(world, w.teams[1]) > 0 and 1 or 2, 0, 0
 			for _, k in ipairs(Keys(w.taken)) do      -- without a conference every city still held counts as kept
 				local o = world.CityOwner(w.taken[k].x, w.taken[k].y)
-				if o and o >= 0 and War.Side(w, world, o) == winner and War.Side(w, world, w.taken[k].from) ~= winner then cities = cities + 1 end
+				if o and o >= 0 and War.Side(w, world, o) == winner and War.Side(w, world, w.taken[k].from) ~= winner then
+					cities, raised = cities + 1, raised + War.KeepCost(w, winner)
+					Took(s, k, o, War.KeepCost(w, winner))
+				end
 			end
-			Heat(s, cities * R.HEAT_KEPT)
 			Reward(s, world, w, acts)
-			table.insert(acts, { act = "OVER", war = w.id }); Tell(s, { turn = world.Turn(), result = "OVER", a = w.teams[winner], gone = w.who and w.who[3 - winner], cities = cities })
+			table.insert(acts, { act = "OVER", war = w.id }); Tell(s, { turn = world.Turn(), result = "OVER", a = w.teams[winner], gone = w.who and w.who[3 - winner], cities = cities, raised = raised })
 		elseif w.conference and world.Turn() > w.conference.turn and (not world.Peace or world.Peace(w.teams[1], w.teams[2])) then      -- if the game refuses the peace, the conference stays open and it is tried again next turn
 			for _, a in ipairs(Close(s, world, w)) do table.insert(acts, a) end
 			Reward(s, world, w, acts)
@@ -578,9 +645,10 @@ function War.Turn(s, world)
 		end
 	end
 	s.pay = pay
-	Heat(s, #s.wars > 0 and R.HEAT_TURN or R.HEAT_REST)      -- once for the whole world, however many wars there are
+	for _, p in ipairs(world.Majors()) do if not atWar[p] then Blame(s, p, R.HEAT_REST) end end      -- each country for itself: what others do does not matter
 	War.Returned(s, world)
 	Fire("turn", s, world, acts)
+	Judge(s, world)
 	Join(s, world, acts)
 	Fire("join", s, world, acts)
 	ComputerHelp(s, world, acts)

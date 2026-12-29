@@ -1,7 +1,7 @@
 # War system: plan, draft 3 (2026-12-26)
 
 Crises, revenge, the home front and ambitions came later. They can be switched off one by one and are described in `PARTS.md`; this file is about the wars themselves.
-Draft 1 was approved in general; draft 2 added rising vote costs and lower tension for returned cities; draft 3 stops the winner from dragging a war on, makes cities that were no war goal harder to win, and says exactly how tension counts. Steps 1 and 2 (rules, war screen, world tension and joining) are built and work in a single-player test game with Relive; two players and teams are not tested yet. All numbers are first guesses to be tuned by playing. With them, a country that is losing badly is worn out after about 25 turns, an even war after about 80, and in an ordinary war Britain and France join after about 8 turns and America after about 37, or after 20 to 30 if their joining brings much more fighting.
+Draft 1 was approved in general; draft 2 added rising vote costs and lower tension for returned cities; draft 3 stops the winner from dragging a war on, makes cities that were no war goal harder to win, and says exactly how tension counts. Steps 1 and 2 (rules, war screen, world tension and joining) are built and work in a single-player test game with Relive; two players and teams are not tested yet. All numbers are first guesses to be tuned by playing. With them, a country that is losing badly is worn out after about 25 turns and an even war after about 80. When others join depends on what the main threat does (section 6).
 
 ## The idea in short
 You declare war with goals. Goals and fighting earn points. The war ends in one peace conference, where both sides buy votes with their points in secret, as in the World Congress. Unlike Hearts of Iron, the loser has a hand to play too.
@@ -46,7 +46,7 @@ Each country at war has a fatigue bar from 0 to 100.
 2. Each side buys votes for its demands: a captured city, or 10 gold a turn for 30 turns. (Resources come later.)
 3. Each side also buys votes against the other side's demands. Nobody sees the other side's votes before it closes. Points not spent are lost.
 4. On each demand the first vote costs 10 points, the second 20 more, the third 30 more, and so on. A demand passes if it has more votes for than against; a tie fails. A capital starts with one vote against, and so does a captured city that was not one of your war goals (a capital that was no goal has two).
-5. For every captured city that was not won, the holder chooses: **give it back**, and tension drops by 5, or **keep it**, and tension jumps. Until a player chooses, the city is kept. Computer countries always give back what they did not win, so blocking their demand works. A city freed from an occupier goes back to its own country. Afterwards the screen shows the votes of both sides.
+5. For every captured city that was not won, the holder chooses: **give it back**, and what it had added to tension is taken off, or **keep it**, and the score of its holder rises by 8. Until a player chooses, the city is kept. Computer countries always give back what they did not win, so blocking their demand works. A city freed from an occupier goes back to its own country. Afterwards the screen shows the votes of both sides.
 6. Peace holds for at least 10 turns.
 
 **Example.** Germany sets three goals against France: Lille, Nancy, and destroying 8 units.
@@ -72,7 +72,7 @@ Each country at war has a fatigue bar from 0 to 100.
 **As friends in two different teams**
 - When Germany is at war, Italy can join on its side, and the other way round. A player decides with a button on the war screen. A computer friend comes when it is called, unless it is at 50 fatigue or more, or has a truce with that enemy. Two computer friends help each other after 3 turns.
 - The friend gets a war of its own, with its own goals and its own conference. This does not raise tension again.
-- Helping a friend who was attacked does not make you an attacker, so nobody joins against you for it. Helping a friend who attacked does.
+- Helping a friend who was attacked does not make you an attacker, and adds nothing to your score. In a war for a friend who attacked, the cities you capture count for you.
 - Once the friend you helped has peace, computer enemies agree at once to talks with you too, so nobody is left behind in a war.
 
 **War contribution**
@@ -80,33 +80,54 @@ Each country at war has a fatigue bar from 0 to 100.
 - At the peace, everybody who fought together gets 10 gold for each point of it, at most 300, also without winning any demand. Together means a team of two, or several countries that fought the same enemy at the same time. This holds for computer countries too. The gold comes from nobody's treasury. A country that fought alone gets none.
 
 ## 6. World tension: who joins
-One number for the whole world, 0 to 100. The +1 a turn counts once for the whole world, however many wars there are.
+New in 0.3; it needs a new game. Every major country has its own score. World tension is the sum of all scores, at most 100. The War window shows the scores, the main threat and who joins next.
 
-| Event | Change |
+| Event | Score of the country that does it |
 |---|---|
-| Declaring war on a major country (not when a country joins because of tension) | +5 |
-| Each turn with any war between major countries | +1 in all, not for each war |
-| A unit destroyed | +0.5 |
-| A city captured | +5 |
-| Keeping a city not won at the conference | +8 |
-| Keeping a captured city of a country that was wiped out (there is no conference then) | +8 for each city |
-| Giving a captured city back to its first owner, in a war or at the conference | -5 |
-| Each turn of world peace | -1 |
+| Attacking a major country | +10 |
+| Capturing a city in a war it started, once for each city | +6 |
+| Demanding a city in a crisis | +2 |
+| Getting that city without a war | +8 |
+| Breaking the truce after a crisis | +8 |
+| Keeping a city not won at the conference, or of a country that was wiped out | +8 |
+| A captured city is back with its first owner | takes off what that city had added (6, 8 or 14) |
+| Each turn at peace | -0.5 |
 
-| Tension | Computer countries that join against Germany and Italy |
+Time passing in a war and destroyed units add nothing.
+
+**The main threat** is the country with at least 15 points that is 5 ahead of every other team. It is announced to everybody and can be any country. In a tie, or with a smaller lead, there is none. Whoever has the title keeps it until another team is 5 ahead or its own score is below 10, so it does not jump back and forth. Teammates have separate scores; the one with more is named, and the other takes over only when 5 ahead.
+
+| World tension | Computer countries that join against the main threat |
 |---|---|
 | 20 | Britain and France |
 | 40 | Poland and Norway |
 | 60 | Russia or the Soviet Union |
 | 80 | America |
 
-- Any aggression in the world raises tension, whoever starts it and also far away.
-- Who attacked comes from the game's own list of grievances. It names the real attacker, also in a joint war and when an ally was pulled in. It is silent for reconquest, liberation and protectorate wars, because they cause no grievances. For those the mod checks which side had the right to such a war: it denounced the other 4 to 31 turns before and the other holds a city that it, a teammate or a friend founded, or it protects a city-state that the other attacked. If both or neither had it, the war counts as started by the country whose turn it was, or is guessed. The log line ATTACKER says which way it was.
-- Countries join only against an aggressor: joining starts once Germany or Italy attacks a country in this list. If one of these countries attacks Germany or Italy, tension rises, but nobody joins against the victim. If the victim later attacks another one of them, joining starts after all.
-- If tension is already high when that war starts, the stages still come at least 5 turns apart.
-- A country that made peace stays out until Germany and Italy have peace with everyone they attacked and everyone who joined. After a conference the same two sides also have 10 turns of truce.
-- A country that joins counts as the attacker in its own war with Germany and Italy, with its own goals and conference; Germany and Italy can pick 2 goals against it.
+- They join only while the main threat fights a war that it started, whoever the victim is, or still fights somebody who joined because of that. If the main threat is only being attacked, nobody joins.
+- The main threat and its teammates never join, nor does a country allied to it while the alliance lasts. Human players always decide for themselves.
+- Cities that the attacker takes from countries that joined against it count too: that fight comes from its own attack.
+- No score for the war or its cities: a country that joins against the main threat, that is called in to help an ally, or that helps a friend who was attacked. A country that was attacked gets none for its conquests either, but does for keeping a city it did not win. Retaking a city of the own team never counts.
+- If the main threat changes in the middle of a war, countries that joined stay in their war. New ones go against the new main threat, from the first group again. A country fights only one war of this kind at a time.
+- The groups come at least 5 turns apart, also if tension is already high.
+- A country that made peace stays out until that side has peace with everyone it attacked and everyone who joined. After a conference the same two sides also have 10 turns of truce.
+- A country that joins counts as the attacker in its own war with the main threat, with its own goals and conference; the main threat's side can pick 2 goals against it.
 - The city counts as given back when its first owner has it again, also if a friend freed it.
+- The score of a destroyed country is gone.
+
+**Who attacked** comes from the game's own list of grievances. It names the real attacker, also in a joint war and when an ally was pulled in. A war against an ally that was only called in adds nothing by itself: the attack has counted already. The list is silent for reconquest, liberation and protectorate wars, because they cause no grievances. For those the mod checks which side had the right to such a war: it denounced the other 4 to 31 turns before and the other holds a city that it, a teammate or a friend founded, or it protects a city-state that the other attacked. If both or neither had it, the war is listed as started by the country whose turn it was, or by a guess. **Such an unclear war adds no tension to anyone** and brings nobody in. The log line ATTACKER says which way it was, and the line TENSION lists the scores.
+
+How it grows, from `tools/tension.py` (real rules, wars written down there; the rise at the end of a war is for cities that were kept):
+
+| Tension on turn | 10 | 20 | 30 | 40 | 50 | 60 | Main threat | Joins (turn) |
+|---|---|---|---|---|---|---|---|---|
+| one attack, no city taken | 10 | 10 | 10 | 10 | 10 | 10 | none | nobody |
+| one war, Poland falls (2 cities) | 16 | 22 | 22 | 22 | 22 | 38 | Germany | France 16, Britain 16 |
+| two fronts, 5 cities | 16 | 22 | 28 | 34 | 40 | 56 | Germany | France 16, Britain 16, Norway 43 |
+| the same, 3 cities given back on turn 45 | 16 | 22 | 28 | 34 | 22 | 38 | Germany | France 16, Britain 16, Norway 43 |
+| Germany 2 wars, Italy 1, 6 cities | 26 | 38 | 54 | 60 | 66 | 82 | Germany | France 11, Britain 11, Russia 36, America 57 |
+| a large aggressor: 4 wars, 9 cities | 22 | 54 | 66 | 72 | 84 | 100 | Germany | France 11, Britain 11, Russia 27, America 51 |
+| Russia instead: 2 wars, 4 cities | 16 | 32 | 38 | 44 | 44 | 38 | Russia | France 15, Britain 15, Poland 37, Norway 37 |
 
 If tension falls, countries that already joined stay in their war until it ends; it only decides who joins next.
 
@@ -133,5 +154,7 @@ Tested through the game's console (see `tools/console/README.md`), three games o
 Attacker from the list of grievances, 29 December 2026, two games: right in all 11 wars the list covers (a joint war that computers declared themselves, script wars in both directions, a pulled-in ally, a declaration by a player). A reconquest war is not in the list and was guessed wrong. A save made with the version before still loads.
 
 Wars without grievances, 29 December 2026: the check of who had the right to the war was right in all 4 (two reconquest wars, a liberation war, a protectorate war), two of them against Germany in Germany's own turn, where the turn alone blames Germany. The wars were started by script, with cities moved by script and denouncements the game wrote itself. Germany's own protectorate war, declared as a player does, showed that the list notes the attack on the city-state. Not tried: a reconquest war over a city taken by units. The game's timeline cannot be read by scripts.
+
+World tension with a score for each country (0.3) has only been checked outside Civ 6 so far.
 
 Not tested: two computers staying in step, a second player's screen, the Call and Join buttons by mouse, declaring war the normal way as help. A real game of two needs the first two.

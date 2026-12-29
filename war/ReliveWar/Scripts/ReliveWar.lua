@@ -25,7 +25,7 @@ local function Switches(s)      -- only in a new game: a save from before these 
 	return s
 end
 local saved = Game:GetProperty(SAVE)
-local S = saved and Safe("load", War.Unpack, saved) or Switches(War.New())
+local S = War.Upgrade(saved and Safe("load", War.Unpack, saved) or Switches(War.New()))
 local function Save() Game:SetProperty(SAVE, War.Pack(S)); Game:SetProperty("RWAR_ACTIVE", 1) end      -- RWAR_ACTIVE tells the map's script that joining is handled here
 
 local world = {
@@ -52,15 +52,16 @@ local function IsMajor(p) if p == nil or p < 0 then return false end if major[p]
 local function EachPair(teamA, teamB, f)
 	for _, a in ipairs(world.Majors()) do for _, b in ipairs(world.Majors()) do if world.Team(a) == teamA and world.Team(b) == teamB then f(a, b) end end end
 end
-local function Start(attacker, defender, joined, helped, promise)
-	local w = War.Begin(S, world, attacker, defender, joined, helped, promise)
-	Log(helped and "HELPS" or joined and "JOINED" or "WAR", w.id, world.Civ(attacker), world.Civ(defender), "goals so far " .. #w.goals .. ", tension " .. War.Tension(S))
+local function Start(attacker, defender, joined, helped, promise, doubt)
+	local w = War.Begin(S, world, attacker, defender, joined, helped, promise, doubt)
+	Log(helped and "HELPS" or joined and "JOINED" or "WAR", w.id, world.Civ(attacker), world.Civ(defender), "goals so far " .. #w.goals .. ", tension " .. War.Tension(S) .. (w.uncounted and ", adds no tension" or ""))
 	EachPair(w.teams[1], w.teams[2], function(x, y) Safe("block peace", WarEngine.BlockPeace, x, y) end)
 end
 -- Who attacked: the game's list of grievances says it for almost every war. When that is silent, it was a reconquest, liberation or protectorate war, and
 -- mostly only one side had the right to it. Only when that says nothing either, the old way: a human's own screen reports it (DECLARED below). The rest are noticed when the next country's turn starts and count as the previous one's. If that one is in neither side (the map's own script
 -- declares wars between turns, or all turns run at once), a war
 -- with a human that no human reported counts as the computer's, and whoever is in more of the new wars counts as the one that started them.
+-- The old way can be wrong, so such a war is UNSURE and never adds world tension to anyone.
 local function HasHuman(p) for _, q in ipairs(world.Majors()) do if world.Team(q) == world.Team(p) and world.Human(q) then return true end end return false end
 local function OnlyOne(teamA, teamB, what, f, turn)      -- the one of the two teams for which this is true of any pair; nil if it is true of both or neither
 	local yes = {}
@@ -74,17 +75,17 @@ local function OnlyOne(teamA, teamB, what, f, turn)      -- the one of the two t
 	end end
 	if yes[teamA] and not yes[teamB] then return teamA elseif yes[teamB] and not yes[teamA] then return teamB end
 end
-local function Attacker(teamA, teamB)      -- the team that attacked, as the game wrote it down, and how that is known; every pair of the two teams is asked, a declaration counts more than a call for help
+local function Attacker(teamA, teamB)      -- the team that attacked, as the game wrote it down, how that is known, and "PULLED" if it was only a call for help; every pair of the two teams is asked, a declaration counts more than a call for help
 	local found
 	for _, x in ipairs(world.Majors()) do for _, y in ipairs(world.Majors()) do
 		if world.Team(x) == teamA and world.Team(y) == teamB then
 			local ok, by, direct = pcall(WarEngine.WhoDeclared, x, y, world.Turn() - 1)      -- a war can be noticed one turn late
-			if not ok then Log("ERROR", "who declared", by) return found, "the game says so" end
+			if not ok then Log("ERROR", "who declared", by) return found, "the game says so", "PULLED" end
 			if by and direct then return world.Team(by), "the game says so" end
 			found = found or by and world.Team(by)
 		end
 	end end
-	if found then return found, "the game says so" end
+	if found then return found, "the game says so", "PULLED" end
 	found = OnlyOne(teamA, teamB, "right to a war", WarEngine.Reason, world.Turn())
 	return found, "only it had the right to a war without grievances"
 end
@@ -99,18 +100,26 @@ local function Watch(actor, only)      -- only: look just at wars of the actor w
 		end
 	end end
 	local turn = actor and actor >= 0 and Players[actor] and world.Team(actor)
+	local order, late = {}, {}      -- wars that were declared come before those of allies who were only called, see PULLED in War.Begin
 	for _, pair in ipairs(fresh) do
+		pair.known, pair.how, pair.doubt = Attacker(world.Team(pair[1]), world.Team(pair[2]))
+		if not pair.known then pair.doubt = "UNSURE" end
+		table.insert(pair.doubt == "PULLED" and late or order, pair)
+	end
+	for _, pair in ipairs(late) do table.insert(order, pair) end
+	for _, pair in ipairs(order) do
 		local a, b = pair[1], pair[2]
 		local ta, tb = world.Team(a), world.Team(b)
 		if not War.Between(S, world, a, b) then      -- a teammate's pair may have started it just now
-			local known, how = Attacker(ta, tb)
+			local known, how = pair.known, pair.how
 			local swap = (known or turn) == tb
 			if not known and turn ~= ta and turn ~= tb then
 				if HasHuman(a) ~= HasHuman(b) then swap = HasHuman(a) else swap = count[tb] > count[ta] end
 			end
 			if swap then a, b = b, a end
+			if turn == world.Team(a) and Players[actor]:GetDiplomacy():IsAtWarWith(b) then a = actor end      -- which one of a team declared it: the game writes it down for all of them, but only one of them had the turn
 			Log("ATTACKER", world.Civ(a), "of " .. world.Civ(b), known and how or (turn == ta or turn == tb) and "it was its turn" or "a guess")
-			Start(a, b, false, not War.Refused(S, world, a, b) and War.FriendAgainst(S, world, a, b) or nil)      -- a war after a refused demand is its own
+			Start(a, b, false, not War.Refused(S, world, a, b) and War.FriendAgainst(S, world, a, b) or nil, nil, pair.doubt)      -- a war after a refused demand is its own
 		end
 	end
 	local left, alive = {}, {}
@@ -180,7 +189,9 @@ local function OnTurn()
 	War.Returned(S, world)      -- a city that a conference has just given back lowers tension at once
 	Loyal()
 	Bonus()
-	Log("TENSION", War.Tension(S), #S.wars .. " wars")
+	local scores = {}
+	for _, p in ipairs(War.Keys(S.score)) do table.insert(scores, world.Civ(p) .. " " .. War.Score(S, p)) end
+	Log("TENSION", War.Tension(S), #S.wars .. " wars", S.threat and "main threat " .. world.Civ(S.threat) or "no main threat", table.concat(scores, "; "))
 	for _, w in ipairs(S.wars) do
 		local text = {}
 		for _, p in ipairs(War.Keys(w.points)) do table.insert(text, world.Civ(p) .. " " .. w.points[p] .. " points, fatigue " .. (S.fat[p] or 0)) end

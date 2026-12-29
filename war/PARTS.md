@@ -2,7 +2,7 @@
 
 What each part does, and how it connects to the rules. All numbers live in a table at the top of the part's file. `DESIGN.md` describes the wars themselves.
 
-"Your side" is a team. Points are spent at a peace conference. Tension is stored in halves: +2 tension is `War.Heat(s, 4)`.
+"Your side" is a team. Points are spent at a peace conference. Tension is stored in halves and belongs to a country: `War.Blame(s, p, 4)` adds 2 to the score of p. World tension is the sum (`DESIGN.md`, section 6).
 
 ## Rules: crises (`crisis`, in ReliveWarCrisis.lua)
 
@@ -13,11 +13,11 @@ What each part does, and how it connects to the rules. All numbers live in a tab
 
 **No demand** if the city is a capital or its country's last city; the owner is a teammate, `world.Friends`, not `world.Met`, or there is a truce between the sides; either side is at war with a major country (exception: a revenge claim can be pressed while the holder is at war, but not while the one who demands is at war with the holder); the owner lost a city in a peace or crisis in the last 20 turns; it is before turn 15 (turns since the game began); your side made a demand in the last 20 turns; the city is off limits to your side after backing down; 2 crises are running, or it is a computer's demand and a computer's crisis is running already.
 
-**Course.** The demand: +2 tension; the owner has 3 turns.
-- Gives in: at the start of the next turn the city changes hands and stays loyal. Tension +8, a 10-turn truce (attacking in spite of it is possible, but costs +8 tension and gives the owner 10 points), and (with `revenge` on) a revenge claim for the city's first owner.
+**Course.** The demand: +2 tension for the country that makes it; the owner has 3 turns.
+- Gives in: at the start of the next turn the city changes hands and stays loyal. +8 tension for its new holder, a 10-turn truce (attacking in spite of it is possible, but costs the attacker +8 tension and gives the owner 10 points), and (with `revenge` on) a revenge claim for the city's first owner.
 - Refuses, or a human does not answer in time: the one who demanded has 3 turns to declare war or back down. Either teammate may decide.
 - Backs down, or waits too long: the city is off limits to that side for 30 turns, and the owner gets 10 points in its next war with that side if it begins within 30 turns.
-- War: a normal war with the usual +5 tension.
+- War: a normal war with the usual +10 tension for the attacker.
 - The crisis ends without result if the city leaves the owner's side (a teammate who gets it takes over the crisis), one of the two is gone, or their sides are at war for another reason.
 
 **Will the owner give in?** Strength is the whole side's `s.power`, plus the protectors of the owner. A computer refuses below 1.5 times, gives in from 2.5 times; in between each country has a fixed hidden breaking point. The screen says "will refuse", "could go either way" or "will give in".
@@ -30,7 +30,7 @@ What each part does, and how it connects to the rules. All numbers live in a tab
 
 - If after a peace (won or kept) or a crisis another side holds a city whose first owner (`s.origin`) is alive, that first owner gets a revenge claim for 50 turns. Only first owners ever do. It ends when the first owner's side has the city back.
 - With `crisis` on, a computer demands it back from equal strength, also while the holder is fighting somebody else.
-- While it has a claim against Germany's or Italy's side, a computer country joins any war in which that side attacked a major country (`War.Aggressor`), at half its usual tension: Britain and France 10, Poland and Norway 20, Russia 30, America 40, countries not on the list 40. It does not wait for the stages before it, and its joining alone does not bring in the others. It respects truces (`War.TruceEnd`), and nobody joins against a side that was attacked.
+- While it has a claim against the side of the main threat, whichever country that is, a computer country joins any war in which that side attacked a major country (`War.Aggressor`), at half its usual tension: Britain and France 10, Poland and Norway 20, Russia 30, America 40, countries not on the list 40. It does not wait for the stages before it, and its joining alone does not bring in the others. It respects truces (`War.TruceEnd`), and nobody joins against a side that was attacked.
 - Without `crisis`, a revenge claim still makes the city worth 35 and still brings its owner into wars.
 
 ## Rules: home front (`home`, in ReliveWarHome.lua)
@@ -76,7 +76,7 @@ A teammate sees it, enemies do not: never write a choice to the log or to `s.new
 | Place | f gets | When |
 |---|---|---|
 | `dawn` | s, world, acts | first thing each turn, before fatigue |
-| `turn` | s, world, acts | each turn, after peace, payments and tension, before anybody joins |
+| `turn` | s, world, acts | each turn, after peace and payments, before the main threat is worked out and anybody joins |
 | `join` | s, world, acts | each turn, after the usual joining (look in `acts` for what is planned already) |
 | `begin` | s, world, w | a war began; `w.joined` and `w.helps` say how; before computers choose goals |
 | `kill` | s, world, w, killer, victim | a unit was destroyed |

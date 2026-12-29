@@ -130,7 +130,7 @@ function View.CrisisRows(rows, S, world, me)
 		if at then
 			local cities = {}
 			for _, c in ipairs(War.Claims(S, world, p)) do if c.kind == "REVENGE" and Ours(world, c.owner, me) then table.insert(cities, world.CityName(c.x, c.y)) end end
-			Add(rows, world.Name(p) .. " wants " .. Join(cities) .. " back. If your side attacks a country, it joins against you from " .. at .. " tension.")
+			Add(rows, world.Name(p) .. " wants " .. Join(cities) .. " back. If your side is the main threat and attacks a country, it joins against you from " .. at .. " tension.")
 		end
 	end end
 end
@@ -210,7 +210,7 @@ View.NEWS = {
 	CRISIS_WAR = function(n, by, from, world) return by .. " went to war with " .. from .. " over " .. City(world, n) end,
 	CRISIS_OVER = function(n, _, _, world) return "the crisis over " .. City(world, n) .. " ended without a result" end,
 	CRISIS_CEDED = function(n, by, from, world) return by .. " got " .. City(world, n) .. " from " .. from .. " without a war" end,
-	TRUCE_BROKEN = function(_, by, from) return by .. " broke the truce with " .. from .. ", which raises tension by " .. N.HEAT_BROKEN / 2 .. " and gives " .. from .. " " .. N.FAVOUR .. " points" end,
+	TRUCE_BROKEN = function(n, by, from) return by .. " broke the truce with " .. from .. ", which " .. (n.uncounted and "" or "raises tension by " .. N.HEAT_BROKEN / 2 .. " and ") .. "gives " .. from .. " " .. N.FAVOUR .. " points" end,
 	CLAIM_READY = function(n, by, _, world, me) return by .. Has(n.by, me, " has", " have") .. " finished a claim on " .. City(world, n) end,
 	PROTECTS = function(n, _, _, world, me) return "Britain and France are alarmed and now protect countries that " .. Team(world, world.Team(n.from), me) .. " may want cities from" end,
 	PROTECT_CALL = function(n, by, from, world, me) return from .. " attacked " .. Who(world, n.of, me) .. ", which " .. by .. " promised to protect" end,
