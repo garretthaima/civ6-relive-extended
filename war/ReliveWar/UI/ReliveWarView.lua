@@ -87,7 +87,7 @@ local function Occupied(rows, S, world, w, side)      -- what each side holds of
 		local t = w.taken[k]
 		local o = world.CityOwner(t.x, t.y)
 		local by = o and o >= 0 and War.Side(w, world, o)
-		if by then table.insert(held[by], world.CityName(t.x, t.y)) end
+		if by and world.Team(o) ~= world.Team(t.from) then table.insert(held[by], world.CityName(t.x, t.y)) end      -- not one that is back with its owner
 	end
 	if #held[side] > 0 then table.insert(rows, { text = "Occupied by your side: " .. table.concat(held[side], ", ") .. ". Occupied cities stay loyal and do not rebel." }) end
 	if #held[3 - side] > 0 then table.insert(rows, { text = "Occupied by the enemy: " .. table.concat(held[3 - side], ", ") .. "." }) end
