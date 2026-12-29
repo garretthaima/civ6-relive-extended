@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Mod id="5b7f3c1e-2d64-4a8e-8c55-a71a171c0001" version="21">
+<Mod id="5b7f3c1e-2d64-4a8e-8c55-a71a171c0001" version="22">
   <Properties>
     <Name>Relive Atlantic Map</Name>
     <Teaser>America and Europe on one map, for Relive World Wars.</Teaser>
@@ -77,6 +77,11 @@
       <File>Data/Calendar.sql</File>
       <File>Data/CityStates.sql</File>
     </UpdateDatabase>
+    <!-- After Leanings.sql and Navy.sql, whose numbers it replaces for computer players. -->
+    <UpdateDatabase id="RATL_COUNTRIES" criteria="RATL_Leanings">
+      <Properties><LoadOrder>10000001</LoadOrder></Properties>
+      <File>Data/Countries.sql</File>
+    </UpdateDatabase>
     <ImportFiles id="RATL_IMPORT">
       <Properties><LoadOrder>10000000</LoadOrder></Properties>
       <File>Maps/ReliveAtlantic.lua</File>
@@ -111,6 +116,7 @@
     <File>Config/Text.xml</File>
     <File>Data/Calendar.sql</File>
     <File>Data/CityStates.sql</File>
+    <File>Data/Countries.sql</File>
     <File>Data/History.sql</File>
     <File>Data/Leanings.sql</File>
     <File>Data/Navy.sql</File>

@@ -1,38 +1,27 @@
 """python -I tools/check_leanings.py <DebugGameplay copy> <DebugConfiguration copy>: runs our SQL on in-memory copies and lists what each country gets."""
-import sqlite3, sys, os, xml.dom.minidom as X, re
+import sqlite3, sys, os, json, xml.dom.minidom as X, re
 here = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'ReliveAtlantic'); bad = []
 def mem(p):
     s = sqlite3.connect(f'file:{p}?mode=ro', uri=True); c = sqlite3.connect(':memory:', isolation_level=None); s.backup(c); return c
 c = mem(sys.argv[1]); q = lambda s, *a: c.execute(s, a).fetchall()
 if q("select 1 from Modifiers where ModifierId like 'RATL_%'"): sys.exit('this database already has our bonuses: use one from a game without them')
 fk = set(q('pragma foreign_key_check')); c.execute('pragma foreign_keys=on'); c.create_function('Make_Hash', 1, lambda t: hash(t) & 0x7fffffff)
-wish = lambda: set(q("""select t.LeaderType, i.Item, i.Value, l.ListType from AiLists l join AiFavoredItems i using(ListType) join LeaderTraits t on t.TraitType=l.LeaderType where l.System='UnitPromotionClasses'
-    union select h.LeaderType, i.Item, i.Value, l.ListType from AiLists l join AiFavoredItems i using(ListType) join AgendaTraits a on a.TraitType=l.AgendaType join HistoricalAgendas h on h.AgendaType=a.AgendaType where l.System='UnitPromotionClasses'
-    union select n.LeaderType, i.Item, i.Value, l.ListType from AiLists l join AiFavoredItems i using(ListType) join CivilizationTraits t on t.TraitType=l.LeaderType join CivilizationLeaders n using(CivilizationType) where l.System='UnitPromotionClasses'"""))
-wish0 = wish()
 c.executescript(open(here+'/Data/Leanings.sql', encoding='utf-8').read()); c.executescript(open(here+'/Data/Rivals.sql', encoding='utf-8').read())
-# Russia's infantry: every infantry unit it can build, nothing else, for both countries and all their leaders
+# Russia's infantry: every infantry unit it can build, nothing else. The USSR has the same ones, for people only
 rus = {u for u, in q("select substr(ModifierId,10) from TraitModifiers where TraitType='TRAIT_CIVILIZATION_MOTHER_RUSSIA' and ModifierId like 'RATL_RUS_UNIT_%'")}
-ussr = {u for u, in q("select substr(ModifierId,10) from TraitModifiers where TraitType='TRAIT_CIVILIZATION_RWW_COMMUNIST_NATIONALISM' and ModifierId like 'RATL_RUS_UNIT_%'")}
+ussr = {u for u, in q("select substr(ModifierId,10) from TraitModifiers where TraitType='TRAIT_CIVILIZATION_RWW_COMMUNIST_NATIONALISM' and ModifierId like 'RATL_SOV_UNIT_%'")}
 print('Russian infantry:', len(rus), sorted(u[5:] for u in rus))
 if rus != ussr or {p for u in rus for p, in q('select PromotionClass from Units where UnitType=?', u)} != {'PROMOTION_CLASS_INFANTRY'}: bad.append(('Russian infantry', rus ^ ussr))
 if not {'UNIT_RWW_RIFLEMAN', 'UNIT_CONSCRIPT', 'UNIT_GW_INFANTRY', 'UNIT_RWW_INFANTRY', 'UNIT_RED', 'UNIT_JFD_PREOBRAZHENSKY'} <= rus: bad.append('Russian infantry incomplete')
-if {v for v, in q("select Value from ModifierArguments where Name='Amount' and ModifierId like 'RATL_RUS_UNIT_%'")} not in ({50}, {'50'}): bad.append('Russian infantry amount')
-if {l for l, in q("select LeaderType from LeaderTraits where TraitType='TRAIT_RATL_INFANTRY'")} != {'LEADER_JFD_NICHOLAS_II', 'LEADER_JFD_LENIN', 'LEADER_JFD_STALIN'}: bad.append('Russian leaders')
-# Britain's big ships: who wants them, and the iron and oil from its dockyards
-BB, HC = 'PROMOTION_CLASS_BATTLESHIP', 'PROMOTION_CLASS_HEAVY_CRUISER'; G5, WC, LG = 'LEADER_GEORGE_V', 'LEADER_JFD_CHURCHILL', 'LEADER_DLG'
-new = {x[:3] for x in wish()-wish0 if not x[3].startswith('RATL_Rus')}; print('new ship wishes:', sorted(new))
-if new != {(G5, BB, 75), (WC, BB, 75), (G5, HC, 25), (WC, HC, 25), (LG, HC, 25)} or wish0-wish(): bad.append(('British ship wishes', new, wish0-wish()))
-total = {(l, i): sum(v for a, b, v, _ in wish() if (a, b) == (l, i)) for l in (G5, WC, LG) for i in (BB, HC)}; print('in total with Relive:', total)
-if total != {(G5, BB): 75, (WC, BB): 75, (LG, BB): 50, (G5, HC): 25, (WC, HC): 25, (LG, HC): 25}: bad.append(('Relive has changed its British ship wishes', total))
-if {l for l, in q("select LeaderType from CivilizationLeaders where CivilizationType='CIVILIZATION_ENGLAND'")} != {G5, WC, LG}: bad.append('British leaders')
+if {v for v, in q("select Value from ModifierArguments where Name='Amount' and (ModifierId like 'RATL_RUS_UNIT_%' or ModifierId like 'RATL_SOV_UNIT_%')")} not in ({50}, {'50'}): bad.append('Russian infantry amount')
+if {l for l, in q("select LeaderType from LeaderTraits where TraitType='TRAIT_RATL_INFANTRY'")} != {'LEADER_JFD_NICHOLAS_II'}: bad.append('Russian leaders')
+# The iron, coal and oil from Britain's dockyards
+BB, HC = 'PROMOTION_CLASS_BATTLESHIP', 'PROMOTION_CLASS_HEAVY_CRUISER'
 free = set(q("""select t.TraitType, m.ModifierType, m.OwnerRequirementSetId, m.SubjectRequirementSetId, i.ModifierType, r.Value, n.Value from TraitModifiers t join Modifiers m using(ModifierId)
     join ModifierArguments a on a.ModifierId=m.ModifierId and a.Name='ModifierId' join Modifiers i on i.ModifierId=a.Value join ModifierArguments r on r.ModifierId=i.ModifierId and r.Name='ResourceType'
     join ModifierArguments n on n.ModifierId=i.ModifierId and n.Name='Amount' where m.ModifierId like 'RATL_%'""")); print('dockyard resources:', sorted(free))
 if {x[:6]+(int(x[6]),) for x in free} != {('TRAIT_LEADER_PAX_BRITANNICA', 'MODIFIER_PLAYER_CITIES_ATTACH_MODIFIER', 'PLAYER_IS_AI', 'RATL_CITY_HAS_DOCKYARD', 'MODIFIER_SINGLE_CITY_ADJUST_FREE_RESOURCE_EXTRACTION', r, 1) for r in ('RESOURCE_IRON', 'RESOURCE_COAL', 'RESOURCE_OIL')}: bad.append(('dockyard resources', free))
 if len(q("select 1 from ModifierArguments where ModifierId like 'RATL_%' and Name='ResourceType'")) != 3: bad.append('more free resources than the three')
-light = max([v for l, i, v, _ in wish() if l in (G5, WC, LG) and i == 'PROMOTION_CLASS_LIGHT_CRUISER'] or [0]); print('strongest British wish for light cruisers:', light)
-if light >= 75: bad.append('light cruisers wanted as much as battleships')
 if q("select CivilizationType from CivilizationTraits where TraitType='TRAIT_LEADER_PAX_BRITANNICA'") != [('CIVILIZATION_ENGLAND',)] or q("select 1 from LeaderTraits where TraitType='TRAIT_LEADER_PAX_BRITANNICA'"): bad.append('Pax Britannica is not only British')
 if q("select RequirementSetType, RequirementType, Inverse, Name, Value from RequirementSets join RequirementSetRequirements using(RequirementSetId) join Requirements using(RequirementId) join RequirementArguments using(RequirementId) where RequirementSetId='RATL_CITY_HAS_DOCKYARD'") != [('REQUIREMENTSET_TEST_ALL', 'REQUIREMENT_CITY_HAS_DISTRICT', 0, 'DistrictType', 'DISTRICT_ROYAL_NAVY_DOCKYARD')]: bad.append('dockyard condition')
 if q("select RequirementType, Inverse from RequirementSetRequirements join Requirements using(RequirementId) where RequirementSetId='PLAYER_IS_AI'") != [('REQUIREMENT_PLAYER_IS_HUMAN', 1)]: bad.append(('computer player condition', q("select * from RequirementSetRequirements join Requirements using(RequirementId) where RequirementSetId='PLAYER_IS_AI'")))
@@ -56,6 +45,7 @@ if len(iron) < 3: bad.append(('too few ships without iron for the patrol', iron)
 navy = {x for x, in q("select distinct CivilizationType from CivilizationLeaders join LeaderTraits using(LeaderType) where TraitType='TRAIT_RATL_NAVY'")}; print('more ships:', sorted(x[13:] for x in navy))
 if len(navy) != 13 or navy & {'CIVILIZATION_ENGLAND', 'CIVILIZATION_RWW_POLAND', 'CIVILIZATION_ROME', 'CIVILIZATION_NORWAY'}: bad.append('navy countries')
 if q("select OwnerRequirementSetId from Modifiers where ModifierId='RATL_NAVY_SHIPS'") != [('PLAYER_IS_AI',)] or not q("select 1 from RequirementSets where RequirementSetId='PLAYER_IS_AI'"): bad.append('ships for people too')
+c.executescript(open(here+'/Data/Countries.sql', encoding='utf-8').read())   # after Leanings.sql and Navy.sql, as in the game
 for l, i, s in q("select ListType, Item, System from AiFavoredItems join AiLists using(ListType) where ListType like 'RATL_%' and System='UnitPromotionClasses'"):
     if not q('select 1 from UnitPromotionClasses where PromotionClassType=?', i): bad.append((l, i))
 if q("select 1 from AiLists where ListType like 'RATL_%' and LeaderType not in (select TraitType from LeaderTraits union select TraitType from CivilizationTraits)"): bad.append('a list nobody has')
@@ -70,10 +60,11 @@ for k, v in own.items(): print('  ', k, ', '.join(v))
 if 'EVERYONE' in own or len({b for l in own.values() for b in l}) != 17 or len(own.get('TRAIT_RATL_NOBODY', [])) != 5: bad += ['wonder locks']
 if q("select 1 from LeaderTraits where TraitType like '%CONCENTRATION%' union select 1 from CivilizationTraits where TraitType like '%CONCENTRATION%'"): bad += ['camp district']
 bad += [('foreign key', x) for x in set(q('pragma foreign_key_check'))-fk]
+like = {}
 for m, t in q("select ModifierId, ModifierType from Modifiers where ModifierId like 'RATL_%'"):
     a = {x for x, in q('select Name from ModifierArguments where ModifierId=?', m)}
-    like = [set(x.split(',')) for x, in q("select group_concat(Name) from Modifiers join ModifierArguments using(ModifierId) where ModifierType=? and ModifierId not like 'RATL_%' group by ModifierId", t)]
-    if a not in like: bad.append(('arguments unlike any in the game', m, a))
+    if t not in like: like[t] = [set(x.split(',')) for x, in q("select group_concat(Name) from Modifiers join ModifierArguments using(ModifierId) where ModifierType=? and ModifierId not like 'RATL_%' group by ModifierId", t)]
+    if a not in like[t]: bad.append(('arguments unlike any in the game', m, a))
     linked = q("select 1 from TraitModifiers where ModifierId=?", m) or q("select 1 from ModifierArguments where Name='ModifierId' and Value=?", m)
     if not linked: bad.append(('not linked', m))
 col = {'UnitType': 'Units', 'ModifierId': 'Modifiers'}
@@ -83,7 +74,6 @@ for l, i in q("select ListType, Item from AiFavoredItems join AiLists using(List
     if not q('select 1 from PseudoYields where PseudoYieldType=?', i): bad.append((l, i))
 far = q("select ListType, Value from AiFavoredItems where Item='Foreign Continent' and ListType in ('Churchill_Settle','DLG_Settle','George_V_Settle','DeGaulle_Settle','Wilhelmina_Settle')")
 if len(far) != 5 or any(v for _, v in far): bad.append(('far settling', far))
-print('per country:', q("select CivilizationType, count(*) from TraitModifiers join CivilizationTraits using(TraitType) where ModifierId like 'RATL_%' group by 1"))
 g = q("select u.UnitType, u.PromotionClass, a.Value from ModifierArguments a join Units u on 'RATL_GER_'||u.UnitType=a.ModifierId where a.Name='Amount'")
 print('Germany:', len(g), 'unit types;', [x[0] for x in g if x[2] in (50, '50')], '| classes:', sorted({(x[1] or '?').replace('PROMOTION_CLASS_', '') for x in g}))
 k = mem(sys.argv[2])
@@ -113,4 +103,83 @@ if len(cids) != 4 or any(('Game', i) not in [x[2:] for x in P] for i in cids): b
 tags = {r.getAttribute('Tag') for r in X.parse(here+'/Config/Text.xml').getElementsByTagName('Replace')}
 need = set(re.findall(r"LOC_(?:RELIVE_ATLANTIC|RATL)_\w+", open(here+'/Config/Config.sql').read()+open(here+'/Data/Leanings.sql').read()+open(here+'/Data/Rivals.sql').read()))
 if need-tags: bad.append(('missing text', need-tags))
+# What twelve countries like to build (Countries.sql against tools/leanings/countries.json): added up from the tables for every leader in the game, as a
+# computer and as a person, with the checkbox "Computer countries build more ships" on and off
+want = json.load(open(os.path.join(here, '..', 'tools', 'leanings', 'countries.json'), encoding='utf-8')); HAND = {'PLAYER_IS_AI': False, 'PLAYER_IS_HUMAN': True}
+class Game:
+    def __init__(s, *files):
+        s.c = mem(sys.argv[1]); s.c.create_function('Make_Hash', 1, lambda t: hash(t) & 0x7fffffff)
+        for f in files: s.c.executescript(open(f'{here}/Data/{f}.sql', encoding='utf-8').read())
+        s.q = lambda x, *a: s.c.execute(x, a).fetchall()
+        s.leaders = s.q("select LeaderType, CivilizationType from CivilizationLeaders join Civilizations using(CivilizationType) where StartingCivilizationLevelType='CIVILIZATION_LEVEL_FULL_CIV' order by 1")
+        s.units = {u: (p, d, t, m) for u, p, d, t, m in s.q('select UnitType, PromotionClass, Domain, TraitType, MustPurchase from Units')}
+        s.mods = {m: (e, o, r) for m, e, o, r in s.q('select ModifierId, EffectType, OwnerRequirementSetId, SubjectRequirementSetId from Modifiers join DynamicModifiers using(ModifierType)')}
+        s.args = {}; s.by = {}
+        for m, n, v in s.q("select ModifierId, Name, Value from ModifierArguments"): s.args.setdefault(m, {})[n] = v
+        for t, m in s.q("select TraitType, ModifierId from TraitModifiers where ModifierId like 'RATL_%'"): s.by.setdefault(t, []).append(m)
+        s.traits = {l: {t for t, in s.q('select TraitType from LeaderTraits where LeaderType=? union select TraitType from CivilizationTraits where CivilizationType=?', l, v)} for l, v in s.leaders}
+        s.civ = {v: set().union(*(s.traits[l] for l, w in s.leaders if w == v)) for _, v in s.leaders}
+    def speed(s, l, v, person):   # our percentage for every unit type the country can build
+        out = {u: 0 for u, (p, d, t, m) in s.units.items() if not m and (t is None or t in s.civ[v])}
+        for m in [m for t in s.traits[l] for m in s.by.get(t, [])]:
+            for k in (m, s.args.get(m, {}).get('ModifierId')):
+                if k is None or 'PRODUCTION' not in s.mods[k][0]: continue
+                own = {o for o in (s.mods[m][1], s.mods[k][1]) if o}
+                if own - set(HAND) or s.mods[m][2] or s.mods[k][2]: bad.append(('unknown condition', m, k)); continue
+                if any(HAND[o] != person for o in own): continue
+                a = s.args[k]
+                for u in out:
+                    if a.get('UnitType') == u or a.get('Domain') == s.units[u][1]: out[u] += int(a['Amount'])
+        return out
+    def wishes(s, l):   # every value the computer has for a kind of unit, from whichever list
+        ag = {t for t, in s.q('select a.TraitType from HistoricalAgendas h join AgendaTraits a using(AgendaType) where h.LeaderType=?', l)}; out = {}
+        for i, v, f, a, b in s.q("select i.Item, i.Value, i.Favored, l.LeaderType, l.AgendaType from AiLists l join AiFavoredItems i using(ListType) where l.System='UnitPromotionClasses'"):
+            if a in s.traits[l] or b in ag: out.setdefault(i[16:], []).append(v if f else ('not favoured', v))
+        return out
+    def ships(s, l): return sorted(v for v, a in s.q("select i.Value, l.LeaderType from AiLists l join AiFavoredItems i using(ListType) where Item='PSEUDOYIELD_UNIT_NAVAL_COMBAT' and ListType like 'RATL_%'") if a in s.traits[l])
+def today(v, p, d, u):   # what a person playing the country gets, and what Russia and the like get either way
+    if v == 'CIVILIZATION_ENGLAND' and d == 'DOMAIN_SEA': return 40
+    if v == 'CIVILIZATION_ROME' and d == 'DOMAIN_SEA': return 25
+    if v in ('CIVILIZATION_RUSSIA', 'CIVILIZATION_RWW_USSR') and p == 'PROMOTION_CLASS_INFANTRY': return 50
+    if v == 'CIVILIZATION_GERMANY': return 50 if p == 'PROMOTION_CLASS_SUBMARINE' else 20 if d == 'DOMAIN_LAND' and u in fighters else 0
+    return 0
+bare, off, on = Game(), Game('Leanings', 'Countries'), Game('Leanings', 'Navy', 'Countries'); alone = Game('Navy')
+fighters = {u for u, in bare.q('select UnitType from Units where Combat>0 or RangedCombat>0 or Bombard>0')}
+DUTCH = {v for v, in bare.q("select CivilizationType from CivilizationTraits where TraitType='TRAIT_CIVILIZATION_GROTE_RIVIEREN'")}
+count = [0, 0, 0]; twelve = {'CIVILIZATION_'+n: d for n, d in want.items()}
+if len(twelve) != 12 or not set(twelve) <= {v for _, v in bare.leaders}: bad.append('not twelve countries in the game')
+known = {x[16:] for x, in bare.q('select PromotionClassType from UnitPromotionClasses')}
+for v, d in twelve.items():
+    if set(d['speed_percent']) != set(d['wish']) or set(d['wish']) - known: bad.append((v, 'kinds of unit', set(d['wish']) ^ set(d['speed_percent']), set(d['wish']) - known))
+for name, g, navy in ('ships checkbox off', off, 0), ('ships checkbox on', on, 1):
+    for l, v in g.leaders:
+        d = twelve.get(v); ai = g.speed(l, v, False); me = g.speed(l, v, True); w = g.wishes(l)
+        for u in ai:
+            p, dom, _, _ = g.units[u]; k = (p or '')[16:]
+            t = 35 if v in DUTCH and u == 'UNIT_SETTLER' else today(v, p, dom, u)
+            if me[u] != t: bad.append((name, l, 'a person gets', u, me[u], 'not', t))
+            fast = 50 * navy * ('TRAIT_RATL_NAVY' in g.traits[l]) * (dom == 'DOMAIN_SEA')
+            e = d['speed_percent'].get(k, 0) if d else t + fast
+            if ai[u] != e: bad.append((name, l, 'the computer gets', u, ai[u], 'not', e))
+            count[0] += 1; count[2] += bool(d)
+        if d:
+            for k, x in d['wish'].items():
+                if w.get(k, []) != ([x] if x else []): bad.append((name, l, 'wish', k, w.get(k), 'not', x))
+                count[1] += 1
+            rest = {k: x for k, x in bare.wishes(l).items() if k not in d['wish']}
+            if {k: x for k, x in w.items() if k not in d['wish']} != rest: bad.append((name, l, 'other wishes changed'))
+        else:
+            old = {k: sorted(x) for k, x in bare.wishes(l).items()}
+            if navy and 'TRAIT_RATL_NAVY' in g.traits[l]:
+                for k in ('DESTROYER', 'TORPEDO_BOAT', 'CORVETTE'): old[k] = sorted(old.get(k, [])+[50])
+            if v == 'CIVILIZATION_RUSSIA': old['INFANTRY'] = sorted(old.get('INFANTRY', [])+[100])
+            if {k: sorted(x) for k, x in w.items()} != old: bad.append((name, l, 'wishes changed', w, old))
+        own = {'CIVILIZATION_ENGLAND': [50], 'CIVILIZATION_ROME': [25], 'CIVILIZATION_GERMANY': [25]}.get(v, [])
+        if g.ships(l) != sorted(own+(alone.ships(l) if navy else [])): bad.append((name, l, 'general wish for warships', g.ships(l)))
+gone = {(x, i, n) for x, i, n in bare.q("select ListType, Item, Value from AiFavoredItems")} - set(on.q("select ListType, Item, Value from AiFavoredItems")); gone = sorted(x for x in gone if x[1] != 'Foreign Continent')
+print("Relive's own wishes replaced:", len(gone), [(x, i[16:], n) for x, i, n in gone])
+if on.q("select name from sqlite_master where name like 'RATL_%'"): bad.append('a table of ours was left behind')
+print('compared: %d speeds for a computer and for a person each (%d of them in the twelve countries), %d wishes;' % (count[0], count[2], count[1]), len(on.q("select 1 from Modifiers where ModifierId like 'RATL_FAST_%'")), 'shared bonuses')
+def action(i): e = [x for x in mod.getElementsByTagName('UpdateDatabase') if x.getAttribute('id') == i][0]; return e.getAttribute('criteria'), int(txt(e.getElementsByTagName('LoadOrder')[0]))
+if action('RATL_COUNTRIES')[0] != 'RATL_Leanings' or action('RATL_COUNTRIES')[1] <= max(action('RATL_LEANINGS')[1], action('RATL_NAVY')[1]): bad.append('Countries.sql does not load after Leanings.sql and Navy.sql')
 print('PROBLEMS' if bad else 'ALL CHECKS PASSED', *bad, sep='\n')
