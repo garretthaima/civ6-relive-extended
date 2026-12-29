@@ -20,9 +20,13 @@ team = lambda: dict((a, (n, x, p)) for a, n, x, p in q("select AiType,MinNumber,
 b4, o4 = team(), others_t()
 if b4['UNITTYPE_NAVAL'][2] <= 1: bad.append(('Relive has changed its sea patrol, look at Navy.sql again', b4))
 c.executescript(open(here+'/Data/Navy.sql', encoding='utf-8').read()); t4 = team(); print('sea patrol before:', b4, 'after:', t4)
-if t4['UNITTYPE_NAVAL'] != (None, None, 1) or t4['UNITTYPE_MELEE'][0] != 3 or t4['UNITTYPE_RANGED'][0] != 0 or o4 != others_t(): bad.append('sea patrol')
-iron = q("select distinct u.PromotionClass from Units u join UnitAiInfos a on a.UnitType=u.UnitType and a.AiType='UNITTYPE_MELEE' where u.Domain='DOMAIN_SEA' and u.TraitType is null and u.StrategicResource is null and u.MustPurchase=0")
+if t4['UNITTYPE_NAVAL'] != (3, None, 1) or t4['UNITTYPE_MELEE'][0] or t4['UNITTYPE_RANGED'][0] or t4['UNITTYPE_LAND_COMBAT'][1] != 0 or o4 != others_t(): bad.append('sea patrol')
+iron = q("select distinct u.PromotionClass from Units u join UnitAiInfos a on a.UnitType=u.UnitType and a.AiType='UNITTYPE_NAVAL' where u.TraitType is null and u.StrategicResource is null and u.Combat>0")
 print('patrol ships without iron:', [x[0][16:] for x in iron])
+land = {x for x, in q("select UnitType from UnitAiInfos where AiType='UNITTYPE_LAND_COMBAT'")}; sea = {x for x, in q("select UnitType from Units where Domain='DOMAIN_SEA'")}
+fight = q("select distinct u.UnitType from Units u join UnitAiInfos a using(UnitType) where u.Domain='DOMAIN_LAND' and u.Combat>0 and a.AiType in ('UNITTYPE_MELEE','UNITTYPE_RANGED','UNITAI_COMBAT')"); loose = [x for x, in fight if x not in land]
+print('land fighters:', len(fight), 'not marked as such by Relive:', loose)
+if land & sea: bad.append(('ships marked as land units', land & sea))
 if len(iron) < 3: bad.append(('too few ships without iron for the patrol', iron))
 navy = {x for x, in q("select distinct CivilizationType from CivilizationLeaders join LeaderTraits using(LeaderType) where TraitType='TRAIT_RATL_NAVY'")}; print('more ships:', sorted(x[13:] for x in navy))
 if len(navy) != 13 or navy & {'CIVILIZATION_ENGLAND', 'CIVILIZATION_RWW_POLAND', 'CIVILIZATION_ROME', 'CIVILIZATION_NORWAY'}: bad.append('navy countries')

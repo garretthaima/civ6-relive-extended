@@ -1,12 +1,13 @@
 -- Setup checkbox "Computer countries build more ships".
 
--- 1. For every country. A computer player orders most of its warships for its sea patrol ("Naval Superiority"). The game's own rule is that
--- all of that force are ships (MinPercentage 1). Relive has 20 there, and 3 close-combat and 2 ranged units: in the logs of our test games land
--- units filled the force, and countries ordered more of them for it (Germany a machine gun, Spain colonial guards) in place of ships.
--- Now it is ships only again, at least 3 of the kinds that need no iron (corvettes, torpedo boats, destroyers). Cruisers and battleships
--- may join but are not required: they need iron, and a force that lacks its minimum never sails.
-UPDATE OpTeamRequirements SET MinPercentage = 1 WHERE TeamName = 'Naval Superiority Force' AND AiType = 'UNITTYPE_NAVAL';
-UPDATE OpTeamRequirements SET MinNumber = 0 WHERE TeamName = 'Naval Superiority Force' AND AiType = 'UNITTYPE_RANGED';
+-- 1. For every country. A computer player orders most of its warships for its sea patrol ("Naval Superiority"). Relive asks for 3 close-combat and
+-- 2 ranged units there, and riflemen and machine guns count: in the logs of our test games land units filled the patrol, and countries ordered more
+-- of them for it (Germany a machine gun, Spain colonial guards) in place of ships. The share of ships (Relive has 20, the game's own data 1 = all)
+-- does not prevent that, seen in a test game. So: no land units, the way the game keeps ships out of its city defence, and at least 3 ships
+-- of any kind. Cruisers and battleships need iron, so they are not required.
+UPDATE OpTeamRequirements SET MinPercentage = 1, MinNumber = 3 WHERE TeamName = 'Naval Superiority Force' AND AiType = 'UNITTYPE_NAVAL';
+UPDATE OpTeamRequirements SET MinNumber = 0 WHERE TeamName = 'Naval Superiority Force' AND AiType IN ('UNITTYPE_MELEE', 'UNITTYPE_RANGED');
+INSERT INTO OpTeamRequirements (TeamName, AiType, MaxNumber) VALUES ('Naval Superiority Force', 'UNITTYPE_LAND_COMBAT', 0);
 
 -- 2. For countries with a coast that built next to no ships, whoever leads them. Not Britain, Italy and Norway, which build them already, and not
 -- nearly landlocked Poland.
