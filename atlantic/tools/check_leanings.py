@@ -6,6 +6,10 @@ def mem(p):
 c = mem(sys.argv[1]); q = lambda s, *a: c.execute(s, a).fetchall()
 if q("select 1 from Modifiers where ModifierId like 'RATL_%'"): sys.exit('this database already has our bonuses: use one from a game without them')
 fk = set(q('pragma foreign_key_check')); c.execute('pragma foreign_keys=on'); c.create_function('Make_Hash', 1, lambda t: hash(t) & 0x7fffffff)
+wish = lambda: set(q("""select t.LeaderType, i.Item, i.Value, l.ListType from AiLists l join AiFavoredItems i using(ListType) join LeaderTraits t on t.TraitType=l.LeaderType where l.System='UnitPromotionClasses'
+    union select h.LeaderType, i.Item, i.Value, l.ListType from AiLists l join AiFavoredItems i using(ListType) join AgendaTraits a on a.TraitType=l.AgendaType join HistoricalAgendas h on h.AgendaType=a.AgendaType where l.System='UnitPromotionClasses'
+    union select n.LeaderType, i.Item, i.Value, l.ListType from AiLists l join AiFavoredItems i using(ListType) join CivilizationTraits t on t.TraitType=l.LeaderType join CivilizationLeaders n using(CivilizationType) where l.System='UnitPromotionClasses'"""))
+wish0 = wish()
 c.executescript(open(here+'/Data/Leanings.sql', encoding='utf-8').read()); c.executescript(open(here+'/Data/Rivals.sql', encoding='utf-8').read())
 # Russia's infantry: every infantry unit it can build, nothing else, for both countries and all their leaders
 rus = {u for u, in q("select substr(ModifierId,10) from TraitModifiers where TraitType='TRAIT_CIVILIZATION_MOTHER_RUSSIA' and ModifierId like 'RATL_RUS_UNIT_%'")}
@@ -15,6 +19,25 @@ if rus != ussr or {p for u in rus for p, in q('select PromotionClass from Units 
 if not {'UNIT_RWW_RIFLEMAN', 'UNIT_CONSCRIPT', 'UNIT_GW_INFANTRY', 'UNIT_RWW_INFANTRY', 'UNIT_RED', 'UNIT_JFD_PREOBRAZHENSKY'} <= rus: bad.append('Russian infantry incomplete')
 if {v for v, in q("select Value from ModifierArguments where Name='Amount' and ModifierId like 'RATL_RUS_UNIT_%'")} not in ({50}, {'50'}): bad.append('Russian infantry amount')
 if {l for l, in q("select LeaderType from LeaderTraits where TraitType='TRAIT_RATL_INFANTRY'")} != {'LEADER_JFD_NICHOLAS_II', 'LEADER_JFD_LENIN', 'LEADER_JFD_STALIN'}: bad.append('Russian leaders')
+# Britain's big ships: who wants them, and the iron and oil from its dockyards
+BB, HC = 'PROMOTION_CLASS_BATTLESHIP', 'PROMOTION_CLASS_HEAVY_CRUISER'; G5, WC, LG = 'LEADER_GEORGE_V', 'LEADER_JFD_CHURCHILL', 'LEADER_DLG'
+new = {x[:3] for x in wish()-wish0 if not x[3].startswith('RATL_Rus')}; print('new ship wishes:', sorted(new))
+if new != {(G5, BB, 25), (WC, BB, 25), (G5, HC, 25), (WC, HC, 25), (LG, HC, 25)} or wish0-wish(): bad.append(('British ship wishes', new, wish0-wish()))
+total = {(l, i): sum(v for a, b, v, _ in wish() if (a, b) == (l, i)) for l in (G5, WC, LG) for i in (BB, HC)}; print('in total with Relive:', total)
+if total != {(G5, BB): 25, (WC, BB): 25, (LG, BB): 50, (G5, HC): 25, (WC, HC): 25, (LG, HC): 25}: bad.append(('Relive has changed its British ship wishes', total))
+if {l for l, in q("select LeaderType from CivilizationLeaders where CivilizationType='CIVILIZATION_ENGLAND'")} != {G5, WC, LG}: bad.append('British leaders')
+free = set(q("""select t.TraitType, m.ModifierType, m.OwnerRequirementSetId, m.SubjectRequirementSetId, i.ModifierType, r.Value, n.Value from TraitModifiers t join Modifiers m using(ModifierId)
+    join ModifierArguments a on a.ModifierId=m.ModifierId and a.Name='ModifierId' join Modifiers i on i.ModifierId=a.Value join ModifierArguments r on r.ModifierId=i.ModifierId and r.Name='ResourceType'
+    join ModifierArguments n on n.ModifierId=i.ModifierId and n.Name='Amount' where m.ModifierId like 'RATL_%'""")); print('dockyard resources:', sorted(free))
+if {x[:6]+(int(x[6]),) for x in free} != {('TRAIT_LEADER_PAX_BRITANNICA', 'MODIFIER_PLAYER_CITIES_ATTACH_MODIFIER', 'PLAYER_IS_AI', 'RATL_CITY_HAS_DOCKYARD', 'MODIFIER_SINGLE_CITY_ADJUST_FREE_RESOURCE_EXTRACTION', r, 1) for r in ('RESOURCE_IRON', 'RESOURCE_OIL')}: bad.append(('dockyard resources', free))
+if len(q("select 1 from ModifierArguments where ModifierId like 'RATL_%' and Name='ResourceType'")) != 2: bad.append('more free resources than the two')
+if q("select CivilizationType from CivilizationTraits where TraitType='TRAIT_LEADER_PAX_BRITANNICA'") != [('CIVILIZATION_ENGLAND',)] or q("select 1 from LeaderTraits where TraitType='TRAIT_LEADER_PAX_BRITANNICA'"): bad.append('Pax Britannica is not only British')
+if q("select RequirementSetType, RequirementType, Inverse, Name, Value from RequirementSets join RequirementSetRequirements using(RequirementSetId) join Requirements using(RequirementId) join RequirementArguments using(RequirementId) where RequirementSetId='RATL_CITY_HAS_DOCKYARD'") != [('REQUIREMENTSET_TEST_ALL', 'REQUIREMENT_CITY_HAS_DISTRICT', 0, 'DistrictType', 'DISTRICT_ROYAL_NAVY_DOCKYARD')]: bad.append('dockyard condition')
+if q("select RequirementType, Inverse from RequirementSetRequirements join Requirements using(RequirementId) where RequirementSetId='PLAYER_IS_AI'") != [('REQUIREMENT_PLAYER_IS_HUMAN', 1)]: bad.append(('computer player condition', q("select * from RequirementSetRequirements join Requirements using(RequirementId) where RequirementSetId='PLAYER_IS_AI'")))
+if q("select MaxPerPlayer, OnePerCity from Districts where DistrictType='DISTRICT_ROYAL_NAVY_DOCKYARD'")[0][1] != 1: bad.append('several dockyards in one city')
+tech = lambda t: {t} | {y for x, in q('select PrereqTech from TechnologyPrereqs where Technology=?', t) for y in tech(x)}
+burn = q("select u.UnitType, u.PrereqTech from Units u join Units_XP2 x using(UnitType) where x.ResourceMaintenanceType='RESOURCE_OIL' and u.PromotionClass in (?,?) and (u.TraitType is null or u.TraitType in (select TraitType from CivilizationTraits where CivilizationType='CIVILIZATION_ENGLAND'))", BB, HC)
+print('British capital ships that burn oil:', [(u[5:], t[9:], 'after Combustion' if 'TECH_RWW_COMBUSTION' in tech(t) else 'does not need Combustion') for u, t in burn])
 # Ships (Navy.sql)
 team = lambda: dict((a, (n, x, p)) for a, n, x, p in q("select AiType,MinNumber,MaxNumber,MinPercentage from OpTeamRequirements where TeamName='Naval Superiority Force'")); others_t = lambda: q("select * from OpTeamRequirements where TeamName<>'Naval Superiority Force' order by 1,2")
 b4, o4 = team(), others_t()
