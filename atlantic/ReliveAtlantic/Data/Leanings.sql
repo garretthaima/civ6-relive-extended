@@ -62,6 +62,30 @@ INSERT INTO ModifierArguments (ModifierId, Name, Value) SELECT 'RATL_GER_' || Un
 INSERT INTO TraitModifiers (TraitType, ModifierId) SELECT 'TRAIT_CIVILIZATION_RUHR_VALLEY_INDUSTRIALIZATION', 'RATL_GER_' || UnitType FROM RATL_GermanUnits;
 DROP TABLE RATL_GermanUnits;
 
+-- Russia and the USSR: infantry, and only infantry, built twice as fast. Again one bonus for each unit type either of them can build.
+-- The gold upkeep that is 1 lower comes from Scripts/ReliveAtlanticUpkeep.lua: the game can only lower it for all units of a country at once.
+CREATE TABLE RATL_RussianUnits (UnitType TEXT PRIMARY KEY);
+INSERT INTO RATL_RussianUnits
+	SELECT UnitType FROM Units WHERE MustPurchase = 0 AND PromotionClass = 'PROMOTION_CLASS_INFANTRY' AND (TraitType IS NULL
+		OR TraitType IN (SELECT TraitType FROM CivilizationTraits WHERE CivilizationType IN ('CIVILIZATION_RUSSIA', 'CIVILIZATION_RWW_USSR'))
+		OR TraitType IN (SELECT t.TraitType FROM LeaderTraits t JOIN CivilizationLeaders c ON c.LeaderType = t.LeaderType
+			WHERE c.CivilizationType IN ('CIVILIZATION_RUSSIA', 'CIVILIZATION_RWW_USSR')));
+INSERT INTO Modifiers (ModifierId, ModifierType) SELECT 'RATL_RUS_' || UnitType, 'MODIFIER_PLAYER_UNITS_ADJUST_UNIT_PRODUCTION' FROM RATL_RussianUnits;
+INSERT INTO ModifierArguments (ModifierId, Name, Value) SELECT 'RATL_RUS_' || UnitType, 'UnitType', UnitType FROM RATL_RussianUnits;
+INSERT INTO ModifierArguments (ModifierId, Name, Value) SELECT 'RATL_RUS_' || UnitType, 'Amount', 100 FROM RATL_RussianUnits;
+INSERT INTO TraitModifiers (TraitType, ModifierId) SELECT 'TRAIT_CIVILIZATION_MOTHER_RUSSIA', 'RATL_RUS_' || UnitType FROM RATL_RussianUnits;
+INSERT INTO TraitModifiers (TraitType, ModifierId) SELECT 'TRAIT_CIVILIZATION_RWW_COMMUNIST_NATIONALISM', 'RATL_RUS_' || UnitType FROM RATL_RussianUnits;
+DROP TABLE RATL_RussianUnits;
+-- Computer players only: a strong wish for infantry. Relive's strongest wish for a kind of unit is 50; Nicholas II has 20 for infantry, Lenin and
+-- Stalin have none. Through a trait of the leaders, the way Relive does it.
+INSERT INTO Types (Type, Kind) VALUES ('TRAIT_RATL_INFANTRY', 'KIND_TRAIT');
+INSERT INTO Traits (TraitType, InternalOnly) VALUES ('TRAIT_RATL_INFANTRY', 1);
+INSERT INTO LeaderTraits (LeaderType, TraitType) SELECT LeaderType, 'TRAIT_RATL_INFANTRY' FROM CivilizationLeaders
+	WHERE CivilizationType IN ('CIVILIZATION_RUSSIA', 'CIVILIZATION_RWW_USSR');
+INSERT INTO AiListTypes (ListType) VALUES ('RATL_Rus_UnitBuilds');
+INSERT INTO AiLists (ListType, LeaderType, System) VALUES ('RATL_Rus_UnitBuilds', 'TRAIT_RATL_INFANTRY', 'UnitPromotionClasses');
+INSERT INTO AiFavoredItems (ListType, Item, Favored, Value) VALUES ('RATL_Rus_UnitBuilds', 'PROMOTION_CLASS_INFANTRY', 1, 100);
+
 INSERT INTO TraitModifiers (TraitType, ModifierId) VALUES
 	('TRAIT_LEADER_PAX_BRITANNICA',                      'RATL_ENG_SHIPS'),
 	('TRAIT_CIVILIZATION_ALL_ROADS_TO_ROME',             'RATL_ITA_SHIPS'),

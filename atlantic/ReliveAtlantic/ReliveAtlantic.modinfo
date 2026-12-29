@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Mod id="5b7f3c1e-2d64-4a8e-8c55-a71a171c0001" version="16">
+<Mod id="5b7f3c1e-2d64-4a8e-8c55-a71a171c0001" version="17">
   <Properties>
     <Name>Relive Atlantic Map</Name>
     <Teaser>America and Europe on one map, for Relive World Wars.</Teaser>
@@ -25,6 +25,13 @@
       <ConfigurationValueMatches>
         <Group>Game</Group>
         <ConfigurationId>RELIVE_ATLANTIC_CITIES</ConfigurationId>
+        <Value>1</Value>
+      </ConfigurationValueMatches>
+    </Criteria>
+    <Criteria id="RATL_Navy">
+      <ConfigurationValueMatches>
+        <Group>Game</Group>
+        <ConfigurationId>RELIVE_ATLANTIC_NAVY</ConfigurationId>
         <Value>1</Value>
       </ConfigurationValueMatches>
     </Criteria>
@@ -61,6 +68,10 @@
       <File>Data/Rivals.sql</File>
       <File>Data/History.sql</File>
     </UpdateDatabase>
+    <UpdateDatabase id="RATL_NAVY" criteria="RATL_Navy">
+      <Properties><LoadOrder>10000000</LoadOrder></Properties>
+      <File>Data/Navy.sql</File>
+    </UpdateDatabase>
     <UpdateDatabase id="RATL_CALENDAR" criteria="RATL_Calendar">
       <Properties><LoadOrder>10000000</LoadOrder></Properties>
       <File>Data/Calendar.sql</File>
@@ -85,6 +96,10 @@
       <File>Scripts/ReliveAtlanticEntry.lua</File>
       <File>Scripts/ReliveAtlanticCities.lua</File>
     </AddGameplayScripts>
+    <AddGameplayScripts id="RATL_UPKEEP" criteria="RATL_Leanings">
+      <Properties><LoadOrder>10000000</LoadOrder></Properties>
+      <File>Scripts/ReliveAtlanticUpkeep.lua</File>
+    </AddGameplayScripts>
     <UpdateText id="RATL_TEXT_GAME">
       <Properties><LoadOrder>10000000</LoadOrder></Properties>
       <File>Config/Text.xml</File>
@@ -98,6 +113,7 @@
     <File>Data/CityStates.sql</File>
     <File>Data/History.sql</File>
     <File>Data/Leanings.sql</File>
+    <File>Data/Navy.sql</File>
     <File>Data/Positions.sql</File>
     <File>Data/Rivals.sql</File>
     <File>Maps/AtlanticAmerica.lua</File>
@@ -108,5 +124,6 @@
     <File>Scripts/ReliveAtlanticLog.lua</File>
     <File>Scripts/ReliveAtlanticReveal.lua</File>
     <File>Scripts/ReliveAtlanticSea.lua</File>
+    <File>Scripts/ReliveAtlanticUpkeep.lua</File>
   </Files>
 </Mod>

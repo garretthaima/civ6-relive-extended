@@ -1,4 +1,4 @@
-Relive Atlantic Map 0.15
+Relive Atlantic Map 0.16
 
 1. In Steam, own Rise and Fall and Gathering Storm, and subscribe to:
    - Relive World Wars - GS - Official
@@ -34,9 +34,10 @@ Vatican, Yugoslavia.
 Six of them moved a little to make room for the starting cities (the Vatican is on Sicily, Egypt
 at Cairo). Croatia is out: there is no free place near it.
 If you have an older version, delete its ReliveAtlantic folder first.
-Five checkboxes in Advanced Setup, all on by default:
+Six checkboxes in Advanced Setup, all on by default:
 "Terrain revealed at start" (for human players only), "Historical, fixed resources",
-"Country bonuses", "Countries join a war in stages" and "Historical starting cities".
+"Country bonuses", "Countries join a war in stages", "Historical starting cities" and
+"Computer countries build more ships".
 "Historical, fixed resources": every resource is in the same place in every game with
   the same countries: oil, coal,
   iron and the like at their real sites, the rest in one recorded layout.
@@ -47,8 +48,17 @@ Country bonuses, on top of what Relive gives:
 - Germany: army units built 20% faster, submarines 50%; land units +3 strength in own territory
 - France: land units +5 strength in own territory
 - Italy: ships built 25% faster; land units +2 strength in own territory
+- Russia and the Soviet Union: infantry built twice as fast and 1 gold a turn cheaper to keep (the
+  gold comes back at the start of each turn; the unit's own upkeep figure does not change).
+  Computer players also build much more of it
 - Netherlands: settlers built 35% faster; cities grow 20% faster
 Computer-played Britain, France and the Netherlands also settle near home first.
+"Computer countries build more ships":
+- sea patrols of computer players consist of ships only. Relive also let land units fill them, so
+  few ships were ever ordered
+- computer-played Germany, Austria-Hungary, Ottomans, America, Finland, Russia, France and Spain,
+  whoever leads them, also build ships 50% faster and want more of them
+- countries played by people get nothing
 "Historical starting cities":
 - Germany: Berlin, Hamburg, Munich          - Italy: Rome, Milan, Naples
 - Austria-Hungary: Vienna, Budapest, Trieste - Ottomans: Constantinople, Smyrna, Damascus
