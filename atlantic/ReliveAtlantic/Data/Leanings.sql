@@ -109,7 +109,8 @@ INSERT INTO AiFavoredItems (ListType, Item, Favored, Value) VALUES
 	('RATL_Ger_PseudoYields', 'PSEUDOYIELD_UNIT_NAVAL_COMBAT', 1, 25);
 
 -- Britain, computer players only: more battleships and heavy cruisers.
--- 1. The wish. Relive gives Lloyd George 50 for battleships already (DLG_UnitBuilds), so that part is for the other two.
+-- 1. The wish. Relive gives Lloyd George 50 for battleships already (DLG_UnitBuilds), so that part is for the other two. Theirs is 75
+-- because Relive gives Churchill 50 for light cruisers: with 25 he built only those, seen in test games.
 INSERT INTO Types (Type, Kind) VALUES ('TRAIT_RATL_BATTLESHIPS', 'KIND_TRAIT'), ('TRAIT_RATL_HEAVY_CRUISERS', 'KIND_TRAIT');
 INSERT INTO Traits (TraitType, InternalOnly) VALUES ('TRAIT_RATL_BATTLESHIPS', 1), ('TRAIT_RATL_HEAVY_CRUISERS', 1);
 INSERT INTO LeaderTraits (LeaderType, TraitType) VALUES
@@ -123,9 +124,10 @@ INSERT INTO AiLists (ListType, LeaderType, System) VALUES
 	('RATL_Eng_Battleships',   'TRAIT_RATL_BATTLESHIPS',    'UnitPromotionClasses'),
 	('RATL_Eng_HeavyCruisers', 'TRAIT_RATL_HEAVY_CRUISERS', 'UnitPromotionClasses');
 INSERT INTO AiFavoredItems (ListType, Item, Favored, Value) VALUES
-	('RATL_Eng_Battleships',   'PROMOTION_CLASS_BATTLESHIP',    1, 25),
+	('RATL_Eng_Battleships',   'PROMOTION_CLASS_BATTLESHIP',    1, 75),
 	('RATL_Eng_HeavyCruisers', 'PROMOTION_CLASS_HEAVY_CRUISER', 1, 25);
--- 2. The iron they are built with and the oil they burn: 1 of each a turn from every Royal Navy Dockyard (a city has one at most). Built like the
+-- 2. The iron they are built with, and the coal (the early ones) and oil (the later ones) they burn: in the test games no battleship was started
+-- before Britain had coal. 1 of each a turn from every Royal Navy Dockyard (a city has one at most). Built like the
 -- game's own aluminium from spaceports. MustBeFunctioning is left out: the game's data only ever sets it to false, so a pillaged one should not count.
 INSERT INTO Requirements (RequirementId, RequirementType) VALUES ('RATL_REQ_CITY_HAS_DOCKYARD', 'REQUIREMENT_CITY_HAS_DISTRICT');
 INSERT INTO RequirementArguments (RequirementId, Name, Value) VALUES ('RATL_REQ_CITY_HAS_DOCKYARD', 'DistrictType', 'DISTRICT_ROYAL_NAVY_DOCKYARD');
@@ -134,17 +136,23 @@ INSERT INTO RequirementSetRequirements (RequirementSetId, RequirementId) VALUES 
 INSERT INTO Modifiers (ModifierId, ModifierType, OwnerRequirementSetId, SubjectRequirementSetId) VALUES
 	('RATL_ENG_IRON',      'MODIFIER_PLAYER_CITIES_ATTACH_MODIFIER',               'PLAYER_IS_AI', 'RATL_CITY_HAS_DOCKYARD'),
 	('RATL_ENG_IRON_CITY', 'MODIFIER_SINGLE_CITY_ADJUST_FREE_RESOURCE_EXTRACTION', NULL,           NULL),
+	('RATL_ENG_COAL',      'MODIFIER_PLAYER_CITIES_ATTACH_MODIFIER',               'PLAYER_IS_AI', 'RATL_CITY_HAS_DOCKYARD'),
+	('RATL_ENG_COAL_CITY', 'MODIFIER_SINGLE_CITY_ADJUST_FREE_RESOURCE_EXTRACTION', NULL,           NULL),
 	('RATL_ENG_OIL',       'MODIFIER_PLAYER_CITIES_ATTACH_MODIFIER',               'PLAYER_IS_AI', 'RATL_CITY_HAS_DOCKYARD'),
 	('RATL_ENG_OIL_CITY',  'MODIFIER_SINGLE_CITY_ADJUST_FREE_RESOURCE_EXTRACTION', NULL,           NULL);
 INSERT INTO ModifierArguments (ModifierId, Name, Value) VALUES
 	('RATL_ENG_IRON',      'ModifierId', 'RATL_ENG_IRON_CITY'),
 	('RATL_ENG_IRON_CITY', 'ResourceType', 'RESOURCE_IRON'),
 	('RATL_ENG_IRON_CITY', 'Amount', 1),
+	('RATL_ENG_COAL',      'ModifierId', 'RATL_ENG_COAL_CITY'),
+	('RATL_ENG_COAL_CITY', 'ResourceType', 'RESOURCE_COAL'),
+	('RATL_ENG_COAL_CITY', 'Amount', 1),
 	('RATL_ENG_OIL',       'ModifierId', 'RATL_ENG_OIL_CITY'),
 	('RATL_ENG_OIL_CITY',  'ResourceType', 'RESOURCE_OIL'),
 	('RATL_ENG_OIL_CITY',  'Amount', 1);
 INSERT INTO TraitModifiers (TraitType, ModifierId) VALUES
 	('TRAIT_LEADER_PAX_BRITANNICA', 'RATL_ENG_IRON'),
+	('TRAIT_LEADER_PAX_BRITANNICA', 'RATL_ENG_COAL'),
 	('TRAIT_LEADER_PAX_BRITANNICA', 'RATL_ENG_OIL');
 
 -- Computer players: Relive gives these leaders +100 or +120 for a site on another continent. On this map that sent Britain's first settler

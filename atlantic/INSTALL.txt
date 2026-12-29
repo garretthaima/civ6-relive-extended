@@ -1,4 +1,4 @@
-Relive Atlantic Map 0.19
+Relive Atlantic Map 0.20
 
 1. In Steam, own Rise and Fall and Gathering Storm, and subscribe to:
    - Relive World Wars - GS - Official
@@ -45,7 +45,7 @@ The calendar starts at the real year of the start era (World War I: 1911). A tur
 so 1939 comes around turn 169 and the last turn, 291, is in 1959.
 Country bonuses, on top of what Relive gives:
 - Britain: ships built 40% faster. Computer players also want more battleships and heavy
-  cruisers, and get 1 iron and 1 oil a turn from each Royal Navy Dockyard
+  cruisers, and get 1 iron, 1 coal and 1 oil a turn from each Royal Navy Dockyard
 - Germany: army units built 20% faster, submarines 50%; land units +3 strength in own territory
 - France: land units +5 strength in own territory
 - Italy: ships built 25% faster; land units +2 strength in own territory

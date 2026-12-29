@@ -22,15 +22,17 @@ if {l for l, in q("select LeaderType from LeaderTraits where TraitType='TRAIT_RA
 # Britain's big ships: who wants them, and the iron and oil from its dockyards
 BB, HC = 'PROMOTION_CLASS_BATTLESHIP', 'PROMOTION_CLASS_HEAVY_CRUISER'; G5, WC, LG = 'LEADER_GEORGE_V', 'LEADER_JFD_CHURCHILL', 'LEADER_DLG'
 new = {x[:3] for x in wish()-wish0 if not x[3].startswith('RATL_Rus')}; print('new ship wishes:', sorted(new))
-if new != {(G5, BB, 25), (WC, BB, 25), (G5, HC, 25), (WC, HC, 25), (LG, HC, 25)} or wish0-wish(): bad.append(('British ship wishes', new, wish0-wish()))
+if new != {(G5, BB, 75), (WC, BB, 75), (G5, HC, 25), (WC, HC, 25), (LG, HC, 25)} or wish0-wish(): bad.append(('British ship wishes', new, wish0-wish()))
 total = {(l, i): sum(v for a, b, v, _ in wish() if (a, b) == (l, i)) for l in (G5, WC, LG) for i in (BB, HC)}; print('in total with Relive:', total)
-if total != {(G5, BB): 25, (WC, BB): 25, (LG, BB): 50, (G5, HC): 25, (WC, HC): 25, (LG, HC): 25}: bad.append(('Relive has changed its British ship wishes', total))
+if total != {(G5, BB): 75, (WC, BB): 75, (LG, BB): 50, (G5, HC): 25, (WC, HC): 25, (LG, HC): 25}: bad.append(('Relive has changed its British ship wishes', total))
 if {l for l, in q("select LeaderType from CivilizationLeaders where CivilizationType='CIVILIZATION_ENGLAND'")} != {G5, WC, LG}: bad.append('British leaders')
 free = set(q("""select t.TraitType, m.ModifierType, m.OwnerRequirementSetId, m.SubjectRequirementSetId, i.ModifierType, r.Value, n.Value from TraitModifiers t join Modifiers m using(ModifierId)
     join ModifierArguments a on a.ModifierId=m.ModifierId and a.Name='ModifierId' join Modifiers i on i.ModifierId=a.Value join ModifierArguments r on r.ModifierId=i.ModifierId and r.Name='ResourceType'
     join ModifierArguments n on n.ModifierId=i.ModifierId and n.Name='Amount' where m.ModifierId like 'RATL_%'""")); print('dockyard resources:', sorted(free))
-if {x[:6]+(int(x[6]),) for x in free} != {('TRAIT_LEADER_PAX_BRITANNICA', 'MODIFIER_PLAYER_CITIES_ATTACH_MODIFIER', 'PLAYER_IS_AI', 'RATL_CITY_HAS_DOCKYARD', 'MODIFIER_SINGLE_CITY_ADJUST_FREE_RESOURCE_EXTRACTION', r, 1) for r in ('RESOURCE_IRON', 'RESOURCE_OIL')}: bad.append(('dockyard resources', free))
-if len(q("select 1 from ModifierArguments where ModifierId like 'RATL_%' and Name='ResourceType'")) != 2: bad.append('more free resources than the two')
+if {x[:6]+(int(x[6]),) for x in free} != {('TRAIT_LEADER_PAX_BRITANNICA', 'MODIFIER_PLAYER_CITIES_ATTACH_MODIFIER', 'PLAYER_IS_AI', 'RATL_CITY_HAS_DOCKYARD', 'MODIFIER_SINGLE_CITY_ADJUST_FREE_RESOURCE_EXTRACTION', r, 1) for r in ('RESOURCE_IRON', 'RESOURCE_COAL', 'RESOURCE_OIL')}: bad.append(('dockyard resources', free))
+if len(q("select 1 from ModifierArguments where ModifierId like 'RATL_%' and Name='ResourceType'")) != 3: bad.append('more free resources than the three')
+light = max([v for l, i, v, _ in wish() if l in (G5, WC, LG) and i == 'PROMOTION_CLASS_LIGHT_CRUISER'] or [0]); print('strongest British wish for light cruisers:', light)
+if light >= 75: bad.append('light cruisers wanted as much as battleships')
 if q("select CivilizationType from CivilizationTraits where TraitType='TRAIT_LEADER_PAX_BRITANNICA'") != [('CIVILIZATION_ENGLAND',)] or q("select 1 from LeaderTraits where TraitType='TRAIT_LEADER_PAX_BRITANNICA'"): bad.append('Pax Britannica is not only British')
 if q("select RequirementSetType, RequirementType, Inverse, Name, Value from RequirementSets join RequirementSetRequirements using(RequirementSetId) join Requirements using(RequirementId) join RequirementArguments using(RequirementId) where RequirementSetId='RATL_CITY_HAS_DOCKYARD'") != [('REQUIREMENTSET_TEST_ALL', 'REQUIREMENT_CITY_HAS_DISTRICT', 0, 'DistrictType', 'DISTRICT_ROYAL_NAVY_DOCKYARD')]: bad.append('dockyard condition')
 if q("select RequirementType, Inverse from RequirementSetRequirements join Requirements using(RequirementId) where RequirementSetId='PLAYER_IS_AI'") != [('REQUIREMENT_PLAYER_IS_HUMAN', 1)]: bad.append(('computer player condition', q("select * from RequirementSetRequirements join Requirements using(RequirementId) where RequirementSetId='PLAYER_IS_AI'")))
