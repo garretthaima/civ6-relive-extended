@@ -101,6 +101,7 @@ One number for the whole world, 0 to 100. The +1 a turn counts once for the whol
 | 80 | America |
 
 - Any aggression in the world raises tension, whoever starts it and also far away.
+- Who attacked comes from the game's own list of grievances. It names the real attacker, also in a joint war and when an ally was pulled in. It is silent for reconquest, liberation and protectorate wars; those still count as started by the country whose turn it was, or are guessed. The log line ATTACKER says which way it was.
 - Countries join only against an aggressor: joining starts once Germany or Italy attacks a country in this list. If one of these countries attacks Germany or Italy, tension rises, but nobody joins against the victim. If the victim later attacks another one of them, joining starts after all.
 - If tension is already high when that war starts, the stages still come at least 5 turns apart.
 - A country that made peace stays out until Germany and Italy have peace with everyone they attacked and everyone who joined. After a conference the same two sides also have 10 turns of truce.
@@ -129,4 +130,4 @@ Works: declaring war is noticed with the right attacker, goals, points, fatigue,
 
 Tested through the game's console (see `tools/console/README.md`), three games of up to 25 turns: a stormed city stays at full loyalty while the game would take 13 to 21 a turn, keeps working, stays loyal after the peace and grows again; a city back with its owner is loyal at once; computer-played Italy comes when called, without more tension, and gets out of its war one turn after Germany; gold for the war contribution, as friends and as a team; Germany and Italy as one team, with Italy played by the computer.
 
-Not tested: two computers staying in step, a second player's screen, the Call and Join buttons by mouse, the corrected guess of who attacked, declaring war the normal way as help. A real game of two needs the first two.
+Not tested: two computers staying in step, a second player's screen, the Call and Join buttons by mouse, reading the attacker from the grievances inside this add-on (measured in Civ 6 with a separate test add-on: right in 67 of 72 wars, silent in 5, never wrong), declaring war the normal way as help. A real game of two needs the first two.

@@ -57,10 +57,23 @@ local function Start(attacker, defender, joined, helped, promise)
 	Log(helped and "HELPS" or joined and "JOINED" or "WAR", w.id, world.Civ(attacker), world.Civ(defender), "goals so far " .. #w.goals .. ", tension " .. War.Tension(S))
 	EachPair(w.teams[1], w.teams[2], function(x, y) Safe("block peace", WarEngine.BlockPeace, x, y) end)
 end
--- No signal tells a script who declared war. A human's own screen reports it (DECLARED below). The rest are noticed when the next country's turn starts
--- and count as the previous one's. If that one is in neither side (the map's own script declares wars between turns, or all turns run at once), a war
+-- Who attacked: the game's list of grievances says it for almost every war. Only when that is silent, the old way: a human's own screen reports it (DECLARED
+-- below). The rest are noticed when the next country's turn starts and count as the previous one's. If that one is in neither side (the map's own script
+-- declares wars between turns, or all turns run at once), a war
 -- with a human that no human reported counts as the computer's, and whoever is in more of the new wars counts as the one that started them.
 local function HasHuman(p) for _, q in ipairs(world.Majors()) do if world.Team(q) == world.Team(p) and world.Human(q) then return true end end return false end
+local function Attacker(teamA, teamB)      -- the team that attacked, as the game wrote it down; every pair of the two teams is asked, a declaration counts more than a call for help
+	local found
+	for _, x in ipairs(world.Majors()) do for _, y in ipairs(world.Majors()) do
+		if world.Team(x) == teamA and world.Team(y) == teamB then
+			local ok, by, direct = pcall(WarEngine.WhoDeclared, x, y, world.Turn() - 1)      -- a war can be noticed one turn late
+			if not ok then Log("ERROR", "who declared", by) return found end
+			if by and direct then return world.Team(by) end
+			found = found or by and world.Team(by)
+		end
+	end end
+	return found
+end
 local function Watch(actor, only)      -- only: look just at wars of the actor with this team
 	local ids, fresh, count = world.Majors(), {}, {}
 	for _, a in ipairs(ids) do for _, b in ipairs(ids) do
@@ -76,11 +89,13 @@ local function Watch(actor, only)      -- only: look just at wars of the actor w
 		local a, b = pair[1], pair[2]
 		local ta, tb = world.Team(a), world.Team(b)
 		if not War.Between(S, world, a, b) then      -- a teammate's pair may have started it just now
-			local swap = turn == tb
-			if turn ~= ta and turn ~= tb then
+			local known = Attacker(ta, tb)
+			local swap = (known or turn) == tb
+			if not known and turn ~= ta and turn ~= tb then
 				if HasHuman(a) ~= HasHuman(b) then swap = HasHuman(a) else swap = count[tb] > count[ta] end
 			end
 			if swap then a, b = b, a end
+			Log("ATTACKER", world.Civ(a), "of " .. world.Civ(b), known and "the game says so" or (turn == ta or turn == tb) and "it was its turn" or "a guess")
 			Start(a, b, false, not War.Refused(S, world, a, b) and War.FriendAgainst(S, world, a, b) or nil)      -- a war after a refused demand is its own
 		end
 	end
