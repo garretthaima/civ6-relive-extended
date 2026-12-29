@@ -57,8 +57,8 @@ local function Start(attacker, defender, joined, helped, promise)
 	Log(helped and "HELPS" or joined and "JOINED" or "WAR", w.id, world.Civ(attacker), world.Civ(defender), "goals so far " .. #w.goals .. ", tension " .. War.Tension(S))
 	EachPair(w.teams[1], w.teams[2], function(x, y) Safe("block peace", WarEngine.BlockPeace, x, y) end)
 end
--- Who attacked: the game's list of grievances says it for almost every war. When that is silent, it was a reconquest, liberation or protectorate war: the game's
--- timeline says who declared it, or only one side had the right to. Only when none of these knows, the old way: a human's own screen reports it (DECLARED below). The rest are noticed when the next country's turn starts and count as the previous one's. If that one is in neither side (the map's own script
+-- Who attacked: the game's list of grievances says it for almost every war. When that is silent, it was a reconquest, liberation or protectorate war, and
+-- mostly only one side had the right to it. Only when that says nothing either, the old way: a human's own screen reports it (DECLARED below). The rest are noticed when the next country's turn starts and count as the previous one's. If that one is in neither side (the map's own script
 -- declares wars between turns, or all turns run at once), a war
 -- with a human that no human reported counts as the computer's, and whoever is in more of the new wars counts as the one that started them.
 local function HasHuman(p) for _, q in ipairs(world.Majors()) do if world.Team(q) == world.Team(p) and world.Human(q) then return true end end return false end
@@ -85,8 +85,6 @@ local function Attacker(teamA, teamB)      -- the team that attacked, as the gam
 		end
 	end end
 	if found then return found, "the game says so" end
-	found = OnlyOne(teamA, teamB, "timeline", WarEngine.Justified, world.Turn() - 1)
-	if found then return found, "the timeline says so" end
 	found = OnlyOne(teamA, teamB, "right to a war", WarEngine.Reason, world.Turn())
 	return found, "only it had the right to a war without grievances"
 end
