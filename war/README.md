@@ -6,7 +6,7 @@ Two test helpers, not part of the add-on: `tools/war-test` asks Civ 6 whether th
 ## Offline check
 `python -I war/tools/check_test.py <64-bit lua51.dll>` plays the test against a pretend game, also with each call failing. It checks our logic, not Civ 6.
 `python -I war/tools/check_war.py <64-bit lua51.dll>` does the same for the add-on itself: every rule, 300 made-up wars, saving and loading, and the screen by clicking its buttons. With a folder as second argument it also writes what the screen says there.
-`check_crisis.py` and `check_home.py` (same argument) check the rules of the four parts in a pretend world with the map's real cities (`pretend.py`), `balance.py` plays whole pretend games and compares them with the targets of the plan. They can run side by side.
+`check_crisis.py` and `check_home.py` (same argument) check the rules of the four parts in a pretend world with the map's real cities (`pretend.py`), `balance.py` plays whole pretend games and compares them with the targets of the plan, `tension.py` prints how world tension grows in a few written-down wars. They can run side by side.
 
 ## Running it in Civ 6
 1. Copy `tools/war-test` to the Mods folder as `ReliveWarTest` and enable it with Relive World Wars, YnAMP and Relive Atlantic. Do not enable the Relive Atlantic autoplay test as well.

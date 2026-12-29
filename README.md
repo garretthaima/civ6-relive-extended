@@ -17,7 +17,7 @@ To install, copy `atlantic/ReliveAtlantic` to `Documents\My Games\Sid Meier's Ci
 A separate, optional add-on that gives wars a purpose. It is made for Relive Atlantic, and the map works without it.
 - **War goals:** pick cities to capture or units to destroy. Goals and fighting earn points.
 - **Peace conferences:** both sides spend their points on secret votes over cities and gold. This replaces the normal peace deal between countries.
-- **World tension:** attacks and conquests raise it, and more countries join against Germany and Italy.
+- **World tension:** every country has its own score for attacks and conquests. The one clearly in the lead is the main threat, and more and more countries join against it.
 - **Five checkboxes in Advanced Setup**, all on by default: crises, home front, ambitions, revenge and no loyalty.
 
 **Early version:** it works in single-player tests, but has not been tested by two players.

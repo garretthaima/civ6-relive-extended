@@ -80,7 +80,7 @@ function mine(p) return TEAM[p]==TEAM[me()] end
 function foes(o,attack)      -- strength to expect: the owner's side, whoever protects it, and half of those who would soon join
  local n,seen=power(TEAM[o]),{[TEAM[o]]=true}
  for _,g in ipairs(War.Protected(S,world)) do if g.of==o and g.team==TEAM[me()] and not seen[TEAM[g.by]] then seen[TEAM[g.by]]=true n=n+power(TEAM[g.by]) end end
- if attack and War.Listed(world.Civ(o)) then for _,q in ipairs(world.Majors()) do local i=War.Listed(world.Civ(q)) if i and not seen[TEAM[q]] and not mine(q) and War.STAGES[i].at<=War.Tension(S)+15 then n=n+world.Strength(q)*.5 end end end
+ if attack then for _,q in ipairs(world.Majors()) do local i=War.Listed(world.Civ(q)) if i and q~=o and not seen[TEAM[q]] and not mine(q) and War.STAGES[i].at<=War.Tension(S)+15 then n=n+world.Strength(q)*.5 end end end
  for _,w in ipairs(S.wars) do local s=War.Side(w,world,me()) if s and w.teams[3-s]~=TEAM[o] then n=n+power(w.teams[3-s]) end end return n end
 function ratio(o,attack) return power(TEAM[me()])/(foes(o,attack)+1) end
 function goals(w) local side=War.Side(w,world,me()) local list={} for _,o in ipairs(War.Members(world,w.teams[3-side])) do for _,c in ipairs(world.Cities(o)) do local d=999 for _,p in ipairs(War.Members(world,TEAM[me()])) do for _,m in ipairs(world.Cities(p)) do d=min(d,world.Distance(m.x,m.y,c.x,c.y)) end end

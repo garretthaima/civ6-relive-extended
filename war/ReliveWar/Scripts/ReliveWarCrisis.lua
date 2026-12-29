@@ -242,7 +242,7 @@ local function Demand(s, world, p, x, y)
 	local e = { id = c.nextId, by = p, owner = world.CityOwner(x, y), x = x, y = y, turn = now, since = now, state = "ASKED", computer = not HasHuman(world, team), revenge = kind == "REVENGE" }
 	c.nextId, c.asked[team] = c.nextId + 1, now
 	table.insert(c.list, e)
-	War.Heat(s, N.HEAT_ASK)
+	War.Blame(s, p, N.HEAT_ASK)
 	News(s, world, "CRISIS_ASKED", p, e.owner, x, y)
 	if not HasHuman(world, world.Team(e.owner)) then Judge(s, world, e) end
 end
@@ -365,7 +365,7 @@ War.Hook("crisis", "ceded", function(s, world, new, old, x, y)
 		c.truce[pair] = now + N.TRUCE
 		c.lost[old] = now
 		Note(c.got, { by = new, from = old, x = x, y = y, turn = now })
-		War.Heat(s, N.HEAT_CEDED)
+		War.Blame(s, new, N.HEAT_CEDED)
 		News(s, world, "CRISIS_CEDED", new, old, x, y)
 		Protect(s, world, new)
 	end end
@@ -379,10 +379,10 @@ War.Hook("crisis", "begin", function(s, world, w)
 	end
 	local pair = math.min(a, b) .. ":" .. math.max(a, b)
 	if not w.joined and now < (c.truce[pair] or 0) then      -- the game can't stop a player from attacking the country that has just given in, so it costs something
-		War.Heat(s, N.HEAT_BROKEN)
+		if not w.uncounted then War.Blame(s, w.who[1], N.HEAT_BROKEN) end
 		local p = Lives(world, w.who[2]) and w.who[2] or Members(world, b)[1]
 		if p then War.Earn(w, p, N.FAVOUR) end
-		News(s, world, "TRUCE_BROKEN", w.who[1], w.who[2])
+		News(s, world, "TRUCE_BROKEN", w.who[1], w.who[2], nil, nil, { uncounted = w.uncounted })
 	end
 	c.truce[pair] = nil
 	for side = 1, 2 do for _, p in ipairs(Members(world, w.teams[side])) do      -- what somebody who backed down owes
@@ -427,16 +427,15 @@ War.Hook("revenge", "turn", function(s, world, acts)
 		if not o or back or world.Turn() >= c.ends or not Lives(world, c.by) then claims[k] = nil end
 	end
 end)
-function War.RevengeAt(s, world, p, team)      -- the tension from which p joins a war that this team started, because of its revenge claim; nil if it has none, or never joins by itself
+function War.RevengeAt(s, world, p, team)      -- the tension from which p joins a war that this team started, because of its revenge claim, if a country of that team is the main threat; nil if p has no claim, or never joins by itself
 	if not War.On(s, "revenge") or not s.joining or not Lives(world, p) or world.Team(p) == team or HasHuman(world, world.Team(p)) then return end
-	if not Any(Members(world, team), function(q) return AXIS[world.Civ(q)] end) then return end
 	if not Any(War.Claims(s, world, p), function(c) return c.kind == "REVENGE" and world.Team(c.owner) == team end) then return end
 	local i = War.Listed(world.Civ(p))
 	return math.floor((i and War.STAGES[i].at or N.UNLISTED) / 2)
 end
 War.Hook("revenge", "join", function(s, world, acts)
-	local was, now, seen = Grudges(s).was, world.Turn(), {}
-	for _, a in ipairs(world.Majors()) do local team = world.Team(a); if AXIS[world.Civ(a)] and not seen[team] then
+	local was, now, seen, threat = Grudges(s).was, world.Turn(), {}, War.Threat(s, world)
+	for _, a in ipairs(world.Majors()) do local team = world.Team(a); if not seen[team] then
 		seen[team] = true
 		local attacks, open = false, false
 		for _, w in ipairs(s.wars) do if War.Aggressor(w, team) then attacks = true; open = open or not (w.conference or w.agreed) end end
@@ -444,7 +443,7 @@ War.Hook("revenge", "join", function(s, world, acts)
 			local k = p .. ":" .. team
 			if not attacks then was[k] = nil      -- everybody has peace: the next war starts afresh
 			elseif Against(s, world, world.Team(p), team) then was[k] = true      -- whoever was in it and made peace stays out
-			elseif open and not was[k] then
+			elseif open and not was[k] and threat and world.Team(threat) == team then
 				local at = War.RevengeAt(s, world, p, team)
 				if at and War.Tension(s) >= at and now >= War.TruceEnd(s, world, p, team) and War.CanJoin(s, world, p, team) and not Planned(world, acts, world.Team(p), team)
 					and Any(War.Claims(s, world, p), function(c) return c.kind == "REVENGE" and world.Team(c.owner) == team and not Moves(acts, c.x, c.y) end)      -- not over a city that goes back this very turn
