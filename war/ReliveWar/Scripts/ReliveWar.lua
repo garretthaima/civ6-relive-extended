@@ -57,10 +57,37 @@ local function Start(attacker, defender, joined, helped, promise)
 	Log(helped and "HELPS" or joined and "JOINED" or "WAR", w.id, world.Civ(attacker), world.Civ(defender), "goals so far " .. #w.goals .. ", tension " .. War.Tension(S))
 	EachPair(w.teams[1], w.teams[2], function(x, y) Safe("block peace", WarEngine.BlockPeace, x, y) end)
 end
--- No signal tells a script who declared war. A human's own screen reports it (DECLARED below). The rest are noticed when the next country's turn starts
--- and count as the previous one's. If that one is in neither side (the map's own script declares wars between turns, or all turns run at once), a war
+-- Who attacked: the game's list of grievances says it for almost every war. When that is silent, it was a reconquest, liberation or protectorate war, and
+-- mostly only one side had the right to it. Only when that says nothing either, the old way: a human's own screen reports it (DECLARED below). The rest are noticed when the next country's turn starts and count as the previous one's. If that one is in neither side (the map's own script
+-- declares wars between turns, or all turns run at once), a war
 -- with a human that no human reported counts as the computer's, and whoever is in more of the new wars counts as the one that started them.
 local function HasHuman(p) for _, q in ipairs(world.Majors()) do if world.Team(q) == world.Team(p) and world.Human(q) then return true end end return false end
+local function OnlyOne(teamA, teamB, what, f, turn)      -- the one of the two teams for which this is true of any pair; nil if it is true of both or neither
+	local yes = {}
+	for _, x in ipairs(world.Majors()) do for _, y in ipairs(world.Majors()) do
+		local tx, ty = world.Team(x), world.Team(y)
+		if tx == teamA and ty == teamB or tx == teamB and ty == teamA then
+			local ok, v = pcall(f, x, y, turn)
+			if not ok then Log("ERROR", what, v) return nil end
+			yes[tx] = yes[tx] or v
+		end
+	end end
+	if yes[teamA] and not yes[teamB] then return teamA elseif yes[teamB] and not yes[teamA] then return teamB end
+end
+local function Attacker(teamA, teamB)      -- the team that attacked, as the game wrote it down, and how that is known; every pair of the two teams is asked, a declaration counts more than a call for help
+	local found
+	for _, x in ipairs(world.Majors()) do for _, y in ipairs(world.Majors()) do
+		if world.Team(x) == teamA and world.Team(y) == teamB then
+			local ok, by, direct = pcall(WarEngine.WhoDeclared, x, y, world.Turn() - 1)      -- a war can be noticed one turn late
+			if not ok then Log("ERROR", "who declared", by) return found, "the game says so" end
+			if by and direct then return world.Team(by), "the game says so" end
+			found = found or by and world.Team(by)
+		end
+	end end
+	if found then return found, "the game says so" end
+	found = OnlyOne(teamA, teamB, "right to a war", WarEngine.Reason, world.Turn())
+	return found, "only it had the right to a war without grievances"
+end
 local function Watch(actor, only)      -- only: look just at wars of the actor with this team
 	local ids, fresh, count = world.Majors(), {}, {}
 	for _, a in ipairs(ids) do for _, b in ipairs(ids) do
@@ -76,11 +103,13 @@ local function Watch(actor, only)      -- only: look just at wars of the actor w
 		local a, b = pair[1], pair[2]
 		local ta, tb = world.Team(a), world.Team(b)
 		if not War.Between(S, world, a, b) then      -- a teammate's pair may have started it just now
-			local swap = turn == tb
-			if turn ~= ta and turn ~= tb then
+			local known, how = Attacker(ta, tb)
+			local swap = (known or turn) == tb
+			if not known and turn ~= ta and turn ~= tb then
 				if HasHuman(a) ~= HasHuman(b) then swap = HasHuman(a) else swap = count[tb] > count[ta] end
 			end
 			if swap then a, b = b, a end
+			Log("ATTACKER", world.Civ(a), "of " .. world.Civ(b), known and how or (turn == ta or turn == tb) and "it was its turn" or "a guess")
 			Start(a, b, false, not War.Refused(S, world, a, b) and War.FriendAgainst(S, world, a, b) or nil)      -- a war after a refused demand is its own
 		end
 	end
