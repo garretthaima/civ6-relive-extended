@@ -62,7 +62,7 @@ INSERT INTO ModifierArguments (ModifierId, Name, Value) SELECT 'RATL_GER_' || Un
 INSERT INTO TraitModifiers (TraitType, ModifierId) SELECT 'TRAIT_CIVILIZATION_RUHR_VALLEY_INDUSTRIALIZATION', 'RATL_GER_' || UnitType FROM RATL_GermanUnits;
 DROP TABLE RATL_GermanUnits;
 
--- Russia and the USSR: infantry, and only infantry, built twice as fast. Again one bonus for each unit type either of them can build.
+-- Russia and the USSR: infantry, and only infantry, built 50% faster. Again one bonus for each unit type either of them can build.
 -- The gold upkeep that is 1 lower comes from Scripts/ReliveAtlanticUpkeep.lua: the game can only lower it for all units of a country at once.
 CREATE TABLE RATL_RussianUnits (UnitType TEXT PRIMARY KEY);
 INSERT INTO RATL_RussianUnits
@@ -72,7 +72,7 @@ INSERT INTO RATL_RussianUnits
 			WHERE c.CivilizationType IN ('CIVILIZATION_RUSSIA', 'CIVILIZATION_RWW_USSR')));
 INSERT INTO Modifiers (ModifierId, ModifierType) SELECT 'RATL_RUS_' || UnitType, 'MODIFIER_PLAYER_UNITS_ADJUST_UNIT_PRODUCTION' FROM RATL_RussianUnits;
 INSERT INTO ModifierArguments (ModifierId, Name, Value) SELECT 'RATL_RUS_' || UnitType, 'UnitType', UnitType FROM RATL_RussianUnits;
-INSERT INTO ModifierArguments (ModifierId, Name, Value) SELECT 'RATL_RUS_' || UnitType, 'Amount', 100 FROM RATL_RussianUnits;
+INSERT INTO ModifierArguments (ModifierId, Name, Value) SELECT 'RATL_RUS_' || UnitType, 'Amount', 50 FROM RATL_RussianUnits;
 INSERT INTO TraitModifiers (TraitType, ModifierId) SELECT 'TRAIT_CIVILIZATION_MOTHER_RUSSIA', 'RATL_RUS_' || UnitType FROM RATL_RussianUnits;
 INSERT INTO TraitModifiers (TraitType, ModifierId) SELECT 'TRAIT_CIVILIZATION_RWW_COMMUNIST_NATIONALISM', 'RATL_RUS_' || UnitType FROM RATL_RussianUnits;
 DROP TABLE RATL_RussianUnits;

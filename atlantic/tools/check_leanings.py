@@ -13,7 +13,7 @@ ussr = {u for u, in q("select substr(ModifierId,10) from TraitModifiers where Tr
 print('Russian infantry:', len(rus), sorted(u[5:] for u in rus))
 if rus != ussr or {p for u in rus for p, in q('select PromotionClass from Units where UnitType=?', u)} != {'PROMOTION_CLASS_INFANTRY'}: bad.append(('Russian infantry', rus ^ ussr))
 if not {'UNIT_RWW_RIFLEMAN', 'UNIT_CONSCRIPT', 'UNIT_GW_INFANTRY', 'UNIT_RWW_INFANTRY', 'UNIT_RED', 'UNIT_JFD_PREOBRAZHENSKY'} <= rus: bad.append('Russian infantry incomplete')
-if {v for v, in q("select Value from ModifierArguments where Name='Amount' and ModifierId like 'RATL_RUS_UNIT_%'")} not in ({100}, {'100'}): bad.append('Russian infantry amount')
+if {v for v, in q("select Value from ModifierArguments where Name='Amount' and ModifierId like 'RATL_RUS_UNIT_%'")} not in ({50}, {'50'}): bad.append('Russian infantry amount')
 if {l for l, in q("select LeaderType from LeaderTraits where TraitType='TRAIT_RATL_INFANTRY'")} != {'LEADER_JFD_NICHOLAS_II', 'LEADER_JFD_LENIN', 'LEADER_JFD_STALIN'}: bad.append('Russian leaders')
 # Ships (Navy.sql)
 team = lambda: dict((a, (n, x, p)) for a, n, x, p in q("select AiType,MinNumber,MaxNumber,MinPercentage from OpTeamRequirements where TeamName='Naval Superiority Force'")); others_t = lambda: q("select * from OpTeamRequirements where TeamName<>'Naval Superiority Force' order by 1,2")

@@ -1,4 +1,4 @@
-Relive Atlantic Map 0.17
+Relive Atlantic Map 0.18
 
 1. In Steam, own Rise and Fall and Gathering Storm, and subscribe to:
    - Relive World Wars - GS - Official
@@ -48,7 +48,7 @@ Country bonuses, on top of what Relive gives:
 - Germany: army units built 20% faster, submarines 50%; land units +3 strength in own territory
 - France: land units +5 strength in own territory
 - Italy: ships built 25% faster; land units +2 strength in own territory
-- Russia and the Soviet Union: infantry built twice as fast and 1 gold a turn cheaper to keep (the
+- Russia and the Soviet Union: infantry built 50% faster and 1 gold a turn cheaper to keep (the
   gold comes back at the start of each turn; the unit's own upkeep figure does not change).
   Computer players also build much more of it
 - Netherlands: settlers built 35% faster; cities grow 20% faster
