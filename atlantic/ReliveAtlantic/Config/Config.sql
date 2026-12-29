@@ -12,7 +12,7 @@ INSERT OR REPLACE INTO Parameters (Key1, Key2, ParameterId, Name, Description, D
 		ConfigurationGroup, ConfigurationId, GroupId, Visible, ReadOnly, SortIndex
 	FROM Parameters WHERE Key1 = 'Map' AND Key2 = 'PlayEuropeAgain.lua';
 
--- Our own five checkboxes in Advanced Setup, all on by default.
+-- Our own six checkboxes in Advanced Setup, all on by default.
 INSERT OR REPLACE INTO Parameters (Key1, Key2, ParameterId, Name, Description, Domain, DefaultValue, ConfigurationGroup, ConfigurationId, GroupId, SortIndex) VALUES
 	('Map', 'ReliveAtlantic.lua', 'ReliveAtlanticReveal', 'LOC_RELIVE_ATLANTIC_REVEAL_NAME', 'LOC_RELIVE_ATLANTIC_REVEAL_DESC', 'bool', 1, 'Map', 'ReliveAtlanticReveal', 'MapOptions', 40),
 	('Map', 'ReliveAtlantic.lua', 'ReliveAtlanticResources', 'LOC_RELIVE_ATLANTIC_RESOURCES_NAME', 'LOC_RELIVE_ATLANTIC_RESOURCES_DESC', 'bool', 1, 'Map', 'ReliveAtlanticResources', 'MapOptions', 41),
@@ -20,7 +20,9 @@ INSERT OR REPLACE INTO Parameters (Key1, Key2, ParameterId, Name, Description, D
 	('Map', 'ReliveAtlantic.lua', 'ReliveAtlanticLeanings', 'LOC_RELIVE_ATLANTIC_LEANINGS_NAME', 'LOC_RELIVE_ATLANTIC_LEANINGS_DESC', 'bool', 1, 'Game', 'RELIVE_ATLANTIC_LEANINGS', 'MapOptions', 42),
 	('Map', 'ReliveAtlantic.lua', 'ReliveAtlanticEntry', 'LOC_RELIVE_ATLANTIC_ENTRY_NAME', 'LOC_RELIVE_ATLANTIC_ENTRY_DESC', 'bool', 1, 'Map', 'ReliveAtlanticEntry', 'MapOptions', 43),
 	-- Also in 'Game': it decides whether Rivals.sql loads.
-	('Map', 'ReliveAtlantic.lua', 'ReliveAtlanticCities', 'LOC_RELIVE_ATLANTIC_CITIES_NAME', 'LOC_RELIVE_ATLANTIC_CITIES_DESC', 'bool', 1, 'Game', 'RELIVE_ATLANTIC_CITIES', 'MapOptions', 44);
+	('Map', 'ReliveAtlantic.lua', 'ReliveAtlanticCities', 'LOC_RELIVE_ATLANTIC_CITIES_NAME', 'LOC_RELIVE_ATLANTIC_CITIES_DESC', 'bool', 1, 'Game', 'RELIVE_ATLANTIC_CITIES', 'MapOptions', 44),
+	-- Also in 'Game': it decides whether Navy.sql loads.
+	('Map', 'ReliveAtlantic.lua', 'ReliveAtlanticNavy', 'LOC_RELIVE_ATLANTIC_NAVY_NAME', 'LOC_RELIVE_ATLANTIC_NAVY_DESC', 'bool', 1, 'Game', 'RELIVE_ATLANTIC_NAVY', 'MapOptions', 46);
 
 -- The calendar that begins with the start era, the way the official Australia scenario does it.
 INSERT INTO DomainValues (Domain, Value, Name, Description, SortIndex)
