@@ -130,4 +130,6 @@ Works: declaring war is noticed with the right attacker, goals, points, fatigue,
 
 Tested through the game's console (see `tools/console/README.md`), three games of up to 25 turns: a stormed city stays at full loyalty while the game would take 13 to 21 a turn, keeps working, stays loyal after the peace and grows again; a city back with its owner is loyal at once; computer-played Italy comes when called, without more tension, and gets out of its war one turn after Germany; gold for the war contribution, as friends and as a team; Germany and Italy as one team, with Italy played by the computer.
 
-Not tested: two computers staying in step, a second player's screen, the Call and Join buttons by mouse, reading the attacker from the grievances inside this add-on (measured in Civ 6 with a separate test add-on: right in 67 of 72 wars, silent in 5, never wrong), declaring war the normal way as help. A real game of two needs the first two.
+Attacker from the list of grievances, 29 December 2026, two games: right in all 11 wars the list covers (a joint war that computers declared themselves, script wars in both directions, a pulled-in ally, a declaration by a player). A reconquest war is not in the list and was guessed wrong. A save made with the version before still loads.
+
+Not tested: two computers staying in step, a second player's screen, the Call and Join buttons by mouse, declaring war the normal way as help. A real game of two needs the first two.
