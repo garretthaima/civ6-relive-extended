@@ -1,4 +1,4 @@
-Relive Atlantic Map 0.21
+Relive Atlantic Map 0.22
 
 1. In Steam, own Rise and Fall and Gathering Storm, and subscribe to:
    - Relive World Wars - GS - Official
@@ -58,6 +58,10 @@ Country bonuses, on top of what Relive gives:
   Computer-played Russia also builds much more of it
 - Netherlands: settlers built 35% faster; cities grow 20% faster
 Computer-played Britain, France and the Netherlands also settle near home first.
+Two more things for computer players, never people:
+- Germany wants submarines much more from the day it knows them until it has four
+- Britain sends its nearest builder to dig one coal mine on its own land, and that uses the builder
+  up. Without such a mine the computer never builds battleships
 "Computer countries build more ships":
 - sea patrols of computer players consist of ships only. Relive also let land units fill them, so
   few ships were ever ordered
