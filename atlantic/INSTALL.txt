@@ -1,4 +1,4 @@
-Relive Atlantic Map 0.22
+Relive Atlantic Map 0.23
 
 1. In Steam, own Rise and Fall and Gathering Storm, and subscribe to:
    - Relive World Wars - GS - Official
@@ -58,10 +58,14 @@ Country bonuses, on top of what Relive gives:
   Computer-played Russia also builds much more of it
 - Netherlands: settlers built 35% faster; cities grow 20% faster
 Computer-played Britain, France and the Netherlands also settle near home first.
-Two more things for computer players, never people:
-- Germany wants submarines much more from the day it knows them until it has four
-- Britain sends its nearest builder to dig one coal mine on its own land, and that uses the builder
-  up. Without such a mine the computer never builds battleships
+More for computer players, never people:
+- Germany wants submarines much more from the day it knows them until it has four, and America
+  has a very strong wish for aircraft carriers, as long as its navy is not large already
+- America has no bonus and no wish for ships before turn 61. Before, it built little else at first
+- iron, coal, oil and aluminum on their own land that they leave unused: a builder of theirs goes
+  there and is used up for one mine or well of each kind, at most one every ten turns. The last
+  builder is never taken, except for Britain's coal, which comes first: without a coal mine the
+  computer never builds battleships
 "Computer countries build more ships":
 - sea patrols of computer players consist of ships only. Relive also let land units fill them, so
   few ships were ever ordered
@@ -73,7 +77,8 @@ Two more things for computer players, never people:
 - Germany: Berlin, Hamburg, Munich          - Italy: Rome, Milan, Naples
 - Austria-Hungary: Vienna, Budapest, Trieste - Ottomans: Constantinople, Smyrna, Damascus
 - Britain: London, Liverpool, Alexandria     - France: Paris, Marseille, Algiers
-- Russia: St. Petersburg, Moscow, Odessa     - America: Washington, New York, Chicago
+- Russia: St. Petersburg, Moscow, Odessa     - America: Washington, New York, Chicago,
+                                               Pittsburgh, Detroit
 - Spain: Madrid, Valencia                    - Norway: Kristiania, Bergen
 - Poland: Warsaw, Krakow                    - Finland: Helsinki, Oulu
 - plus one settler each

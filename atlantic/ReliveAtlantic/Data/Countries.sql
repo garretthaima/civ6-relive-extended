@@ -6,13 +6,13 @@
 CREATE TABLE RATL_Numbers (Country TEXT, Class TEXT, Speed INTEGER, Wish INTEGER, PRIMARY KEY (Country, Class));
 INSERT INTO RATL_Numbers (Country, Class, Speed, Wish) VALUES
 	('AMERICA', 'AA', 35, 75), ('AMERICA', 'ARTILLERY', 50, 100), ('AMERICA', 'AT_GUN', 35, 75), ('AMERICA', 'AT_INFANTRY', 35, 75),
-	('AMERICA', 'AT_TANK', 35, 75), ('AMERICA', 'BATTLESHIP', 75, 50), ('AMERICA', 'BOMBER', 50, 100), ('AMERICA', 'CORVETTE', 75, 75),
-	('AMERICA', 'DESTROYER', 75, 100), ('AMERICA', 'FIGHTER', 50, 100), ('AMERICA', 'FIGHTER_BOMBER', 35, 75), ('AMERICA', 'HEAVY_CRUISER', 75, 25),
-	('AMERICA', 'HEAVY_TANK', 35, 75), ('AMERICA', 'INFANTRY', 50, 100), ('AMERICA', 'LIGHT_CAVALRY', 35, 75), ('AMERICA', 'LIGHT_CRUISER', 75, 50),
+	('AMERICA', 'AT_TANK', 35, 75), ('AMERICA', 'BATTLESHIP', 50, 0), ('AMERICA', 'BOMBER', 50, 100), ('AMERICA', 'CORVETTE', 50, 0),
+	('AMERICA', 'DESTROYER', 50, 0), ('AMERICA', 'FIGHTER', 50, 100), ('AMERICA', 'FIGHTER_BOMBER', 35, 75), ('AMERICA', 'HEAVY_CRUISER', 50, 0),
+	('AMERICA', 'HEAVY_TANK', 35, 75), ('AMERICA', 'INFANTRY', 50, 100), ('AMERICA', 'LIGHT_CAVALRY', 35, 75), ('AMERICA', 'LIGHT_CRUISER', 50, 0),
 	('AMERICA', 'LIGHT_TANK', 35, 75), ('AMERICA', 'MARINE', 50, 100), ('AMERICA', 'MECH_INFANTRY', 50, 100), ('AMERICA', 'MEDIUM_TANK', 50, 100),
-	('AMERICA', 'MG', 35, 75), ('AMERICA', 'MORTAR', 35, 75), ('AMERICA', 'NAVAL_CARRIER', 75, 100), ('AMERICA', 'PARATROOPER', 35, 75),
-	('AMERICA', 'SNIPER', 35, 75), ('AMERICA', 'SPA', 35, 75), ('AMERICA', 'SPAAG', 35, 75), ('AMERICA', 'SUBMARINE', 75, 50),
-	('AMERICA', 'TORPEDO_BOAT', 75, 25), ('AMERICA', 'TORPEDO_BOMBER', 35, 75),
+	('AMERICA', 'MG', 35, 75), ('AMERICA', 'MORTAR', 35, 75), ('AMERICA', 'NAVAL_CARRIER', 50, 1000), ('AMERICA', 'PARATROOPER', 35, 75),
+	('AMERICA', 'SNIPER', 35, 75), ('AMERICA', 'SPA', 35, 75), ('AMERICA', 'SPAAG', 35, 75), ('AMERICA', 'SUBMARINE', 50, 0),
+	('AMERICA', 'TORPEDO_BOAT', 50, 0), ('AMERICA', 'TORPEDO_BOMBER', 35, 75),
 	('RWW_USSR', 'AA', 35, 75), ('RWW_USSR', 'ARTILLERY', 50, 100), ('RWW_USSR', 'AT_GUN', 35, 75), ('RWW_USSR', 'AT_INFANTRY', 35, 75),
 	('RWW_USSR', 'AT_TANK', 35, 75), ('RWW_USSR', 'BATTLESHIP', 10, 25), ('RWW_USSR', 'BOMBER', 35, 75), ('RWW_USSR', 'CORVETTE', 0, 0),
 	('RWW_USSR', 'DESTROYER', 10, 25), ('RWW_USSR', 'FIGHTER', 35, 75), ('RWW_USSR', 'FIGHTER_BOMBER', 50, 100), ('RWW_USSR', 'HEAVY_CRUISER', 0, 0),
@@ -47,7 +47,7 @@ INSERT INTO RATL_Numbers (Country, Class, Speed, Wish) VALUES
 	('FRANCE', 'TORPEDO_BOAT', 0, 0), ('FRANCE', 'TORPEDO_BOMBER', 0, 0),
 	('ROME', 'AA', 10, 25), ('ROME', 'ARTILLERY', 10, 25), ('ROME', 'AT_GUN', 10, 25), ('ROME', 'AT_INFANTRY', 10, 25),
 	('ROME', 'AT_TANK', 10, 25), ('ROME', 'BATTLESHIP', 20, 50), ('ROME', 'BOMBER', 20, 50), ('ROME', 'CORVETTE', 10, 25),
-	('ROME', 'DESTROYER', 20, 50), ('ROME', 'FIGHTER', 20, 50), ('ROME', 'FIGHTER_BOMBER', 10, 25), ('ROME', 'HEAVY_CRUISER', 20, 50),
+	('ROME', 'DESTROYER', 10, 25), ('ROME', 'FIGHTER', 20, 50), ('ROME', 'FIGHTER_BOMBER', 10, 25), ('ROME', 'HEAVY_CRUISER', 20, 50),
 	('ROME', 'HEAVY_TANK', 0, -50), ('ROME', 'INFANTRY', 20, 50), ('ROME', 'LIGHT_CAVALRY', 10, 25), ('ROME', 'LIGHT_CRUISER', 20, 50),
 	('ROME', 'LIGHT_TANK', 35, 75), ('ROME', 'MARINE', 10, 25), ('ROME', 'MECH_INFANTRY', 10, 25), ('ROME', 'MEDIUM_TANK', 10, 25),
 	('ROME', 'MG', 10, 25), ('ROME', 'MORTAR', 20, 50), ('ROME', 'NAVAL_CARRIER', 0, -50), ('ROME', 'PARATROOPER', 10, 25),
@@ -56,7 +56,7 @@ INSERT INTO RATL_Numbers (Country, Class, Speed, Wish) VALUES
 	('RWW_POLAND', 'AA', 0, 0), ('RWW_POLAND', 'ARTILLERY', 10, 25), ('RWW_POLAND', 'AT_GUN', 20, 50), ('RWW_POLAND', 'AT_INFANTRY', 20, 50),
 	('RWW_POLAND', 'AT_TANK', 20, 50), ('RWW_POLAND', 'BATTLESHIP', 0, -50), ('RWW_POLAND', 'BOMBER', 10, 25), ('RWW_POLAND', 'CORVETTE', 0, 0),
 	('RWW_POLAND', 'DESTROYER', 10, 25), ('RWW_POLAND', 'FIGHTER', 10, 25), ('RWW_POLAND', 'FIGHTER_BOMBER', 20, 50), ('RWW_POLAND', 'HEAVY_CRUISER', 0, -50),
-	('RWW_POLAND', 'HEAVY_TANK', 0, -50), ('RWW_POLAND', 'INFANTRY', 10, 25), ('RWW_POLAND', 'LIGHT_CAVALRY', 35, 75), ('RWW_POLAND', 'LIGHT_CRUISER', 0, -50),
+	('RWW_POLAND', 'HEAVY_TANK', 0, -50), ('RWW_POLAND', 'INFANTRY', 35, 75), ('RWW_POLAND', 'LIGHT_CAVALRY', 35, 75), ('RWW_POLAND', 'LIGHT_CRUISER', 0, -50),
 	('RWW_POLAND', 'LIGHT_TANK', 20, 50), ('RWW_POLAND', 'MARINE', 0, 0), ('RWW_POLAND', 'MECH_INFANTRY', 10, 25), ('RWW_POLAND', 'MEDIUM_TANK', 0, 0),
 	('RWW_POLAND', 'MG', 20, 50), ('RWW_POLAND', 'MORTAR', 10, 25), ('RWW_POLAND', 'NAVAL_CARRIER', 0, -50), ('RWW_POLAND', 'PARATROOPER', 10, 25),
 	('RWW_POLAND', 'SNIPER', 10, 25), ('RWW_POLAND', 'SPA', 0, 0), ('RWW_POLAND', 'SPAAG', 0, 0), ('RWW_POLAND', 'SUBMARINE', 10, 25),
@@ -64,7 +64,7 @@ INSERT INTO RATL_Numbers (Country, Class, Speed, Wish) VALUES
 	('RWW_FINLAND', 'AA', 10, 25), ('RWW_FINLAND', 'ARTILLERY', 10, 25), ('RWW_FINLAND', 'AT_GUN', 10, 25), ('RWW_FINLAND', 'AT_INFANTRY', 10, 25),
 	('RWW_FINLAND', 'AT_TANK', 10, 25), ('RWW_FINLAND', 'BATTLESHIP', 0, -50), ('RWW_FINLAND', 'BOMBER', 10, 25), ('RWW_FINLAND', 'CORVETTE', 0, 0),
 	('RWW_FINLAND', 'DESTROYER', 0, -50), ('RWW_FINLAND', 'FIGHTER', 35, 75), ('RWW_FINLAND', 'FIGHTER_BOMBER', 0, 0), ('RWW_FINLAND', 'HEAVY_CRUISER', 0, -50),
-	('RWW_FINLAND', 'HEAVY_TANK', 0, -50), ('RWW_FINLAND', 'INFANTRY', 20, 50), ('RWW_FINLAND', 'LIGHT_CAVALRY', 10, 25), ('RWW_FINLAND', 'LIGHT_CRUISER', 0, -50),
+	('RWW_FINLAND', 'HEAVY_TANK', 0, -50), ('RWW_FINLAND', 'INFANTRY', 35, 75), ('RWW_FINLAND', 'LIGHT_CAVALRY', 10, 25), ('RWW_FINLAND', 'LIGHT_CRUISER', 0, -50),
 	('RWW_FINLAND', 'LIGHT_TANK', 0, 0), ('RWW_FINLAND', 'MARINE', 0, 0), ('RWW_FINLAND', 'MECH_INFANTRY', 0, 0), ('RWW_FINLAND', 'MEDIUM_TANK', 0, -50),
 	('RWW_FINLAND', 'MG', 20, 50), ('RWW_FINLAND', 'MORTAR', 20, 50), ('RWW_FINLAND', 'NAVAL_CARRIER', 0, -50), ('RWW_FINLAND', 'PARATROOPER', 0, 0),
 	('RWW_FINLAND', 'SNIPER', 35, 75), ('RWW_FINLAND', 'SPA', 0, 0), ('RWW_FINLAND', 'SPAAG', 10, 25), ('RWW_FINLAND', 'SUBMARINE', 10, 25),
@@ -97,10 +97,24 @@ INSERT INTO RATL_Numbers (Country, Class, Speed, Wish) VALUES
 	('HUNGARY', 'AT_TANK', 20, 50), ('HUNGARY', 'BATTLESHIP', 0, -50), ('HUNGARY', 'BOMBER', 10, 25), ('HUNGARY', 'CORVETTE', 0, -50),
 	('HUNGARY', 'DESTROYER', 0, -50), ('HUNGARY', 'FIGHTER', 20, 50), ('HUNGARY', 'FIGHTER_BOMBER', 20, 50), ('HUNGARY', 'HEAVY_CRUISER', 0, -50),
 	('HUNGARY', 'HEAVY_TANK', 0, 0), ('HUNGARY', 'INFANTRY', 10, 25), ('HUNGARY', 'LIGHT_CAVALRY', 20, 50), ('HUNGARY', 'LIGHT_CRUISER', 0, -50),
-	('HUNGARY', 'LIGHT_TANK', 20, 50), ('HUNGARY', 'MARINE', 0, 0), ('HUNGARY', 'MECH_INFANTRY', 10, 25), ('HUNGARY', 'MEDIUM_TANK', 20, 50),
+	('HUNGARY', 'LIGHT_TANK', 10, 25), ('HUNGARY', 'MARINE', 0, 0), ('HUNGARY', 'MECH_INFANTRY', 10, 25), ('HUNGARY', 'MEDIUM_TANK', 20, 50),
 	('HUNGARY', 'MG', 10, 25), ('HUNGARY', 'MORTAR', 10, 25), ('HUNGARY', 'NAVAL_CARRIER', 0, -50), ('HUNGARY', 'PARATROOPER', 0, 0),
 	('HUNGARY', 'SNIPER', 0, 0), ('HUNGARY', 'SPA', 0, 0), ('HUNGARY', 'SPAAG', 10, 25), ('HUNGARY', 'SUBMARINE', 0, -50),
 	('HUNGARY', 'TORPEDO_BOAT', 0, -50), ('HUNGARY', 'TORPEDO_BOMBER', 0, 0);
+
+-- The US gets its numbers for ships only from turn 61 on. From the first turn they made it build ships and little else: 25 of them by turn 60 in a
+-- test game, and hardly any gold or army. So before that it has no bonus and no wish for ships at all.
+-- The one wish it does have from the start is for aircraft carriers, which it cannot build before it knows them. It is that high because the computer
+-- thinks little of a carrier: with 100 none was built in 250 turns. A country with some 30 ships builds none whatever the wish (5000 tried).
+CREATE TABLE RATL_Late (Country TEXT, Class TEXT, PRIMARY KEY (Country, Class));
+INSERT INTO RATL_Late SELECT n.Country, n.Class FROM RATL_Numbers n
+	WHERE n.Country = 'AMERICA' AND EXISTS (SELECT 1 FROM Units u WHERE u.PromotionClass = 'PROMOTION_CLASS_' || n.Class AND u.Domain = 'DOMAIN_SEA');
+INSERT INTO Requirements (RequirementId, RequirementType) VALUES ('RATL_REQ_TURN_61', 'REQUIREMENT_GAME_TURN_ATLEAST');
+INSERT INTO RequirementArguments (RequirementId, Name, Value) VALUES ('RATL_REQ_TURN_61', 'MinGameTurn', '61');
+INSERT INTO RequirementSets (RequirementSetId, RequirementSetType) VALUES ('RATL_AI_FROM_TURN_61', 'REQUIREMENTSET_TEST_ALL');
+INSERT INTO RequirementSetRequirements (RequirementSetId, RequirementId)
+	SELECT 'RATL_AI_FROM_TURN_61', RequirementId FROM RequirementSetRequirements WHERE RequirementSetId = 'PLAYER_IS_AI';
+INSERT INTO RequirementSetRequirements (RequirementSetId, RequirementId) VALUES ('RATL_AI_FROM_TURN_61', 'RATL_REQ_TURN_61');
 
 -- One trait for each country, for all its leaders.
 INSERT INTO Types (Type, Kind) SELECT DISTINCT 'TRAIT_RATL_' || Country, 'KIND_TRAIT' FROM RATL_Numbers;
@@ -114,6 +128,7 @@ INSERT INTO RATL_Leaders SELECT DISTINCT c.LeaderType FROM RATL_Numbers n JOIN C
 INSERT INTO Types (Type, Kind) VALUES ('TRAIT_RATL_NAVY_WISH', 'KIND_TRAIT');
 INSERT INTO Traits (TraitType, InternalOnly) VALUES ('TRAIT_RATL_NAVY_WISH', 1);
 INSERT INTO AiLists (ListType, LeaderType, System) SELECT ListType, 'TRAIT_RATL_NAVY_WISH', System FROM AiLists WHERE ListType = 'RATL_Navy_PseudoYields';
+DELETE FROM LeaderTraits WHERE TraitType = 'TRAIT_RATL_NAVY' AND LeaderType IN (SELECT LeaderType FROM CivilizationLeaders WHERE CivilizationType = 'CIVILIZATION_AMERICA');
 UPDATE LeaderTraits SET TraitType = 'TRAIT_RATL_NAVY_WISH' WHERE TraitType = 'TRAIT_RATL_NAVY' AND LeaderType IN (SELECT LeaderType FROM RATL_Leaders);
 
 -- The wishes. Relive has wishes of its own for some of these leaders, each in a list only that leader uses. How the game combines two values for the
@@ -123,23 +138,35 @@ DELETE FROM AiFavoredItems WHERE Item IN (SELECT 'PROMOTION_CLASS_' || Class FRO
 		LeaderType IN (SELECT TraitType FROM LeaderTraits WHERE LeaderType IN (SELECT LeaderType FROM RATL_Leaders))
 		OR AgendaType IN (SELECT a.TraitType FROM HistoricalAgendas h JOIN AgendaTraits a ON a.AgendaType = h.AgendaType
 			WHERE h.LeaderType IN (SELECT LeaderType FROM RATL_Leaders))));
+-- The US: Relive also gives Franklin Roosevelt a general wish for warships of 100, from the first turn. It goes, and from turn 61 on there is one of 75
+-- for every leader. That list belongs to a strategy in Shortages.sql, not to a leader. A strategy cannot carry a wish for one kind of ship: tested with
+-- aircraft carriers and 20000, nothing was built, while the same wish in a country's list worked at once.
+DELETE FROM AiFavoredItems WHERE ListType = 'Franklin_PseudoYields' AND Item = 'PSEUDOYIELD_UNIT_NAVAL_COMBAT';
+INSERT INTO AiListTypes (ListType) VALUES ('RATL_Late_PseudoYields');
+INSERT INTO AiLists (ListType, System) VALUES ('RATL_Late_PseudoYields', 'PseudoYields');
+INSERT INTO AiFavoredItems (ListType, Item, Favored, Value) VALUES ('RATL_Late_PseudoYields', 'PSEUDOYIELD_UNIT_NAVAL_COMBAT', 1, 75);
 INSERT INTO AiListTypes (ListType) SELECT DISTINCT 'RATL_' || Country || '_UnitBuilds' FROM RATL_Numbers;
 INSERT INTO AiLists (ListType, LeaderType, System) SELECT DISTINCT 'RATL_' || Country || '_UnitBuilds', 'TRAIT_RATL_' || Country, 'UnitPromotionClasses' FROM RATL_Numbers;
 INSERT INTO AiFavoredItems (ListType, Item, Favored, Value)
 	SELECT 'RATL_' || Country || '_UnitBuilds', 'PROMOTION_CLASS_' || Class, 1, Wish FROM RATL_Numbers WHERE Wish <> 0;
 
 -- Faster building: one bonus for each unit type a country can build, its own units included. Countries with the same percentage share it.
-CREATE TABLE RATL_CountryUnits (Country TEXT, UnitType TEXT, Speed INTEGER, PRIMARY KEY (Country, UnitType));
-INSERT INTO RATL_CountryUnits SELECT n.Country, u.UnitType, n.Speed FROM RATL_Numbers n JOIN Units u ON u.PromotionClass = 'PROMOTION_CLASS_' || n.Class
+CREATE TABLE RATL_CountryUnits (Country TEXT, UnitType TEXT, Speed INTEGER, Name TEXT, Condition TEXT, PRIMARY KEY (Country, UnitType));
+INSERT INTO RATL_CountryUnits SELECT n.Country, u.UnitType, n.Speed,
+	CASE WHEN l.Class IS NULL THEN 'RATL_FAST_' ELSE 'RATL_LATE_' END || n.Speed || '_' || u.UnitType,
+	CASE WHEN l.Class IS NULL THEN 'PLAYER_IS_AI' ELSE 'RATL_AI_FROM_TURN_61' END
+	FROM RATL_Numbers n JOIN Units u ON u.PromotionClass = 'PROMOTION_CLASS_' || n.Class
+	LEFT JOIN RATL_Late l ON l.Country = n.Country AND l.Class = n.Class
 	WHERE n.Speed <> 0 AND u.MustPurchase = 0 AND (u.TraitType IS NULL
 		OR u.TraitType IN (SELECT TraitType FROM CivilizationTraits WHERE CivilizationType = 'CIVILIZATION_' || n.Country)
 		OR u.TraitType IN (SELECT t.TraitType FROM LeaderTraits t JOIN CivilizationLeaders c ON c.LeaderType = t.LeaderType
 			WHERE c.CivilizationType = 'CIVILIZATION_' || n.Country));
 INSERT INTO Modifiers (ModifierId, ModifierType, OwnerRequirementSetId)
-	SELECT DISTINCT 'RATL_FAST_' || Speed || '_' || UnitType, 'MODIFIER_PLAYER_UNITS_ADJUST_UNIT_PRODUCTION', 'PLAYER_IS_AI' FROM RATL_CountryUnits;
-INSERT INTO ModifierArguments (ModifierId, Name, Value) SELECT DISTINCT 'RATL_FAST_' || Speed || '_' || UnitType, 'UnitType', UnitType FROM RATL_CountryUnits;
-INSERT INTO ModifierArguments (ModifierId, Name, Value) SELECT DISTINCT 'RATL_FAST_' || Speed || '_' || UnitType, 'Amount', Speed FROM RATL_CountryUnits;
-INSERT INTO TraitModifiers (TraitType, ModifierId) SELECT 'TRAIT_RATL_' || Country, 'RATL_FAST_' || Speed || '_' || UnitType FROM RATL_CountryUnits;
+	SELECT DISTINCT Name, 'MODIFIER_PLAYER_UNITS_ADJUST_UNIT_PRODUCTION', Condition FROM RATL_CountryUnits;
+INSERT INTO ModifierArguments (ModifierId, Name, Value) SELECT DISTINCT Name, 'UnitType', UnitType FROM RATL_CountryUnits;
+INSERT INTO ModifierArguments (ModifierId, Name, Value) SELECT DISTINCT Name, 'Amount', Speed FROM RATL_CountryUnits;
+INSERT INTO TraitModifiers (TraitType, ModifierId) SELECT 'TRAIT_RATL_' || Country, Name FROM RATL_CountryUnits;
 DROP TABLE RATL_CountryUnits;
 DROP TABLE RATL_Leaders;
+DROP TABLE RATL_Late;
 DROP TABLE RATL_Numbers;
