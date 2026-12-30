@@ -3,7 +3,7 @@ usage: python -I check_map.py <DebugGameplay copy> <DebugConfiguration copy> <64
 With two more arguments, <CIV,CIV,...> <out.json>, only those countries play and the map is saved for balance.py instead."""
 import ctypes, os, shutil, sqlite3, struct, sys, tempfile, zlib, collections, xml.dom.minidom, math
 game, config, dll, ynamp, png = sys.argv[1:6]; lineup = sys.argv[6].split(',') if len(sys.argv) > 7 else None
-here = os.path.dirname(os.path.abspath(__file__)); mod = os.path.join(here, '..', 'ReliveAtlantic'); bad = []
+here = os.path.dirname(os.path.abspath(__file__)); mod = os.path.abspath(os.path.join(here, '..', 'ReliveAtlantic')); bad = []
 rd = lambda p: open(os.path.join(mod, p), encoding='utf-8').read()
 def check(ok, text): print(('ok    ' if ok else 'FAIL  ')+text); ok or bad.append(text)
 d = xml.dom.minidom.parseString(rd('ReliveAtlantic.modinfo')); xml.dom.minidom.parseString(rd('Config/Text.xml'))

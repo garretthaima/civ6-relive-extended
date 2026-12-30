@@ -1,4 +1,4 @@
-Relive Atlantic Map 0.18
+Relive Atlantic Map 0.22
 
 1. In Steam, own Rise and Fall and Gathering Storm, and subscribe to:
    - Relive World Wars - GS - Official
@@ -44,20 +44,30 @@ Six checkboxes in Advanced Setup, all on by default:
 The calendar starts at the real year of the start era (World War I: 1911). A turn is two months,
 so 1939 comes around turn 169 and the last turn, 291, is in 1959.
 Country bonuses, on top of what Relive gives:
-- Britain: ships built 40% faster
+- computer-played America, Britain, Finland, France, Germany, Hungary, Italy, Norway, the Ottomans,
+  Poland, the Soviet Union and Republican Spain build and want the kinds of units they had in the
+  two world wars, each kind at its own speed. The faster building below is for people who play
+  those countries; Russia's is for both
+- Britain: ships built 40% faster. Computer players get 1 iron, 1 coal and 1 oil a turn from each
+  Royal Navy Dockyard
 - Germany: army units built 20% faster, submarines 50%; land units +3 strength in own territory
 - France: land units +5 strength in own territory
 - Italy: ships built 25% faster; land units +2 strength in own territory
 - Russia and the Soviet Union: infantry built 50% faster and 1 gold a turn cheaper to keep (the
   gold comes back at the start of each turn; the unit's own upkeep figure does not change).
-  Computer players also build much more of it
+  Computer-played Russia also builds much more of it
 - Netherlands: settlers built 35% faster; cities grow 20% faster
 Computer-played Britain, France and the Netherlands also settle near home first.
+Two more things for computer players, never people:
+- Germany wants submarines much more from the day it knows them until it has four
+- Britain sends its nearest builder to dig one coal mine on its own land, and that uses the builder
+  up. Without such a mine the computer never builds battleships
 "Computer countries build more ships":
 - sea patrols of computer players consist of ships only. Relive also let land units fill them, so
   few ships were ever ordered
 - computer-played Germany, Austria-Hungary, Ottomans, America, Finland, Russia, France and Spain,
-  whoever leads them, also build ships 50% faster and want more of them
+  whoever leads them, also build ships 50% faster and want more of them. With "Country bonuses" on,
+  the twelve countries named there build ships at their own speeds instead
 - countries played by people get nothing
 "Historical starting cities":
 - Germany: Berlin, Hamburg, Munich          - Italy: Rome, Milan, Naples
