@@ -95,7 +95,13 @@ files = {txt(f) for f in mod.getElementsByTagName('Files')[-1].getElementsByTagN
 disk = {os.path.relpath(os.path.join(d, f), here).replace('\\', '/') for d, _, fs in os.walk(here) for f in fs if not f.endswith('.modinfo')}
 if not files == used == disk: bad.append(('files', files ^ used, files ^ disk))
 # The calendar (Calendar.sql and Config.sql)
+eras = "select EraType, GameEraMinimumTurns, GameEraMaximumTurns from Eras_XP1 join Eras using(EraType) order by ChronologyIndex"
+old = c.execute(eras).fetchall()
 c.executescript(open(here+'/Data/Calendar.sql', encoding='utf-8').read())
+new = c.execute(eras).fetchall(); goal = {'ERA_CLASSICAL': 70, 'ERA_MEDIEVAL': 50, 'ERA_RENAISSANCE': 35, 'ERA_INDUSTRIAL': 20}
+if len(new) != 9 or any(n != ((n[0], goal[n[0]], goal[n[0]]) if n[0] in goal else o) for n, o in zip(new, old)): bad.append(('era lengths', new))
+year = 1911+sum(goal.values())*2//12
+if year != 1940: bad.append(('World War II begins in', year))
 if q("select Year from StartEras where EraType='ERA_CLASSICAL'") != [(1911,)] or q("select count(*), min(TurnsPerIncrement), max(TurnsPerIncrement) from GameSpeed_Turns") != [(len(q("select 1 from GameSpeeds")), 291, 291)]: bad.append('calendar years or turns')
 if k.execute("select Value from DomainValues join MapDomainOverrides using (Domain) where ParameterId='GameCalendar' and Map='ReliveAtlantic.lua'").fetchall() != [('CALENDAR_STANDARD_FROM_START_ERA',)]: bad.append('calendar choice')
 cids = [txt(e) for e in mod.getElementsByTagName('ConfigurationId')]

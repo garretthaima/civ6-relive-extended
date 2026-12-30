@@ -43,6 +43,10 @@ Six checkboxes in Advanced Setup, all on by default:
   iron and the like at their real sites, the rest in one recorded layout.
 The calendar starts at the real year of the start era (World War I: 1911). A turn is two months,
 so 1939 comes around turn 169 and the last turn, 291, is in 1959.
+The game's shared eras last the same in every game started in World War I: World War I 70 turns (to 1922),
+the Twenties 50 (to 1931), the Depression 35 (to 1936), Rising Tension 20. World War II starts on
+turn 176, in 1940. This goes for people and computer players alike.
+(On Standard speed. The game itself shortens or stretches eras at other speeds; Online halves them.)
 Country bonuses, on top of what Relive gives:
 - computer-played America, Britain, Finland, France, Germany, Hungary, Italy, Norway, the Ottomans,
   Poland, the Soviet Union and Republican Spain build and want the kinds of units they had in the
