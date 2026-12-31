@@ -36,7 +36,7 @@ if b4['UNITTYPE_NAVAL'][2] <= 1: bad.append(('Relive has changed its sea patrol,
 c.executescript(open(here+'/Data/Navy.sql', encoding='utf-8').read()); t4 = team(); print('sea patrol before:', b4, 'after:', t4)
 if t4['UNITTYPE_NAVAL'] != (3, None, 1) or t4['UNITTYPE_MELEE'][0] or t4['UNITTYPE_RANGED'][0] or t4['UNITTYPE_LAND_COMBAT'][1] != 0 or t4['UNITTYPE_CIVILIAN'][1] != 0 or o4 != others_t(): bad.append('sea patrol')
 # Taking cities (Sieges.sql): exactly these rows change, and each held what Relive had when it was written
-SIEGE_TABLES = ('OpTeamRequirements', 'UnitAiInfos', 'Districts_XP2', 'Buildings', 'ModifierArguments', 'PolicyModifiers', 'Units', 'Improvement_ValidBuildUnits', 'AiOperationTeams')
+SIEGE_TABLES = ('OpTeamRequirements', 'UnitAiInfos', 'Districts_XP2', 'Buildings', 'ModifierArguments', 'PolicyModifiers', 'Units', 'Improvement_ValidBuildUnits', 'AiOperationTeams', 'Districts', 'Modifiers', 'DistrictModifiers')
 snap = lambda: {t: set(q(f'select * from {t}')) for t in SIEGE_TABLES}; s0 = snap()
 atk = lambda n: dict((a, (m, x, p)) for a, m, x, p in q("select AiType,MinNumber,MaxNumber,MinPercentage from OpTeamRequirements where TeamName=?", n))
 a0 = atk('City Attack Force')
@@ -46,8 +46,11 @@ if (a1['UNITTYPE_ANTI_CAVALRY'][0], a1['UNITAI_COMBAT'][0], a1['UNITTYPE_SIEGE']
 if [a1[x][1] for x in ('UNITTYPE_AIR', 'UNITTYPE_NAVAL', 'UNITTYPE_AIR_SIEGE')] != [0, 0, 1] or atk('Simple City Attack Force')['UNITTYPE_NAVAL'][1] != 0: bad.append(('planes or ships in the land army', a1))
 if sorted(q("select OperationName,InitialStrengthAdvantage from AiOperationTeams where TeamName='City Attack Force'")) != [('Attack Walled City', 1), ('Wartime Attack Walled City', .5)]: bad.append('lead in strength')
 lost, new = {t: len(s0[t]-s1[t]) for t in SIEGE_TABLES}, {t: len(s1[t]-s0[t]) for t in SIEGE_TABLES}; print('sieges, rows out and in:', lost, new)
-if lost != dict(zip(SIEGE_TABLES, (7, 1, 1, 1, 2, 2, 0, 0, 2))) or new != dict(zip(SIEGE_TABLES, (7, 6, 1, 1, 2, 0, 0, 0, 2))): bad.append('sieges: other rows than expected')
+if lost != dict(zip(SIEGE_TABLES, (7, 1, 1, 6, 2, 2, 0, 0, 2, 29, 0, 0))) or new != dict(zip(SIEGE_TABLES, (7, 6, 1, 6, 3, 0, 0, 0, 2, 29, 1, 1))): bad.append('sieges: other rows than expected')
 if q("select AttackRange from Districts_XP2 where DistrictType='DISTRICT_COASTAL_DEFENSE'") != [(2,)] or q("select OuterDefenseStrength from Buildings where BuildingType='BUILDING_STAR_FORT'") != [(10,)]: bad.append('coastal guns or military base')
+if q("select distinct CityStrengthModifier from Districts order by 1") != [(0,), (1,), (2,)]: bad.append('strength from districts')
+if sorted(q("select substr(BuildingType,14),OuterDefenseStrength,DefenseModifier from Buildings where PrereqDistrict='DISTRICT_COASTAL_DEFENSE' and OuterDefenseStrength>0")) != [('BUNKER', 4, 4), ('COASTAL_GUN', 5, 5), ('MG_NEST', 2, 2), ('QF525', 6, 6), ('SNIPER_NEST', 2, 2)]: bad.append('buildings of the coastal guns')
+if q("select DistrictType,ModifierType,Name,Value from DistrictModifiers join Modifiers using(ModifierId) join ModifierArguments using(ModifierId) where ModifierId='RATL_COASTAL_GUNS_WEAKER'") != [('DISTRICT_COASTAL_DEFENSE', 'MODIFIER_RWW_SINGLE_CITY_ADJUST_RANGED_STRIKE', 'Amount', '-10')]: bad.append('coastal gun shots')
 if not q("select 1 from Improvement_ValidBuildUnits where UnitType='UNIT_MINELAYER'") or q("select 1 from UnitAiInfos where UnitType='UNIT_MINELAYER' and AiType='UNITAI_BUILD'"): bad.append('minelayers')
 iron = q("select distinct u.PromotionClass from Units u join UnitAiInfos a on a.UnitType=u.UnitType and a.AiType='UNITTYPE_NAVAL' where u.TraitType is null and u.StrategicResource is null and u.Combat>0")
 print('patrol ships without iron:', [x[0][16:] for x in iron])
@@ -79,7 +82,7 @@ for m, t in q("select ModifierId, ModifierType from Modifiers where ModifierId l
     a = {x for x, in q('select Name from ModifierArguments where ModifierId=?', m)}
     if t not in like: like[t] = [set(x.split(',')) for x, in q("select group_concat(Name) from Modifiers join ModifierArguments using(ModifierId) where ModifierType=? and ModifierId not like 'RATL_%' group by ModifierId", t)]
     if a not in like[t]: bad.append(('arguments unlike any in the game', m, a))
-    linked = q("select 1 from TraitModifiers where ModifierId=?", m) or q("select 1 from ModifierArguments where Name='ModifierId' and Value=?", m)
+    linked = q("select 1 from TraitModifiers where ModifierId=?", m) or q("select 1 from DistrictModifiers where ModifierId=?", m) or q("select 1 from ModifierArguments where Name='ModifierId' and Value=?", m)
     if not linked: bad.append(('not linked', m))
 col = {'UnitType': 'Units', 'ModifierId': 'Modifiers'}
 for m, n, v in q("select ModifierId, Name, Value from ModifierArguments where ModifierId like 'RATL_%'"):

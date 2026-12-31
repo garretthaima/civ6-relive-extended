@@ -112,6 +112,11 @@ Taking cities (always on, for everyone unless it says computer players):
 - coastal guns reach 2 tiles instead of 3
 - the Military Base gives a city +10 strength instead of +20, the card City Defense III +15 instead
   of +25, and the card Coastal Infrastructure II no longer adds a second City Defense II
+- every district gives a city 1 strength and every fort 2, instead of 3 to 8. The buildings of the
+  coastal guns give half of what they did. At turn 200 big cities have about 93 strength, not 114
+- a city with coastal guns shoots with 10 less strength
+- Combat Engineers are the wall breakers: put one next to the enemy city and attack with infantry.
+  They need an Armory, Artillery Battery or Supply Depot. Computer players do not use them
 - computer players no longer need an anti-tank unit, which they hardly ever had, before they march
   on a city. They still wait for a siege gun. Ships and planes no longer count as its soldiers
 - computer players no longer build minelayers for every improvement; people use them as before

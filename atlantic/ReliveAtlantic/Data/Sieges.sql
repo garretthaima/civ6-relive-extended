@@ -31,3 +31,17 @@ DELETE FROM PolicyModifiers WHERE PolicyType = 'POLICY_COASTAL_DEFENSE_INFRASTRU
 -- 4. Minelayers: the computer took them for builders and ordered one for every improvement a city could use. 111 of them stood idle at the end of a test game.
 --    This table is only for the computer: people build and use them as before.
 DELETE FROM UnitAiInfos WHERE UnitType = 'UNIT_MINELAYER' AND AiType = 'UNITAI_BUILD';
+
+-- 5. Walls and coastal guns were too strong for the ships and guns of their time. At turn 200 of a test game a battleship of 80 did 6 damage a shot to a big
+--    city and 1 to the best defended ones. Relive gives a city 3 to 8 strength for every district and counts the buildings of the coastal guns twice, for the
+--    city and for the guns. Now a district gives 1, a fort 2, and those buildings half. Big cities fall from 114 to 93 on average, coastal guns from 120 to 92.
+UPDATE Districts SET CityStrengthModifier = CASE WHEN CityStrengthModifier >= 5 THEN 2 ELSE 1 END WHERE CityStrengthModifier > 0;
+UPDATE Buildings SET OuterDefenseStrength = OuterDefenseStrength / 2, DefenseModifier = DefenseModifier / 2
+	WHERE PrereqDistrict = 'DISTRICT_COASTAL_DEFENSE' AND OuterDefenseStrength > 0;
+-- A city with coastal guns shoots with 10 less strength: its best gun sank a cruiser without oil in one shot.
+INSERT INTO Modifiers (ModifierId, ModifierType) VALUES ('RATL_COASTAL_GUNS_WEAKER', 'MODIFIER_RWW_SINGLE_CITY_ADJUST_RANGED_STRIKE');
+INSERT INTO ModifierArguments (ModifierId, Name, Value) VALUES ('RATL_COASTAL_GUNS_WEAKER', 'Amount', '-10');
+INSERT INTO DistrictModifiers (DistrictType, ModifierId) VALUES ('DISTRICT_COASTAL_DEFENSE', 'RATL_COASTAL_GUNS_WEAKER');
+
+-- Combat Engineers stay a tool for people. Computer players never build them because of their two road charges. Without the charges they built 59 in nine turns,
+-- and armies that were given some never brought one next to a city in 18 turns.
