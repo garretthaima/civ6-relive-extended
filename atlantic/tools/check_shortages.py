@@ -29,7 +29,6 @@ if not sub or sub[0][0] is None or sub[0][1] != 'PROMOTION_CLASS_SUBMARINE' or a
 car = q("select u.PrereqTech, u.PromotionClass, u.StrategicResource, x.ResourceMaintenanceType from Units u left join Units_XP2 x using(UnitType) where UnitType in ('UNIT_RWW_CARRIER', 'UNIT_LEX')"); print('carriers:', car)
 if len(car) != 2 or car[0] != car[1] or car[0][1] != 'PROMOTION_CLASS_NAVAL_CARRIER': bad.append('carrier technology')
 if {(i, r) for i, r in q("select ImprovementType, ResourceType from Improvement_ValidResources")} < {('IMPROVEMENT_'+i, 'RESOURCE_'+r) for i, r in (('MINE', 'IRON'), ('MINE', 'COAL'), ('MINE', 'ALUMINUM'), ('OIL_WELL', 'OIL'))}: bad.append('mines and wells')
-if '61' not in src or "'MinGameTurn', '61'" not in read('Data', 'Countries.sql'): bad.append('two different turns for American ships')
 if q("select BuildCharges from Units where UnitType='UNIT_BUILDER'")[0][0] < 1: bad.append('coal mines')
 for n in 'CIVILIZATION_ENGLAND', 'CIVILIZATION_GERMANY', 'CIVILIZATION_AMERICA':
     if not q('select 1 from Civilizations where CivilizationType=?', n) or n not in src: bad.append(n)
@@ -39,8 +38,9 @@ for n, a in (('luaL_openlibs', [vp]), ('luaL_loadstring', [vp, ctypes.c_char_p])
 # A strip of 30 tiles; tiles 0 to 19 are one island, 20 to 29 another
 stub = '''
 CIVS={[0]="GERMANY","ENGLAND","FRANCE","AMERICA"}; HUMAN={}; MINOR={}; TECH={}; P={}; UNITS={[0]={},{},{},{}}; PLOTS={}; MOVED={}; DUG=0; NOW=30;
-local function U(c) return {PromotionClass="PROMOTION_CLASS_"..c} end
-GameInfo={Units={INF=U("INFANTRY"),SHIP=U("DESTROYER"),SUB=U("SUBMARINE"),CV=U("NAVAL_CARRIER"),BUILDER=U("NONE"),UNIT_GW_SUBMARINE={PrereqTech="T_SUB"},UNIT_RWW_CARRIER={PrereqTech="T_CV"}},
+local SEA={DESTROYER=1,SUBMARINE=1,NAVAL_CARRIER=1,MINE=1}
+local function U(c) return {PromotionClass="PROMOTION_CLASS_"..c,Domain=SEA[c] and "DOMAIN_SEA" or "DOMAIN_LAND",Combat=c=="MINE" and 0 or 40} end
+GameInfo={Units={INF=U("INFANTRY"),SHIP=U("DESTROYER"),SUB=U("SUBMARINE"),MINE=U("MINE"),CV=U("NAVAL_CARRIER"),BUILDER=U("NONE"),UNIT_GW_SUBMARINE={PrereqTech="T_SUB"},UNIT_RWW_CARRIER={PrereqTech="T_CV"}},
  Technologies={},Resources={},Improvements={[5]={Index=5,ImprovementType="IMPROVEMENT_MINE",PrereqTech="T_MINE"},[6]={Index=6,ImprovementType="IMPROVEMENT_OIL_WELL",PrereqTech="T_WELL"},[8]={Index=8,ImprovementType="IMPROVEMENT_COLONY"},[9]={Index=9,ImprovementType="IMPROVEMENT_FARM"}}}
 for _,t in ipairs({"T_SUB","T_CV","T_IRON","T_COAL","T_OIL","T_ALUMINUM","T_MINE","T_WELL"}) do GameInfo.Technologies[t]={Index=t} end
 RI={IRON=1,COAL=2,OIL=3,ALUMINUM=4} for k,i in pairs(RI) do GameInfo.Resources["RESOURCE_"..k]={Index=i,PrereqTech="T_"..k} end
@@ -48,7 +48,7 @@ GameInfo.Improvements.IMPROVEMENT_MINE=GameInfo.Improvements[5] GameInfo.Improve
 local V={{"IMPROVEMENT_MINE","IRON"},{"IMPROVEMENT_MINE","COAL"},{"IMPROVEMENT_MINE","ALUMINUM"},{"IMPROVEMENT_OIL_WELL","OIL"},{"IMPROVEMENT_COLONY","IRON"}}
 GameInfo.Improvement_ValidResources=function() local i=0 return function() i=i+1 if V[i] then return {ImprovementType=V[i][1],ResourceType="RESOURCE_"..V[i][2]} end end end
 GameInfo.Units.BUILDER.UnitType="UNIT_BUILDER"
-for i=0,29 do local t={res=-1,own=-1,imp=-1,dist=-1,ok=true}; PLOTS[i]=t
+for i=0,29 do local t={res=-1,own=-1,imp=-1,dist=-1,ok=true,pr={}}; PLOTS[i]=t t.GetProperty=function(_,k) return t.pr[k] end t.SetProperty=function(_,k,v) t.pr[k]=v end
  t.GetResourceType=function() return t.res end t.GetOwner=function() return t.own end t.GetImprovementType=function() return t.imp end t.GetDistrictType=function() return t.dist end
  t.GetIndex=function() return i end t.GetX=function() return i end t.GetY=function() return 0 end t.GetArea=function() return {GetID=function() return i<20 and 1 or 2 end} end end
 Map={GetPlotCount=function() return 30 end,GetPlotByIndex=function(i) return PLOTS[i] end,GetPlot=function(x) return PLOTS[x] end,GetPlotDistance=function(a,b) return math.abs(a-b) end}
@@ -69,7 +69,10 @@ tests = {
  'four submarines are enough': 'Know("SUB") for i=1,3 do Unit(0,"SUB") end assert(SUBS(0)==true) Unit(0,"SUB") assert(SUBS(0)==false)',
  'submarines for Germany only': 'Know("SUB") assert(SUBS(1)==false and SUBS(2)==false and SUBS(3)==false)',
  'a fleet counts as two': 'Know("SUB") Unit(0,"SUB",0,1) Unit(0,"SUB") assert(SUBS(0)==true) Unit(0,"SUB") assert(SUBS(0)==false)',
- 'American ships from turn 61': 'NOW=60 assert(SHIPS(3)==false) NOW=61 assert(SHIPS(3)==true and SHIPS(0)==false and SHIPS(1)==false)',
+ 'America wants ships while it has too few': 'NOW=60 for i=1,9 do Unit(3,"SHIP") Unit(3,"INF") Unit(3,"MINE") end assert(SHIPS(3)==true) Unit(3,"SHIP") assert(SHIPS(3)==false) NOW=200 for i=1,8 do Unit(3,"SHIP",0,1) end assert(SHIPS(3)==true) Unit(3,"SHIP",0,1) assert(SHIPS(3)==false)',
+ 'no other country gets that wish': 'NOW=200 assert(SHIPS(0)==false and SHIPS(1)==false and SHIPS(2)==false)',
+ 'a mine the computer clears is not dug again for 50 turns, another one is': MINE+'Res("COAL",8,1) Unit(1,"BUILDER",8) TURN(1) assert(DUG==1) PLOTS[8].imp=-1 Unit(1,"BUILDER",8) for t=12,50 do TURN(t) end assert(DUG==1 and #MOVED==0) TURN(51) assert(DUG==2) PLOTS[8].imp=-1 Res("COAL",3,1) Unit(1,"BUILDER",3) TURN(62) assert(PLOTS[3].imp==5)',
+ 'a tile dug lately still counts as in use': MINE+'Res("COAL",8,1) Res("COAL",3,1) Unit(1,"BUILDER",8) TURN(1) Unit(1,"BUILDER",3) TURN(12) assert(DUG==1 and #MOVED==0)',
  'an error is reported and counts as no': 'QUIET=true TECH=nil assert(SUBS(0)==false and LAST:find("RATL_ERROR"))',
  'Britain: the nearest builder walks to the coal and is used up, even the last one': MINE+'Res("COAL",8,1) Unit(1,"BUILDER",4) for t=1,2 do TURN(t) end assert(DUG==0) TURN(3) assert(DUG==1 and PLOTS[8].imp==5 and #UNITS[1]==0)',
  'Britain: coal before iron': MINE+'Res("COAL",8,1) Res("IRON",3,1) Unit(1,"BUILDER",3) Unit(1,"BUILDER",3) for t=1,5 do TURN(t) end assert(PLOTS[8].imp==5 and PLOTS[3].imp==-1)',

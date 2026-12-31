@@ -55,7 +55,7 @@
    "MEDIUM_TANK": 100,
    "MG": 75,
    "MORTAR": 75,
-   "NAVAL_CARRIER": 1000,
+   "NAVAL_CARRIER": 3000,
    "PARATROOPER": 75,
    "SNIPER": 75,
    "SPA": 75,
@@ -193,7 +193,7 @@
    "SNIPER": 50,
    "SPA": 75,
    "SPAAG": 75,
-   "SUBMARINE": 100,
+   "SUBMARINE": 1000,
    "TORPEDO_BOAT": 50,
    "TORPEDO_BOMBER": 0
   }

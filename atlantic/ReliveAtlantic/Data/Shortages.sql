@@ -14,7 +14,7 @@ INSERT INTO AiLists (ListType, System) VALUES ('RATL_Submarine_UnitBuilds', 'Uni
 INSERT INTO Strategy_Priorities (StrategyType, ListType) VALUES ('STRATEGY_RATL_SUBMARINES', 'RATL_Submarine_UnitBuilds');
 INSERT INTO AiFavoredItems (ListType, Item, Favored, Value) VALUES ('RATL_Submarine_UnitBuilds', 'PROMOTION_CLASS_SUBMARINE', 1, 300);
 
--- The US wants ships only from turn 61 on. How much is in Countries.sql.
+-- The US wants ships while it has fewer than it should for the turn (ReliveAtlanticShortages.lua). How much is in Countries.sql.
 INSERT INTO Types (Type, Kind) VALUES ('STRATEGY_RATL_LATE_SHIPS', 'KIND_VICTORY_STRATEGY');
 INSERT INTO Strategies (StrategyType, NumConditionsNeeded) VALUES ('STRATEGY_RATL_LATE_SHIPS', 1);
 INSERT INTO StrategyConditions (StrategyType, ConditionFunction, StringValue, Disqualifier) VALUES

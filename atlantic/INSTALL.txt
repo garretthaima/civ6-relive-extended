@@ -1,4 +1,4 @@
-Relive Atlantic Map 0.23
+Relive Atlantic Map 0.24
 
 1. In Steam, own Rise and Fall and Gathering Storm, and subscribe to:
    - Relive World Wars - GS - Official
@@ -65,7 +65,8 @@ Computer-played Britain, France and the Netherlands also settle near home first.
 More for computer players, never people:
 - Germany wants submarines much more from the day it knows them until it has four, and America
   has a very strong wish for aircraft carriers, as long as its navy is not large already
-- America has no bonus and no wish for ships before turn 61. Before, it built little else at first
+- America wants a navy that grows with the turns: about 10 armed ships at turn 60, 18 at 120 and 28 at
+  200. Below that it wants ships very much, above it not at all. Its faster building starts on turn 61
 - iron, coal, oil and aluminum on their own land that they leave unused: a builder of theirs goes
   there and is used up for one mine or well of each kind, at most one every ten turns. The last
   builder is never taken, except for Britain's coal, which comes first: without a coal mine the
@@ -106,6 +107,13 @@ More for computer players, never people:
   Cristo Redentor, Maracana, Amundsen-Scott Research Station
 - Germany's concentration camp district is off
 - World War I technologies cost 20% less; 100 extra gold, or 300 for countries without a wonder
+Taking cities (always on, for everyone unless it says computer players):
+- coastal guns reach 2 tiles instead of 3
+- the Military Base gives a city +10 strength instead of +20, the card City Defense III +15 instead
+  of +25, and the card Coastal Infrastructure II no longer adds a second City Defense II
+- computer players no longer need an anti-tank unit, which they hardly ever had, before they march
+  on a city. They still wait for a siege gun. Ships and planes no longer count as its soldiers
+- computer players no longer build minelayers for every improvement; people use them as before
 Suggested game: start era World War I (1911-1918), teams set in the multiplayer lobby
 - Team 1: Germany, Italy, Austria-Hungary, Ottomans
 - Team 2: Britain, France

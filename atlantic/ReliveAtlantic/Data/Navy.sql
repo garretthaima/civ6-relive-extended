@@ -7,7 +7,8 @@
 -- of any kind. Cruisers and battleships need iron, so they are not required.
 UPDATE OpTeamRequirements SET MinPercentage = 1, MinNumber = 3 WHERE TeamName = 'Naval Superiority Force' AND AiType = 'UNITTYPE_NAVAL';
 UPDATE OpTeamRequirements SET MinNumber = 0 WHERE TeamName = 'Naval Superiority Force' AND AiType IN ('UNITTYPE_MELEE', 'UNITTYPE_RANGED');
-INSERT INTO OpTeamRequirements (TeamName, AiType, MaxNumber) VALUES ('Naval Superiority Force', 'UNITTYPE_LAND_COMBAT', 0);
+-- Nor unarmed ones: minelayers count as ships.
+INSERT INTO OpTeamRequirements (TeamName, AiType, MaxNumber) VALUES ('Naval Superiority Force', 'UNITTYPE_LAND_COMBAT', 0), ('Naval Superiority Force', 'UNITTYPE_CIVILIAN', 0);
 
 -- 2. For countries with a coast that built next to no ships, whoever leads them. Not Britain, Italy and Norway, which build them already, and not
 -- nearly landlocked Poland.

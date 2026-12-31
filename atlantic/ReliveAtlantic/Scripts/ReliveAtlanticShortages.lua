@@ -9,10 +9,13 @@
 local WANTED = {      -- how many of a kind of ship a country wants, once it can build the first one named here
 	RATL_NeedsSubmarines = { class = "PROMOTION_CLASS_SUBMARINE", first = "UNIT_GW_SUBMARINE", CIVILIZATION_GERMANY = 4 },
 }
-local SHIPS_FROM_TURN = { CIVILIZATION_AMERICA = 61 }      -- the same turn as in Data/Countries.sql
+-- America wants more warships as long as it has fewer than this: 10 at turn 60, 18 at turn 120, 28 at turn 200.
+local SHIPS = { CIVILIZATION_AMERICA = function(turn) return 2 + math.floor(turn * 2 / 15) end }
 local COAL_FIRST = { CIVILIZATION_ENGLAND = true }
 local WORKS = { { "RESOURCE_IRON", "IMPROVEMENT_MINE" }, { "RESOURCE_COAL", "IMPROVEMENT_MINE" }, { "RESOURCE_OIL", "IMPROVEMENT_OIL_WELL" }, { "RESOURCE_ALUMINUM", "IMPROVEMENT_MINE" } }
-local BUILDER_RANGE, KEEP_BUILDERS, WAIT, PATIENCE = 10, 1, 10, 15      -- PATIENCE: turns a builder may take before it is let go
+-- PATIENCE: turns a builder may take before it is let go. AGAIN: the computer sometimes clears a mine for a colony it then cannot found, and builds the mine
+-- anew a turn or two later. So the same tile gets no second mine from here for that many turns.
+local BUILDER_RANGE, KEEP_BUILDERS, WAIT, PATIENCE, AGAIN = 10, 1, 10, 15, 50
 
 local function Civ(player) return PlayerConfigurations[player]:GetCivilizationTypeName() end
 local function Knows(player, tech) return not tech or Players[player]:GetTechs():HasTech(GameInfo.Technologies[tech].Index) end
@@ -29,8 +32,14 @@ local function Needs(name)
 	end
 end
 local function WantsShips(player)
-	local from = SHIPS_FROM_TURN[Civ(player)]
-	return from ~= nil and Game.GetCurrentGameTurn() >= from
+	local want = SHIPS[Civ(player)]
+	if not want then return false end
+	local ships = 0
+	for _, unit in Players[player]:GetUnits():Members() do
+		local info = GameInfo.Units[unit:GetType()]
+		if info and info.Domain == "DOMAIN_SEA" and info.Combat > 0 then ships = ships + 1 + unit:GetMilitaryFormation() end
+	end
+	return ships < want(Game.GetCurrentGameTurn())
 end
 
 local function Uses(improvement, resource)      -- does this improvement bring the resource in?
@@ -54,7 +63,7 @@ local function Sites(player)
 			local there = GameInfo.Improvements[plot:GetImprovementType()]
 			if there then
 				if Uses(there.ImprovementType, WORKS[n][1]) then sites[n] = nil end
-			elseif plot:GetDistrictType() == -1 and ImprovementBuilder.CanHaveImprovement(plot, GameInfo.Improvements[WORKS[n][2]].Index, player) then
+			elseif plot:GetDistrictType() == -1 and Game.GetCurrentGameTurn() >= (plot:GetProperty("RATL_DUG") or -AGAIN) + AGAIN and ImprovementBuilder.CanHaveImprovement(plot, GameInfo.Improvements[WORKS[n][2]].Index, player) then
 				table.insert(sites[n], plot)
 			end
 		end
@@ -100,6 +109,7 @@ local function Dig(player)
 				Game:SetProperty(wait, turn + WAIT)
 				if distance > 0 then return end      -- it does not get there
 				ImprovementBuilder.SetImprovementType(site, GameInfo.Improvements[WORKS[n][2]].Index, player)
+				site:SetProperty("RATL_DUG", turn)
 				UnitManager.Kill(unit)
 				print("RATL_DIG|" .. turn .. "|" .. Civ(player) .. "|" .. WORKS[n][1]:sub(10) .. " at " .. site:GetX() .. "," .. site:GetY())
 				return

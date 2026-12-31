@@ -10,7 +10,7 @@ INSERT INTO RATL_Numbers (Country, Class, Speed, Wish) VALUES
 	('AMERICA', 'DESTROYER', 50, 0), ('AMERICA', 'FIGHTER', 50, 100), ('AMERICA', 'FIGHTER_BOMBER', 35, 75), ('AMERICA', 'HEAVY_CRUISER', 50, 0),
 	('AMERICA', 'HEAVY_TANK', 35, 75), ('AMERICA', 'INFANTRY', 50, 100), ('AMERICA', 'LIGHT_CAVALRY', 35, 75), ('AMERICA', 'LIGHT_CRUISER', 50, 0),
 	('AMERICA', 'LIGHT_TANK', 35, 75), ('AMERICA', 'MARINE', 50, 100), ('AMERICA', 'MECH_INFANTRY', 50, 100), ('AMERICA', 'MEDIUM_TANK', 50, 100),
-	('AMERICA', 'MG', 35, 75), ('AMERICA', 'MORTAR', 35, 75), ('AMERICA', 'NAVAL_CARRIER', 50, 1000), ('AMERICA', 'PARATROOPER', 35, 75),
+	('AMERICA', 'MG', 35, 75), ('AMERICA', 'MORTAR', 35, 75), ('AMERICA', 'NAVAL_CARRIER', 50, 3000), ('AMERICA', 'PARATROOPER', 35, 75),
 	('AMERICA', 'SNIPER', 35, 75), ('AMERICA', 'SPA', 35, 75), ('AMERICA', 'SPAAG', 35, 75), ('AMERICA', 'SUBMARINE', 50, 0),
 	('AMERICA', 'TORPEDO_BOAT', 50, 0), ('AMERICA', 'TORPEDO_BOMBER', 35, 75),
 	('RWW_USSR', 'AA', 35, 75), ('RWW_USSR', 'ARTILLERY', 50, 100), ('RWW_USSR', 'AT_GUN', 35, 75), ('RWW_USSR', 'AT_INFANTRY', 35, 75),
@@ -27,7 +27,7 @@ INSERT INTO RATL_Numbers (Country, Class, Speed, Wish) VALUES
 	('GERMANY', 'HEAVY_TANK', 20, 50), ('GERMANY', 'INFANTRY', 35, 75), ('GERMANY', 'LIGHT_CAVALRY', 0, 0), ('GERMANY', 'LIGHT_CRUISER', 0, 0),
 	('GERMANY', 'LIGHT_TANK', 10, 25), ('GERMANY', 'MARINE', 0, 0), ('GERMANY', 'MECH_INFANTRY', 35, 75), ('GERMANY', 'MEDIUM_TANK', 50, 100),
 	('GERMANY', 'MG', 35, 75), ('GERMANY', 'MORTAR', 20, 50), ('GERMANY', 'NAVAL_CARRIER', 0, -50), ('GERMANY', 'PARATROOPER', 20, 50),
-	('GERMANY', 'SNIPER', 20, 50), ('GERMANY', 'SPA', 35, 75), ('GERMANY', 'SPAAG', 35, 75), ('GERMANY', 'SUBMARINE', 50, 100),
+	('GERMANY', 'SNIPER', 20, 50), ('GERMANY', 'SPA', 35, 75), ('GERMANY', 'SPAAG', 35, 75), ('GERMANY', 'SUBMARINE', 50, 1000),
 	('GERMANY', 'TORPEDO_BOAT', 20, 50), ('GERMANY', 'TORPEDO_BOMBER', 0, 0),
 	('ENGLAND', 'AA', 35, 75), ('ENGLAND', 'ARTILLERY', 35, 75), ('ENGLAND', 'AT_GUN', 20, 50), ('ENGLAND', 'AT_INFANTRY', 20, 50),
 	('ENGLAND', 'AT_TANK', 20, 50), ('ENGLAND', 'BATTLESHIP', 50, 100), ('ENGLAND', 'BOMBER', 35, 75), ('ENGLAND', 'CORVETTE', 50, 100),
@@ -102,10 +102,10 @@ INSERT INTO RATL_Numbers (Country, Class, Speed, Wish) VALUES
 	('HUNGARY', 'SNIPER', 0, 0), ('HUNGARY', 'SPA', 0, 0), ('HUNGARY', 'SPAAG', 10, 25), ('HUNGARY', 'SUBMARINE', 0, -50),
 	('HUNGARY', 'TORPEDO_BOAT', 0, -50), ('HUNGARY', 'TORPEDO_BOMBER', 0, 0);
 
--- The US gets its numbers for ships only from turn 61 on. From the first turn they made it build ships and little else: 25 of them by turn 60 in a
--- test game, and hardly any gold or army. So before that it has no bonus and no wish for ships at all.
+-- The US gets its faster shipbuilding only from turn 61 on. From the first turn it built ships and little else: 25 of them by turn 60 in a test game,
+-- and hardly any gold or army. Until then it wants ships only as long as it has fewer than ReliveAtlanticShortages.lua sets for the turn.
 -- The one wish it does have from the start is for aircraft carriers, which it cannot build before it knows them. It is that high because the computer
--- thinks little of a carrier: with 100 none was built in 250 turns. A country with some 30 ships builds none whatever the wish (5000 tried).
+-- thinks little of a carrier: with 100 or 1000 none was built in 250 turns, with 6000 ten of them in 15. The same goes for Germany's submarines: none with 100, seven in 15 turns with 2000. A country with some 30 ships builds none whatever the wish (5000 tried).
 CREATE TABLE RATL_Late (Country TEXT, Class TEXT, PRIMARY KEY (Country, Class));
 INSERT INTO RATL_Late SELECT n.Country, n.Class FROM RATL_Numbers n
 	WHERE n.Country = 'AMERICA' AND EXISTS (SELECT 1 FROM Units u WHERE u.PromotionClass = 'PROMOTION_CLASS_' || n.Class AND u.Domain = 'DOMAIN_SEA');
@@ -138,13 +138,13 @@ DELETE FROM AiFavoredItems WHERE Item IN (SELECT 'PROMOTION_CLASS_' || Class FRO
 		LeaderType IN (SELECT TraitType FROM LeaderTraits WHERE LeaderType IN (SELECT LeaderType FROM RATL_Leaders))
 		OR AgendaType IN (SELECT a.TraitType FROM HistoricalAgendas h JOIN AgendaTraits a ON a.AgendaType = h.AgendaType
 			WHERE h.LeaderType IN (SELECT LeaderType FROM RATL_Leaders))));
--- The US: Relive also gives Franklin Roosevelt a general wish for warships of 100, from the first turn. It goes, and from turn 61 on there is one of 75
--- for every leader. That list belongs to a strategy in Shortages.sql, not to a leader. A strategy cannot carry a wish for one kind of ship: tested with
+-- The US: Relive also gives Franklin Roosevelt a general wish for warships of 100, from the first turn. It goes. In its place there is one
+-- for every leader, which counts only while the navy is smaller than it should be for the turn, so it can be high. That list belongs to a strategy in Shortages.sql, not to a leader. A strategy cannot carry a wish for one kind of ship: tested with
 -- aircraft carriers and 20000, nothing was built, while the same wish in a country's list worked at once.
 DELETE FROM AiFavoredItems WHERE ListType = 'Franklin_PseudoYields' AND Item = 'PSEUDOYIELD_UNIT_NAVAL_COMBAT';
 INSERT INTO AiListTypes (ListType) VALUES ('RATL_Late_PseudoYields');
 INSERT INTO AiLists (ListType, System) VALUES ('RATL_Late_PseudoYields', 'PseudoYields');
-INSERT INTO AiFavoredItems (ListType, Item, Favored, Value) VALUES ('RATL_Late_PseudoYields', 'PSEUDOYIELD_UNIT_NAVAL_COMBAT', 1, 75);
+INSERT INTO AiFavoredItems (ListType, Item, Favored, Value) VALUES ('RATL_Late_PseudoYields', 'PSEUDOYIELD_UNIT_NAVAL_COMBAT', 1, 800);
 INSERT INTO AiListTypes (ListType) SELECT DISTINCT 'RATL_' || Country || '_UnitBuilds' FROM RATL_Numbers;
 INSERT INTO AiLists (ListType, LeaderType, System) SELECT DISTINCT 'RATL_' || Country || '_UnitBuilds', 'TRAIT_RATL_' || Country, 'UnitPromotionClasses' FROM RATL_Numbers;
 INSERT INTO AiFavoredItems (ListType, Item, Favored, Value)
