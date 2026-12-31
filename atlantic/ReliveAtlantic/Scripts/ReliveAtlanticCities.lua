@@ -1,7 +1,7 @@
 -- "Historical starting cities": each country below starts with these cities, their districts and one settler instead of three. After that the game is open.
 -- Countries that are not listed here or in SAME start as usual. { x, y, people, name }, capital first and on the country's own start.
 local CITIES = {
-	CIVILIZATION_AMERICA = { { 17, 31, 5, "Washington" }, { 21, 35, 9, "New York" }, { 6, 36, 7, "Chicago" } },
+	CIVILIZATION_AMERICA = { { 17, 31, 5, "Washington" }, { 21, 35, 9, "New York" }, { 6, 36, 7, "Chicago" }, { 14, 34, 5, "Pittsburgh" }, { 10, 38, 4, "Detroit" } },
 	CIVILIZATION_GERMANY = { { 92, 54, 9, "Berlin" }, { 88, 57, 6, "Hamburg" }, { 89, 45, 5, "Munich" } },
 	CIVILIZATION_ROME = { { 89, 30, 5, "Rome" }, { 86, 40, 4, "Milan" }, { 92, 26, 5, "Naples" } },
 	CIVILIZATION_RWW_AUSTRIA_HUNGARY = { { 95, 42, 7, "Vienna" }, { 100, 40, 6, "Budapest" }, { 92, 37, 4, "Trieste" } },
@@ -29,9 +29,11 @@ local INSTEAD = { CIVILIZATION_RWW_USSR = { BUILDING_RWW_ART_INSTITUTE = "BUILDI
 local WORKS = { "BUILDING_WORKSHOP", "BUILDING_FACTORY" }
 local LIBRARY, LIGHTHOUSE, MARKET, MUSEUM, BARRACKS = { "BUILDING_LIBRARY" }, { "BUILDING_LIGHTHOUSE" }, { "BUILDING_MARKET" }, { "BUILDING_MUSEUM_ART" }, { "BUILDING_BARRACKS" }
 local KITS = {
-	["Washington"] = { { "DISTRICT_INDUSTRIAL_ZONE", "industry", WORKS, toward = { 13, 37 } }, { "DISTRICT_ENCAMPMENT", "any", { "BUILDING_RWW_QUONSET" } } },      -- Pittsburgh
+	["Washington"] = { { "DISTRICT_INDUSTRIAL_ZONE", "industry", WORKS, toward = { 13, 37 } }, { "DISTRICT_ENCAMPMENT", "any", { "BUILDING_RWW_QUONSET" } } },      -- towards the coal and iron
 	["New York"] = { { "DISTRICT_CAMPUS", "campus", LIBRARY }, { "DISTRICT_HARBOR", "port", LIGHTHOUSE }, { "BUILDING_STATUE_LIBERTY", "bay" } },
 	["Chicago"] = { { "DISTRICT_INDUSTRIAL_ZONE", "industry", { "BUILDING_WORKSHOP" } } },
+	["Pittsburgh"] = { { "DISTRICT_INDUSTRIAL_ZONE", "industry", { "BUILDING_WORKSHOP" } } },
+	["Detroit"] = { { "DISTRICT_INDUSTRIAL_ZONE", "industry", { "BUILDING_WORKSHOP" } } },
 	["Berlin"] = { { "DISTRICT_HANSA", "industry", WORKS } },
 	["Hamburg"] = { { "DISTRICT_HANSA", "ruhr", {}, toward = { 85, 52 } }, { "DISTRICT_HARBOR", "port", LIGHTHOUSE } },      -- the Ruhr; the works there are for the player to build
 	["Munich"] = { { "DISTRICT_CAMPUS", "campus", LIBRARY }, { "BUILDING_NEUSCHWANSTEIN", "alps" } },

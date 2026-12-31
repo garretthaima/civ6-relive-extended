@@ -1,4 +1,4 @@
-Relive Atlantic Map 0.22
+Relive Atlantic Map 0.24
 
 1. In Steam, own Rise and Fall and Gathering Storm, and subscribe to:
    - Relive World Wars - GS - Official
@@ -43,6 +43,10 @@ Six checkboxes in Advanced Setup, all on by default:
   iron and the like at their real sites, the rest in one recorded layout.
 The calendar starts at the real year of the start era (World War I: 1911). A turn is two months,
 so 1939 comes around turn 169 and the last turn, 291, is in 1959.
+The game's shared eras last the same in every game started in World War I: World War I 70 turns (to 1922),
+the Twenties 50 (to 1931), the Depression 35 (to 1936), Rising Tension 20. World War II starts on
+turn 176, in 1940. This goes for people and computer players alike.
+(On Standard speed. The game itself shortens or stretches eras at other speeds; Online halves them.)
 Country bonuses, on top of what Relive gives:
 - computer-played America, Britain, Finland, France, Germany, Hungary, Italy, Norway, the Ottomans,
   Poland, the Soviet Union and Republican Spain build and want the kinds of units they had in the
@@ -58,10 +62,16 @@ Country bonuses, on top of what Relive gives:
   Computer-played Russia also builds much more of it
 - Netherlands: settlers built 35% faster; cities grow 20% faster
 Computer-played Britain, France and the Netherlands also settle near home first.
-Two more things for computer players, never people:
-- Germany wants submarines much more from the day it knows them until it has four
-- Britain sends its nearest builder to dig one coal mine on its own land, and that uses the builder
-  up. Without such a mine the computer never builds battleships
+More for computer players, never people:
+- Germany wants submarines much more from the day it knows them until it has four, and America
+  has a very strong wish for aircraft carriers, as long as its navy is not large already
+- America wants a navy that grows with the turns: about 10 armed ships at turn 60, 18 at 120 and 28 at
+  200. Below that it wants ships very much, above it not at all. Its faster building starts on turn 61
+- America pays 1 gold a turn less for every unit, so that it can keep the ships it builds
+- iron, coal, oil and aluminum on their own land that they leave unused: a builder of theirs goes
+  there and is used up for one mine or well of each kind, at most one every ten turns. The last
+  builder is never taken, except for Britain's coal, which comes first: without a coal mine the
+  computer never builds battleships
 "Computer countries build more ships":
 - sea patrols of computer players consist of ships only. Relive also let land units fill them, so
   few ships were ever ordered
@@ -73,7 +83,8 @@ Two more things for computer players, never people:
 - Germany: Berlin, Hamburg, Munich          - Italy: Rome, Milan, Naples
 - Austria-Hungary: Vienna, Budapest, Trieste - Ottomans: Constantinople, Smyrna, Damascus
 - Britain: London, Liverpool, Alexandria     - France: Paris, Marseille, Algiers
-- Russia: St. Petersburg, Moscow, Odessa     - America: Washington, New York, Chicago
+- Russia: St. Petersburg, Moscow, Odessa     - America: Washington, New York, Chicago,
+                                               Pittsburgh, Detroit
 - Spain: Madrid, Valencia                    - Norway: Kristiania, Bergen
 - Poland: Warsaw, Krakow                    - Finland: Helsinki, Oulu
 - plus one settler each
@@ -97,6 +108,18 @@ Two more things for computer players, never people:
   Cristo Redentor, Maracana, Amundsen-Scott Research Station
 - Germany's concentration camp district is off
 - World War I technologies cost 20% less; 100 extra gold, or 300 for countries without a wonder
+Taking cities (always on, for everyone unless it says computer players):
+- coastal guns reach 2 tiles instead of 3
+- the Military Base gives a city +10 strength instead of +20, the card City Defense III +15 instead
+  of +25, and the card Coastal Infrastructure II no longer adds a second City Defense II
+- every district gives a city 1 strength and every fort 2, instead of 3 to 8. The buildings of the
+  coastal guns give half of what they did. At turn 200 big cities have about 93 strength, not 114
+- a city with coastal guns shoots with 10 less strength
+- Combat Engineers are the wall breakers: put one next to the enemy city and attack with infantry.
+  They need an Armory, Artillery Battery or Supply Depot. Computer players do not use them
+- computer players no longer need an anti-tank unit, which they hardly ever had, before they march
+  on a city. They still wait for a siege gun. Ships and planes no longer count as its soldiers
+- computer players no longer build minelayers for every improvement; people use them as before
 Suggested game: start era World War I (1911-1918), teams set in the multiplayer lobby
 - Team 1: Germany, Italy, Austria-Hungary, Ottomans
 - Team 2: Britain, France

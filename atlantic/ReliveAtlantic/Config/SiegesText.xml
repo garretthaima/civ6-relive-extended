@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What Data/Sieges.sql changes, in words. Only on this map. -->
+<GameData>
+  <LocalizedText>
+    <Replace Tag="LOC_BUILDING_RWW_MILITARY_BASE_DESCRIPTION" Language="en_US"><Text>Raises the strength of your outer defenses by 10, on top of the earlier walls.</Text></Replace>
+    <Replace Tag="LOC_POLICY_CITY_DEFENSE_III_DESCRIPTION" Language="en_US"><Text>+15 City [ICON_Strength] Defense Strength. +15 City [ICON_Ranged] Ranged Strength.</Text></Replace>
+    <Replace Tag="LOC_POLICY_COASTAL_DEFENSE_INFRASTRUCTURE_II_DESCRIPTION" Language="en_US"><Text>+100% Coastal Defense District adjacency bonuses.</Text></Replace>
+    <Replace Tag="LOC_DISTRICT_COASTAL_DEFENSE_DESCRIPTION" Language="en_US"><Text>A district to defend your coastal facilities. Its guns reach 2 tiles. The city and its forts shoot with 10 less strength.</Text></Replace>
+    <Replace Tag="LOC_BUILDING_RWW_SNIPER_NEST_DESCRIPTION" Language="en_US"><Text>+2 Defensive Strength. Bonus XP for Snipers produced in this city. [NEWLINE][NEWLINE]May not be built in a Coastal Defense district that already has an MG Nest.</Text></Replace>
+    <Replace Tag="LOC_BUILDING_RWW_MG_NEST_DESCRIPTION" Language="en_US"><Text>+2 Defensive Strength. Bonus XP for Machine Guns produced in this city. [NEWLINE][NEWLINE]May not be built in a Coastal Defense district that already has a Sniper Nest.</Text></Replace>
+    <Replace Tag="LOC_BUILDING_RWW_BUNKER_DESCRIPTION" Language="en_US"><Text>+4 Defensive Strength.</Text></Replace>
+    <Replace Tag="LOC_BUILDING_RWW_COASTAL_GUN_DESCRIPTION" Language="en_US"><Text>+5 Defensive Strength.</Text></Replace>
+    <Replace Tag="LOC_BUILDING_RWW_QF525_DESCRIPTION" Language="en_US"><Text>+6 Defensive Strength.</Text></Replace>
+  </LocalizedText>
+</GameData>
