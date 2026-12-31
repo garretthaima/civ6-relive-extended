@@ -166,6 +166,11 @@ INSERT INTO Modifiers (ModifierId, ModifierType, OwnerRequirementSetId)
 INSERT INTO ModifierArguments (ModifierId, Name, Value) SELECT DISTINCT Name, 'UnitType', UnitType FROM RATL_CountryUnits;
 INSERT INTO ModifierArguments (ModifierId, Name, Value) SELECT DISTINCT Name, 'Amount', Speed FROM RATL_CountryUnits;
 INSERT INTO TraitModifiers (TraitType, ModifierId) SELECT 'TRAIT_RATL_' || Country, Name FROM RATL_CountryUnits;
+-- The US played by the computer pays 1 gold a turn less for every unit. It earned less than its army and navy cost, and a computer without money scraps its
+-- dearest units: of 28 warships built by turn 60 in a test it still had 6.
+INSERT INTO Modifiers (ModifierId, ModifierType, OwnerRequirementSetId) VALUES ('RATL_CHEAPER_UNITS', 'MODIFIER_PLAYER_ADJUST_UNIT_MAINTENANCE_DISCOUNT', 'PLAYER_IS_AI');
+INSERT INTO ModifierArguments (ModifierId, Name, Value) VALUES ('RATL_CHEAPER_UNITS', 'Amount', '1');
+INSERT INTO TraitModifiers (TraitType, ModifierId) VALUES ('TRAIT_RATL_AMERICA', 'RATL_CHEAPER_UNITS');
 DROP TABLE RATL_CountryUnits;
 DROP TABLE RATL_Leaders;
 DROP TABLE RATL_Late;

@@ -67,6 +67,7 @@ More for computer players, never people:
   has a very strong wish for aircraft carriers, as long as its navy is not large already
 - America wants a navy that grows with the turns: about 10 armed ships at turn 60, 18 at 120 and 28 at
   200. Below that it wants ships very much, above it not at all. Its faster building starts on turn 61
+- America pays 1 gold a turn less for every unit, so that it can keep the ships it builds
 - iron, coal, oil and aluminum on their own land that they leave unused: a builder of theirs goes
   there and is used up for one mine or well of each kind, at most one every ten turns. The last
   builder is never taken, except for Britain's coal, which comes first: without a coal mine the
